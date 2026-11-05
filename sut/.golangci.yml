@@ -1,0 +1,19 @@
+version: "2"
+linters:
+  enable:
+    - bodyclose
+    - errorlint
+    - gosec
+    - misspell
+    - noctx
+    - revive
+    - unconvert
+    - contextcheck
+  settings:
+    gosec:
+      excludes:
+        - G404 # math/rand used only for jitter/latency simulation, not security
+formatters:
+  enable:
+    - gofmt
+    - goimports
