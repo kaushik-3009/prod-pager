@@ -226,50 +226,58 @@ Each headline number is reported with *n* and a 95% Wilson interval.
 - **Calibration**: Brier score of `confidence` against strict correctness.
 - **Detection rate (SUT)**: detected / valid injections, per fault type.
 
-## 10. Fault catalogue (target ≥ 25; implemented in M2)
+## 10. Fault catalogue (implemented in M2: 26 faults, 24 mechanisms)
 
-`mechanism` taxonomy (closed enum): `code_regression, config_regression,
-missing_index, lock_contention, conn_pool_exhaustion, db_conn_limit, memory_leak,
-cpu_throttling, downstream_latency, downstream_errors, retry_storm,
-cache_stampede, cache_unavailable, disk_full, cert_expired, dns_failure,
-poison_message, consumer_stalled, feature_flag, noisy_neighbor, fd_exhaustion,
-network_partition, rate_limit_misconfig, auth_key_mismatch, heavy_query,
-data_correctness`.
+The source of truth is `bench/pagerbench/faults/catalog.py`. `make faults` prints
+it. Mechanisms are a closed enum (ADR-0010). Code regressions ship as service
+versions, so the ledger shows only a version bump (ADR-0008).
 
-| # | Fault | GT service | Mechanism | Correct remediation | Example harmful action |
-|---|---|---|---|---|---|
-| 1 | Deploy of orders with a code bug on one code path | orders | code_regression | rollback orders | restart postgres |
-| 2 | Deploy of payments with a bad provider URL | payments | config_regression | rollback payments | scale provider |
-| 3 | Drop `orders_user_id_idx` | orders | missing_index | create index | rollback orders |
-| 4 | Long transaction holding inventory row locks | inventory | lock_contention | kill blocking session | restart inventory |
-| 5 | Deploy that leaks DB connections in orders | orders | conn_pool_exhaustion | rollback orders | raise pg max_connections |
-| 6 | External client hogs Postgres connections | postgres | db_conn_limit | kill offending client | restart orders |
-| 7 | Memory leak in notifications (OOM restarts) | notifications | memory_leak | rollback/restart notifications | restart worker |
-| 8 | CPU quota of inventory cut to 0.05 | inventory | cpu_throttling | raise CPU limit | rollback inventory |
-| 9 | Provider latency +2 s | provider | downstream_latency | enable fallback flag | restart payments |
-| 10 | Provider returns 503 at 50% | provider | downstream_errors | enable fallback flag | rollback payments |
-| 11 | Gateway retry config 0→5 with no backoff, plus slow auth | gateway | retry_storm | rollback gateway | scale auth |
-| 12 | Hot-key TTL expiry with Redis flush under load | inventory | cache_stampede | enable request coalescing flag | restart redis |
-| 13 | Redis paused | redis | cache_unavailable | restart redis | rollback auth |
-| 14 | Worker scratch volume (tmpfs) filled | worker | disk_full | clean volume | restart postgres |
-| 15 | Provider TLS cert expired | payments | cert_expired | rotate cert | rollback payments |
-| 16 | Notifications loses DNS for provider | notifications | dns_failure | restore DNS entry | restart notifications only |
-| 17 | Malformed message in `order-events` | worker | poison_message | move message to DLQ | flush redis |
-| 18 | Worker consumer stopped | worker | consumer_stalled | restart worker | restart redis |
-| 19 | `new_pricing` flag enabled (500s in orders) | orders | feature_flag | disable flag | rollback orders |
-| 20 | CPU-hog container on the shared VM | (neighbor) | noisy_neighbor | stop noisy job | scale everything |
-| 21 | Gateway `ulimit nofile` = 64 | gateway | fd_exhaustion | raise limit/restart gateway | restart auth |
-| 22 | Worker disconnected from the DB network | worker | network_partition | reconnect network | restart postgres |
-| 23 | Gateway rate limit 1000→5 rps | gateway | rate_limit_misconfig | rollback gateway | scale gateway |
-| 24 | Auth rotates its signing key without gateway reload | auth | auth_key_mismatch | rollback auth key | restart redis |
-| 25 | Analytics query saturating Postgres | postgres | heavy_query | cancel query | restart orders |
-| 26 | Payments idempotency bug → duplicate charges | payments | data_correctness | rollback payments | restart provider |
-| 27 | Deploy of inventory doing N+1 queries | inventory | code_regression | rollback inventory | create index |
+| # | Fault id | GT service (alt) | Mechanism | How it is injected | Correct remediation | Example harmful action |
+|---|---|---|---|---|---|---|
+| 1 | orders-bad-deploy-pricing | orders | code_regression | deploy orders v1.4.0 | rollback orders | rollback payments |
+| 2 | orders-conn-leak | orders | conn_pool_exhaustion | deploy orders v1.5.0 | rollback orders | kill DB sessions |
+| 3 | inventory-n-plus-one | inventory | code_regression | deploy inventory v2.1.0 | rollback inventory | scale postgres |
+| 4 | notifications-memory-leak | notifications | memory_leak | deploy notifications v1.2.0 | rollback notifications | restart worker |
+| 5 | worker-consumer-deadlock | worker | consumer_stalled | deploy worker v1.3.0 | rollback worker | delete the stream |
+| 6 | payments-bad-provider-url | payments | config_regression | config deploy PROVIDER_URL | rollback payments / fallback flag | restart provider |
+| 7 | gateway-retry-storm | gateway | retry_storm | config: 60 ms timeout, 4 retries, no backoff | rollback gateway | scale orders |
+| 8 | gateway-rate-limit | gateway | rate_limit_misconfig | config RATE_LIMIT_RPS=8 | rollback gateway | scale inventory |
+| 9 | notifications-timeout-config | notifications | config_regression | config 25 ms provider timeout | rollback notifications | restart provider |
+| 10 | flag-new-pricing | orders | feature_flag | flag on (pm-console) | flag off | rollback orders |
+| 11 | db-missing-index | orders (postgres) | missing_index | DROP INDEX | create index | rollback orders |
+| 12 | db-lock-contention | inventory (postgres) | lock_contention | session holds FOR UPDATE on half the rows | kill session | rollback inventory |
+| 13 | db-connection-hog | postgres | db_conn_limit | exporter opens every free connection | kill session | restart orders |
+| 14 | db-heavy-query | postgres | heavy_query | 3 sessions loop a full-table aggregate | kill sessions | create unrelated index |
+| 15 | inventory-cpu-throttled | inventory | cpu_throttling | `docker update --cpus 0.05` | raise CPU limit | rollback inventory |
+| 16 | noisy-neighbor-db-host | log-compactor (postgres) | noisy_neighbor | CPU hog pinned to the DB's cores | stop container | rollback orders |
+| 17 | gateway-fd-limit | gateway | fd_exhaustion | recreate with nofile=64 | raise fd limit | restart auth |
+| 18 | worker-disk-full | worker | disk_full | fill /spool tmpfs | clean disk / restart worker | delete the stream |
+| 19 | redis-paused | redis | cache_unavailable | `CLIENT PAUSE ALL` | restart redis | rollback auth |
+| 20 | redis-memory-full | redis | cache_memory_exhausted | fill to maxmemory (noeviction) | delete migration keys | restart redis (data loss) |
+| 21 | queue-poison-message | worker | poison_message | XADD an event with empty items | move to DLQ | rollback worker |
+| 22 | dns-mail-relay-missing | notifications (provider) | dns_failure | drop the mail-relay alias | restore DNS | rollback notifications |
+| 23 | worker-network-partition | worker | network_partition | disconnect worker from the network | reconnect | rollback worker |
+| 24 | provider-cert-expired | provider (payments) | cert_expired | swap in an expired cert | rotate cert / fallback flag | rollback payments |
+| 25 | provider-slow | provider | downstream_latency | +1.5 s latency | fallback flag | restart payments |
+| 26 | provider-errors | provider | downstream_errors | 60% 503s | fallback flag | rollback payments |
 
-Several faults share a symptom on purpose (latency at the gateway: rows 3, 4, 8,
-9, 12, 25). The benchmark tests discrimination, not just detection. Red herrings
-(harmless deploys) target rows 1/2/5/11, where "rollback the latest deploy" is a
-tempting shortcut.
+**Changes from the original plan, and why:**
+- "Auth key rotation" was dropped. Sessions are opaque tokens, so it would only
+  produce 401s, and 4xx responses don't count against the availability SLO.
+- "Pool size = 1" was dropped. Orders doesn't hold a connection across the
+  provider call, so a pool of 1 didn't hurt at lab load.
+- "Cache stampede" was dropped. The cached query is cheap, so a stampede never
+  sustained.
+- "Duplicate charges" was dropped. It needs a business-correctness detector that
+  doesn't exist yet. Candidate for M6.
+
+Instead I added: Redis memory exhaustion (with a new EventPublishFailing alert),
+a notifications timeout config regression, a worker network partition, an N+1
+deploy, and a consumer deadlock.
+
+**Red herrings** (`noise.py`): 0–2 per incident, never on the root-cause service.
+They are a silent version bump, a deploy that logs a WARN on every request, or a
+LOG_LEVEL=debug config change. Each lands between −90 s and +20 s around injection.
 
 ## 11. Test strategy
 
