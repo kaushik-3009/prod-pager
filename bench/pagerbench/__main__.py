@@ -54,7 +54,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--reps", type=int, default=1)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--hold", type=float, default=20, help="seconds to keep the fault live after the page")
-    p.add_argument("--detect-timeout", type=float, default=240)
+    # Must exceed slow-burn detection time: a burn just over the 6x threshold
+    # took ~160-240 s to page in tracing (db-heavy-query), plus alert routing.
+    p.add_argument("--detect-timeout", type=float, default=360)
     p.add_argument("--out", type=Path, default=None)
     p = sub.add_parser("summarize")
     p.add_argument("run_dir", type=Path)
