@@ -1,0 +1,9 @@
+bin/
+runs/
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+agent.db
+.env
