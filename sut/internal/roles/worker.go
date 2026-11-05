@@ -2,13 +2,16 @@ package roles
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -18,6 +21,8 @@ import (
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
+
+	"pager/sut/internal/release"
 )
 
 const (
@@ -29,8 +34,15 @@ const (
 
 // orderEvent is the parsed queue payload.
 type orderEvent struct {
-	OrderID int64
-	UserID  int64
+	OrderID  int64
+	UserID   int64
+	HasItems bool
+	Items    []lineItem
+}
+
+type lineItem struct {
+	SKU string `json:"sku"`
+	Qty int    `json:"qty"`
 }
 
 // parseOrderEvent validates a stream message. Malformed messages return an
@@ -55,7 +67,40 @@ func parseOrderEvent(v map[string]any) (orderEvent, error) {
 	if err != nil {
 		return orderEvent{}, err
 	}
-	return orderEvent{OrderID: oid, UserID: uid}, nil
+	ev := orderEvent{OrderID: oid, UserID: uid}
+	// Optional line items (sent by the legacy importer, not by orders).
+	if raw, ok := v["items"].(string); ok {
+		ev.HasItems = true
+		if err := json.Unmarshal([]byte(raw), &ev.Items); err != nil {
+			return orderEvent{}, fmt.Errorf("items: %w", err)
+		}
+	}
+	return ev, nil
+}
+
+// spoolWriter appends one audit line per delivered notification.
+type spoolWriter struct {
+	dir string
+	mu  sync.Mutex
+}
+
+func (s *spoolWriter) write(msgID string, ev orderEvent) error {
+	if s.dir == "" {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	name := filepath.Join(s.dir, "audit-"+time.Now().UTC().Format("20060102")+".log")
+	f, err := os.OpenFile(name, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600) //nolint:gosec // dir is operator config, name is fixed-format
+	if err != nil {
+		return err
+	}
+	_, werr := fmt.Fprintf(f, "%s\t%s\torder=%d\tuser=%d\n", time.Now().UTC().Format(time.RFC3339Nano), msgID, ev.OrderID, ev.UserID)
+	cerr := f.Close()
+	if werr != nil {
+		return werr
+	}
+	return cerr
 }
 
 func setupWorker(ctx context.Context, a *App) error {
@@ -84,6 +129,18 @@ func setupWorker(ctx context.Context, a *App) error {
 
 	consumer, _ := os.Hostname()
 	tracer := otel.Tracer("worker")
+	spool := &spoolWriter{dir: a.Cfg.SpoolDir}
+	stall := release.Has(a.Cfg.Role, a.Cfg.Version, release.StallAfterBatch)
+	var (
+		batchMu    sync.Mutex
+		processedN int
+	)
+	// flushBatch is the v1.3.0 batching refactor; it is called with batchMu
+	// held and locks it again, so the consumer deadlocks on the first flush.
+	flushBatch := func() {
+		batchMu.Lock()
+		defer batchMu.Unlock()
+	}
 
 	handle := func(ctx context.Context, msg redis.XMessage) {
 		carrier := propagation.MapCarrier{}
@@ -107,6 +164,9 @@ func setupWorker(ctx context.Context, a *App) error {
 			slog.ErrorContext(mctx, "invalid message", "message_id", msg.ID, "error", err.Error())
 			return
 		}
+		if ev.HasItems {
+			slog.DebugContext(mctx, "order has line items", "first_sku", ev.Items[0].SKU, "n", len(ev.Items))
+		}
 		req := map[string]any{"order_id": ev.OrderID, "user_id": ev.UserID}
 		if err := notif.Do(mctx, http.MethodPost, "/notify", nil, req, nil); err != nil {
 			processed.WithLabelValues("error").Inc()
@@ -114,10 +174,24 @@ func setupWorker(ctx context.Context, a *App) error {
 			slog.ErrorContext(mctx, "notify failed", "message_id", msg.ID, "order_id", ev.OrderID, "error", err.Error())
 			return // left pending; reclaimed later
 		}
+		if err := spool.write(msg.ID, ev); err != nil {
+			processed.WithLabelValues("error").Inc()
+			span.SetStatus(codes.Error, err.Error())
+			slog.ErrorContext(mctx, "write audit spool failed", "message_id", msg.ID, "error", err.Error())
+			return // left pending; reclaimed later
+		}
 		if err := rdb.XAck(mctx, OrderEventsStream, workerGroup, msg.ID).Err(); err != nil {
 			slog.ErrorContext(mctx, "ack failed", "message_id", msg.ID, "error", err.Error())
 		}
 		processed.WithLabelValues("ok").Inc()
+		if stall {
+			batchMu.Lock()
+			processedN++
+			if processedN%50 == 0 {
+				flushBatch()
+			}
+			batchMu.Unlock()
+		}
 		slog.InfoContext(mctx, "notification sent", "message_id", msg.ID, "order_id", ev.OrderID)
 	}
 
@@ -135,6 +209,21 @@ func setupWorker(ctx context.Context, a *App) error {
 			}
 			slog.WarnContext(ctx, "create consumer group failed; retrying", "error", err.Error())
 			backoff()
+		}
+		// Replay this consumer's own pending entries once after (re)start.
+		replayFrom := "0"
+		for ctx.Err() == nil {
+			res, err := rdb.XReadGroup(ctx, &redis.XReadGroupArgs{
+				Group: workerGroup, Consumer: consumer,
+				Streams: []string{OrderEventsStream, replayFrom}, Count: 10,
+			}).Result()
+			if err != nil || len(res) == 0 || len(res[0].Messages) == 0 {
+				break
+			}
+			for _, m := range res[0].Messages {
+				handle(ctx, m)
+				replayFrom = m.ID
+			}
 		}
 		lastReclaim := time.Now()
 		for ctx.Err() == nil {

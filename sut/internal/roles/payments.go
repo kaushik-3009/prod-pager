@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"pager/sut/internal/flags"
 	"pager/sut/internal/httpx"
 )
 
@@ -16,7 +17,12 @@ func setupPayments(ctx context.Context, a *App) error {
 	if err != nil {
 		return err
 	}
-	psp := a.client("provider", a.Cfg.ProviderURL)
+	psp, err := a.providerClient("provider", a.Cfg.ProviderURL)
+	if err != nil {
+		return err
+	}
+	fallback := a.client("provider-b", a.Cfg.ProviderFallbackURL)
+	fl := a.flagStore(ctx, db)
 
 	a.Mux.HandleFunc("POST /charge", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
@@ -65,14 +71,18 @@ func setupPayments(ctx context.Context, a *App) error {
 			ID     string `json:"id"`
 			Status string `json:"status"`
 		}
-		perr := psp.Do(r.Context(), http.MethodPost, "/v1/charges", nil,
+		client := psp
+		if fl.Enabled(flags.PaymentsFallback) {
+			client = fallback
+		}
+		perr := client.Do(r.Context(), http.MethodPost, "/v1/charges", nil,
 			map[string]any{"amount_cents": in.AmountCents, "idempotency_key": in.IdempotencyKey}, &resp)
 		if perr != nil {
 			if _, err := db.Exec(context.WithoutCancel(r.Context()),
 				`UPDATE shop.payments SET status = 'failed' WHERE id = $1`, payID); err != nil {
 				slog.ErrorContext(r.Context(), "payment status update failed", "error", err.Error())
 			}
-			httpx.WriteUpstreamError(w, r, "provider", perr)
+			httpx.WriteUpstreamError(w, r, client.Peer, perr)
 			return
 		}
 		if _, err := db.Exec(r.Context(),

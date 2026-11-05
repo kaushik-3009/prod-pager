@@ -41,6 +41,18 @@ type Config struct {
 	ProviderLatency time.Duration
 	CacheTTL        time.Duration
 	LogLevel        string
+
+	// gateway
+	RateLimitRPS int // 0 = unlimited; >0 sheds excess load with 503
+	// payments
+	ProviderFallbackURL string
+	ProviderCAFile      string // trust this CA for the provider's TLS endpoint
+	// provider
+	TLSCertDir  string // serve TLS on TLSPort with tls.crt/tls.key from here (hot-reloaded)
+	TLSPort     int
+	ControlPort int // 0 = disabled; runtime knobs for the fake third party
+	// worker
+	SpoolDir string // audit spool; "" = disabled
 }
 
 // Load reads configuration from the environment and validates it.
@@ -90,6 +102,14 @@ func LoadFrom(get func(string) string) (Config, error) {
 		ProviderLatency:  ms("PROVIDER_LATENCY_MS", 40),
 		CacheTTL:         ms("CACHE_TTL_MS", 10000),
 		LogLevel:         str("LOG_LEVEL", "info"),
+
+		RateLimitRPS:        num("RATE_LIMIT_RPS", 0),
+		ProviderFallbackURL: str("PROVIDER_FALLBACK_URL", "http://provider-b:8080"),
+		ProviderCAFile:      get("PROVIDER_CA_FILE"),
+		TLSCertDir:          get("TLS_CERT_DIR"),
+		TLSPort:             num("TLS_PORT", 8443),
+		ControlPort:         num("CONTROL_PORT", 0),
+		SpoolDir:            get("SPOOL_DIR"),
 	}
 
 	if !validRole(c.Role) {

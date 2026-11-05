@@ -8,10 +8,12 @@ import (
 	"net/http"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/redis/go-redis/v9"
 
 	"pager/sut/internal/httpx"
+	"pager/sut/internal/release"
 )
 
 const productsCacheKey = "cache:products"
@@ -22,6 +24,30 @@ type product struct {
 	Name       string `json:"name"`
 	PriceCents int64  `json:"price_cents"`
 	Available  int64  `json:"available"`
+}
+
+func productsNPlusOne(ctx context.Context, db *pgxpool.Pool) ([]product, error) {
+	rows, err := db.Query(ctx, `SELECT id, sku, name, price_cents, 0 FROM shop.products ORDER BY id LIMIT 50`)
+	if err != nil {
+		return nil, err
+	}
+	ps, err := pgx.CollectRows(rows, pgx.RowToStructByPos[product])
+	if err != nil {
+		return nil, err
+	}
+	for i := range ps {
+		if err := db.QueryRow(ctx, `SELECT available FROM shop.inventory WHERE product_id = $1`, ps[i].ID).
+			Scan(&ps[i].Available); err != nil {
+			return nil, err
+		}
+		var sold int64
+		if err := db.QueryRow(ctx, `
+			SELECT count(*) FROM shop.orders
+			WHERE product_id = $1 AND created_at > now() - interval '1 hour'`, ps[i].ID).Scan(&sold); err != nil {
+			return nil, err
+		}
+	}
+	return ps, nil
 }
 
 type stockReq struct {
@@ -42,7 +68,20 @@ func setupInventory(ctx context.Context, a *App) error {
 		Name: "cache_requests_total", Help: "Cache lookups by result (hit, miss, error).",
 	}, []string{"cache", "result"})
 
+	nPlusOne := release.Has(a.Cfg.Role, a.Cfg.Version, release.NPlusOne)
 	a.Mux.HandleFunc("GET /products", func(w http.ResponseWriter, r *http.Request) {
+		if nPlusOne {
+			// v2.1.0 "live stock counts": skips the cache and loads availability
+			// and recent sales per product (one round trip each).
+			ps, err := productsNPlusOne(r.Context(), db)
+			if err != nil {
+				slog.ErrorContext(r.Context(), "products query failed", "error", err.Error())
+				httpx.WriteError(w, http.StatusInternalServerError, "products query failed")
+				return
+			}
+			httpx.WriteJSON(w, http.StatusOK, ps)
+			return
+		}
 		cached, err := rdb.Get(r.Context(), productsCacheKey).Bytes()
 		switch {
 		case err == nil:

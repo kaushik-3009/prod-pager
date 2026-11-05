@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -14,8 +15,27 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/propagation"
 
+	"pager/sut/internal/config"
+	"pager/sut/internal/flags"
 	"pager/sut/internal/httpx"
+	"pager/sut/internal/release"
 )
+
+var leakCounter atomic.Int64
+
+// priceOrder computes the order total. Two defects live here: the v1.4.0
+// overflow guard regression and the new_pricing flag's missing rule table.
+func priceOrder(cfg config.Config, fl *flags.Store, productID int64, qty int, unit int64) (int64, error) {
+	if fl.Enabled(flags.NewPricing) && productID%4 == 0 {
+		return 0, fmt.Errorf("new_pricing: no tier rule for product %d", productID)
+	}
+	if release.Has(cfg.Role, cfg.Version, release.PricingOverflow) && qty > 1 {
+		// Regression: the bulk-discount refactor compares against a limit in
+		// the wrong unit, so every multi-quantity order "overflows".
+		return 0, fmt.Errorf("pricing: computed total %d exceeds int32 limit for qty %d", unit*int64(qty)*1_000_000, qty)
+	}
+	return unit * int64(qty), nil
+}
 
 // OrderEventsStream is the queue between orders and worker.
 const OrderEventsStream = "order-events"
@@ -38,6 +58,7 @@ func setupOrders(ctx context.Context, a *App) error {
 	if err != nil {
 		return err
 	}
+	fl := a.flagStore(ctx, db)
 	inv := a.client("inventory", a.Cfg.InventoryURL)
 	pay := a.client("payments", a.Cfg.PaymentsURL)
 	publishFailures := a.M.Factory.NewCounter(prometheus.CounterOpts{
@@ -67,7 +88,16 @@ func setupOrders(ctx context.Context, a *App) error {
 			httpx.WriteUpstreamError(w, r, "inventory", err)
 			return
 		}
-		total := res.UnitPriceCents * int64(in.Qty)
+		total, perr := priceOrder(a.Cfg, fl, in.ProductID, in.Qty, res.UnitPriceCents)
+		if perr != nil {
+			cctx := context.WithoutCancel(rctx)
+			if err := inv.Do(cctx, http.MethodPost, "/release", nil, stock, nil); err != nil {
+				slog.ErrorContext(cctx, "release after pricing failure failed", "error", err.Error())
+			}
+			slog.ErrorContext(rctx, "pricing failed", "error", perr.Error(), "product_id", in.ProductID, "qty", in.Qty)
+			httpx.WriteError(w, http.StatusInternalServerError, "pricing failed")
+			return
+		}
 
 		// compensate undoes the reservation if anything after it fails. It
 		// must run even if the client has gone away.
@@ -134,6 +164,13 @@ func setupOrders(ctx context.Context, a *App) error {
 		if err != nil {
 			httpx.WriteError(w, http.StatusBadRequest, "user_id required")
 			return
+		}
+		if release.Has(a.Cfg.Role, a.Cfg.Version, release.ConnLeak) && leakCounter.Add(1)%3 == 0 {
+			// v1.5.0 regression: the "recent orders" prefetch acquires a
+			// connection and the error path forgets to release it.
+			if c, err := db.Acquire(r.Context()); err == nil {
+				_ = c // never released
+			}
 		}
 		rows, err := db.Query(r.Context(), `
 			SELECT id, product_id, qty, status, total_cents, created_at

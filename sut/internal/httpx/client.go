@@ -3,6 +3,8 @@ package httpx
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,9 +21,10 @@ import (
 
 // ClientConfig controls timeouts and retries for one upstream peer.
 type ClientConfig struct {
-	Timeout time.Duration // per attempt
-	Retries int           // extra attempts after the first
-	Backoff time.Duration // base for exponential backoff with full jitter; 0 = retry immediately
+	Timeout time.Duration  // per attempt
+	Retries int            // extra attempts after the first
+	Backoff time.Duration  // base for exponential backoff with full jitter; 0 = retry immediately
+	RootCAs *x509.CertPool // non-nil: verify TLS against these roots
 }
 
 // HTTPError is a non-2xx response after all attempts.
@@ -52,6 +55,7 @@ func NewClient(peer, base string, cfg ClientConfig, m *obs.Metrics) *Client {
 		hc: &http.Client{Transport: otelhttp.NewTransport(&http.Transport{
 			MaxIdleConnsPerHost: 32,
 			IdleConnTimeout:     30 * time.Second,
+			TLSClientConfig:     &tls.Config{RootCAs: cfg.RootCAs, MinVersion: tls.VersionTLS12},
 		})},
 		sleep: sleepCtx,
 	}

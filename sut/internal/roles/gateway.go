@@ -6,7 +6,10 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/prometheus/client_golang/prometheus"
+
 	"pager/sut/internal/httpx"
+	"pager/sut/internal/ratelimit"
 )
 
 // setupGateway exposes the public API. It authenticates with auth and fans
@@ -15,6 +18,22 @@ func setupGateway(_ context.Context, a *App) error {
 	authC := a.client("auth", a.Cfg.AuthURL)
 	invC := a.client("inventory", a.Cfg.InventoryURL)
 	ordC := a.client("orders", a.Cfg.OrdersURL)
+	limiter := ratelimit.New(float64(a.Cfg.RateLimitRPS), float64(a.Cfg.RateLimitRPS))
+	shed := a.M.Factory.NewCounter(prometheus.CounterOpts{
+		Name: "gateway_shed_requests_total", Help: "Requests rejected by the gateway rate limiter.",
+	})
+	// handle registers a public route behind load shedding.
+	handle := func(pattern string, h http.HandlerFunc) {
+		a.Mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+			if !limiter.Allow() {
+				shed.Inc()
+				w.Header().Set("Retry-After", "1")
+				httpx.WriteError(w, http.StatusServiceUnavailable, "overloaded: request shed by rate limiter")
+				return
+			}
+			h(w, r)
+		})
+	}
 
 	verify := func(w http.ResponseWriter, r *http.Request) (int64, bool) {
 		tok := bearer(r)
@@ -33,7 +52,7 @@ func setupGateway(_ context.Context, a *App) error {
 		return out.UserID, true
 	}
 
-	a.Mux.HandleFunc("POST /api/login", func(w http.ResponseWriter, r *http.Request) {
+	handle("POST /api/login", func(w http.ResponseWriter, r *http.Request) {
 		var in json.RawMessage
 		if !httpx.ReadJSON(w, r, &in) {
 			return
@@ -46,7 +65,7 @@ func setupGateway(_ context.Context, a *App) error {
 		httpx.WriteJSON(w, http.StatusOK, out)
 	})
 
-	a.Mux.HandleFunc("GET /api/products", func(w http.ResponseWriter, r *http.Request) {
+	handle("GET /api/products", func(w http.ResponseWriter, r *http.Request) {
 		var out json.RawMessage
 		if err := invC.Do(r.Context(), http.MethodGet, "/products", nil, nil, &out); err != nil {
 			httpx.WriteUpstreamError(w, r, "inventory", err)
@@ -55,7 +74,7 @@ func setupGateway(_ context.Context, a *App) error {
 		httpx.WriteJSON(w, http.StatusOK, out)
 	})
 
-	a.Mux.HandleFunc("POST /api/orders", func(w http.ResponseWriter, r *http.Request) {
+	handle("POST /api/orders", func(w http.ResponseWriter, r *http.Request) {
 		uid, ok := verify(w, r)
 		if !ok {
 			return
@@ -76,7 +95,7 @@ func setupGateway(_ context.Context, a *App) error {
 		httpx.WriteJSON(w, http.StatusCreated, out)
 	})
 
-	a.Mux.HandleFunc("GET /api/orders", func(w http.ResponseWriter, r *http.Request) {
+	handle("GET /api/orders", func(w http.ResponseWriter, r *http.Request) {
 		uid, ok := verify(w, r)
 		if !ok {
 			return

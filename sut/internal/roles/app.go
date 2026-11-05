@@ -3,10 +3,12 @@ package roles
 
 import (
 	"context"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -14,8 +16,10 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"pager/sut/internal/config"
+	"pager/sut/internal/flags"
 	"pager/sut/internal/httpx"
 	"pager/sut/internal/obs"
+	"pager/sut/internal/release"
 	"pager/sut/internal/store"
 )
 
@@ -32,6 +36,31 @@ func (a *App) client(peer, base string) *httpx.Client {
 	return httpx.NewClient(peer, base, httpx.ClientConfig{
 		Timeout: a.Cfg.ClientTimeout, Retries: a.Cfg.ClientRetries, Backoff: a.Cfg.ClientBackoff,
 	}, a.M)
+}
+
+// providerClient builds the client for the third-party provider, trusting
+// PROVIDER_CA_FILE when the URL is https.
+func (a *App) providerClient(peer, base string) (*httpx.Client, error) {
+	cc := httpx.ClientConfig{Timeout: a.Cfg.ClientTimeout, Retries: a.Cfg.ClientRetries, Backoff: a.Cfg.ClientBackoff}
+	if strings.HasPrefix(base, "https://") && a.Cfg.ProviderCAFile != "" {
+		pem, err := os.ReadFile(a.Cfg.ProviderCAFile)
+		if err != nil {
+			return nil, fmt.Errorf("read provider CA: %w", err)
+		}
+		pool := x509.NewCertPool()
+		if !pool.AppendCertsFromPEM(pem) {
+			return nil, fmt.Errorf("no certificates in %s", a.Cfg.ProviderCAFile)
+		}
+		cc.RootCAs = pool
+	}
+	return httpx.NewClient(peer, base, cc, a.M), nil
+}
+
+// flagStore starts polling feature flags from Postgres.
+func (a *App) flagStore(ctx context.Context, db *pgxpool.Pool) *flags.Store {
+	fs := flags.New()
+	go fs.Poll(ctx, db, 3*time.Second)
+	return fs
 }
 
 func (a *App) postgres(ctx context.Context) (*pgxpool.Pool, error) {
@@ -94,9 +123,18 @@ func Run(ctx context.Context, cfg config.Config) error {
 		return fmt.Errorf("setup %s: %w", cfg.Role, err)
 	}
 
+	var hooks []func(*http.Request)
+	if release.Has(cfg.Role, cfg.Version, release.DeprecationWarnings) {
+		hooks = append(hooks, func(r *http.Request) {
+			if r.URL.Path != "/metrics" && r.URL.Path != "/healthz" {
+				slog.WarnContext(r.Context(), "client did not send X-Client-Version; falling back to legacy v1 serializer",
+					"path", r.URL.Path)
+			}
+		})
+	}
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpx.Instrument(cfg.Role, a.M, a.Mux),
+		Handler:           httpx.Instrument(cfg.Role, a.M, a.Mux, hooks...),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	errc := make(chan error, 1)

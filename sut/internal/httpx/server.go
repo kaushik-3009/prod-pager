@@ -18,10 +18,14 @@ import (
 // Instrument wraps a ServeMux with RED metrics, tracing, an X-Trace-Id
 // response header and error logging. The route label is the ServeMux
 // pattern, never the raw path, so cardinality stays bounded.
-func Instrument(service string, m *obs.Metrics, mux *http.ServeMux) http.Handler {
+// Optional hooks run inside the traced request, before routing.
+func Instrument(service string, m *obs.Metrics, mux *http.ServeMux, hooks ...func(*http.Request)) http.Handler {
 	inner := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if tid := obs.TraceID(r.Context()); tid != "" {
 			w.Header().Set("X-Trace-Id", tid)
+		}
+		for _, h := range hooks {
+			h(r)
 		}
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		start := time.Now()

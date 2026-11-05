@@ -5,18 +5,21 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"math/rand/v2"
 	"net/http"
 	"sync"
-	"sync/atomic"
-	"time"
 
 	"pager/sut/internal/httpx"
+	"pager/sut/internal/release"
 )
 
 // setupNotifications sends order emails through the provider.
 func setupNotifications(_ context.Context, a *App) error {
 	psp := a.client("provider", a.Cfg.ProviderURL)
+	leak := release.Has(a.Cfg.Role, a.Cfg.Version, release.TemplateCacheLeak)
+	var (
+		cacheMu   sync.Mutex
+		templates [][]byte
+	)
 	a.Mux.HandleFunc("POST /notify", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			OrderID int64 `json:"order_id"`
@@ -24,6 +27,16 @@ func setupNotifications(_ context.Context, a *App) error {
 		}
 		if !httpx.ReadJSON(w, r, &in) {
 			return
+		}
+		if leak {
+			// v1.2.0 "per-locale template cache": keyed by order id, never evicted.
+			buf := make([]byte, 192<<10)
+			for i := range buf {
+				buf[i] = byte(i)
+			}
+			cacheMu.Lock()
+			templates = append(templates, buf)
+			cacheMu.Unlock()
 		}
 		msg := map[string]any{
 			"to":      fmt.Sprintf("user%d@example.test", in.UserID),
@@ -34,35 +47,6 @@ func setupNotifications(_ context.Context, a *App) error {
 			return
 		}
 		w.WriteHeader(http.StatusAccepted)
-	})
-	return nil
-}
-
-// setupProvider is the fake third party (payment processor + email API).
-// Latency is PROVIDER_LATENCY_MS scaled by a uniform [0.5, 1.5) jitter.
-func setupProvider(_ context.Context, a *App) error {
-	var seq atomic.Int64
-	delay := func(r *http.Request) bool {
-		d := time.Duration(float64(a.Cfg.ProviderLatency) * (0.5 + rand.Float64()))
-		select {
-		case <-r.Context().Done():
-			return false
-		case <-time.After(d):
-			return true
-		}
-	}
-	a.Mux.HandleFunc("POST /v1/charges", func(w http.ResponseWriter, r *http.Request) {
-		if !delay(r) {
-			return
-		}
-		httpx.WriteJSON(w, http.StatusOK, map[string]any{
-			"id": fmt.Sprintf("ch_%d", seq.Add(1)), "status": "succeeded"})
-	})
-	a.Mux.HandleFunc("POST /v1/email", func(w http.ResponseWriter, r *http.Request) {
-		if !delay(r) {
-			return
-		}
-		httpx.WriteJSON(w, http.StatusAccepted, map[string]any{"id": fmt.Sprintf("em_%d", seq.Add(1))})
 	})
 	return nil
 }
