@@ -290,13 +290,13 @@ output is pasted into the milestone report or EVIDENCE.md.
 
 ## 12. Milestones (ordered; each is end-to-end before the next starts)
 
-- [ ] **M1: SUT + observability + alerts**
-  - [ ] 7 services + fake provider in one Go binary, Compose with memory limits
-  - [ ] Postgres schema + seed, Redis cache + stream
-  - [ ] Prometheus metrics (RED per route, DB pool, queue lag), OTLP traces → Tempo, OTLP logs → Loki
-  - [ ] SLO alert rules (multi-window burn rate) → Alertmanager → webhook sink
-  - [ ] k6 load profile
-  - [ ] Exit: `make up && make smoke` passes; a trace spans ≥4 services; stopping a service fires a critical alert that reaches the webhook sink; idle memory measured and recorded
+- [x] **M1: SUT + observability + alerts** (2026-11-05; evidence E1–E6)
+  - [x] 7 services + fake provider in one Go binary, Compose with memory limits
+  - [x] Postgres schema + seed, Redis cache + stream
+  - [x] Prometheus metrics (RED per route, DB pool, queue lag), OTLP traces → Tempo, OTLP logs → Loki
+  - [x] SLO alert rules (multi-window burn rate) → Alertmanager → webhook sink
+  - [x] k6 load profile
+  - [x] Exit: `make up && make smoke` passes; a trace spans ≥4 services; stopping a service fires a critical alert that reaches the webhook sink; idle memory measured and recorded
 - [ ] **M2: Chaos library + runner (inject → wait → collect)**
   - [ ] Fault interface + ≥25 faults + ground truth + deploy/flag ledger
   - [ ] Reset + health gate; noise generators
