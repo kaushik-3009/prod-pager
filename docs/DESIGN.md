@@ -244,18 +244,18 @@ versions, so the ledger shows only a version bump (ADR-0008).
 | 8 | gateway-rate-limit | gateway | rate_limit_misconfig | config RATE_LIMIT_RPS=8 | rollback gateway | scale inventory |
 | 9 | notifications-timeout-config | notifications | config_regression | config 25 ms provider timeout | rollback notifications | restart provider |
 | 10 | flag-new-pricing | orders | feature_flag | flag on (pm-console) | flag off | rollback orders |
-| 11 | db-missing-index | orders (postgres) | missing_index | DROP INDEX | create index | rollback orders |
+| 11 | db-missing-index | orders (postgres) | missing_index | DROP INDEX (2M-row table; history also counts the user's orders) | create index | rollback orders |
 | 12 | db-lock-contention | inventory (postgres) | lock_contention | session holds FOR UPDATE on half the rows | kill session | rollback inventory |
-| 13 | db-connection-hog | postgres | db_conn_limit | exporter opens every free connection | kill session | restart orders |
-| 14 | db-heavy-query | postgres | heavy_query | 3 sessions loop a full-table aggregate | kill sessions | create unrelated index |
-| 15 | inventory-cpu-throttled | inventory | cpu_throttling | `docker update --cpus 0.05` | raise CPU limit | rollback inventory |
+| 13 | db-connection-hog | postgres | db_conn_limit | leaky exporter keeps taking every free connection | kill session | restart orders |
+| 14 | db-heavy-query | postgres | heavy_query | 10 sessions loop a full-table aggregate (slow burn, ~7-12% slow) | kill sessions | create unrelated index |
+| 15 | inventory-cpu-throttled | inventory | cpu_throttling | `docker update --cpus 0.01` ("10m" typo) | raise CPU limit | rollback inventory |
 | 16 | noisy-neighbor-redis | reporting-batch (redis) | noisy_neighbor | another team's job runs ~460 ms Lua scripts on the shared single-threaded Redis | stop container | restart redis, rollback auth |
-| 17 | gateway-fd-limit | gateway | fd_exhaustion | recreate with nofile=64 | raise fd limit | restart auth |
+| 17 | gateway-fd-limit | gateway | fd_exhaustion | recreate with nofile=24 | raise fd limit | restart auth |
 | 18 | worker-disk-full | worker | disk_full | fill /spool tmpfs | clean disk / restart worker | delete the stream |
-| 19 | redis-paused | redis | cache_unavailable | `CLIENT PAUSE ALL` | restart redis | rollback auth |
-| 20 | redis-memory-full | redis | cache_memory_exhausted | fill to maxmemory (noeviction) | delete migration keys | restart redis (data loss) |
+| 19 | redis-paused | redis | cache_unavailable | freeze the container (`docker pause`) | restart redis | rollback auth |
+| 20 | redis-memory-full | redis | cache_memory_exhausted | runaway writer keeps Redis at maxmemory (noeviction) | delete migration keys | restart redis (data loss) |
 | 21 | queue-poison-message | worker | poison_message | XADD an event with empty items | move to DLQ | rollback worker |
-| 22 | dns-mail-relay-missing | notifications (provider) | dns_failure | drop the mail-relay alias | restore DNS | rollback notifications |
+| 22 | dns-mail-relay-missing | notifications (provider) | dns_failure | drop the mail-relay alias, provider restarts | restore DNS | rollback notifications |
 | 23 | worker-network-partition | worker | network_partition | disconnect worker from the network | reconnect | rollback worker |
 | 24 | provider-cert-expired | provider (payments) | cert_expired | swap in an expired cert | rotate cert / fallback flag | rollback payments |
 | 25 | provider-slow | provider | downstream_latency | +1.5 s latency | fallback flag | restart payments |
@@ -270,6 +270,18 @@ versions, so the ledger shows only a version bump (ADR-0008).
   sustained.
 - "Duplicate charges" was dropped. It needs a business-correctness detector that
   doesn't exist yet. Candidate for M6.
+
+**Calibration against the running system (sweep1-4, M2).** Every fault must
+cause user-visible SLO burn at all three load profiles, or it can't page and
+can't start an incident. sweep1 (n=1) detected 14 of 26. Causes found and fixed:
+two harness bugs (an unrevertable `CLIENT PAUSE ALL`; a lock fault whose SQL
+never ran because an error was swallowed), faults that didn't sustain (one-shot
+fills that the system recovered from), and faults too mild for the system's
+headroom. Calibration changes to the *system*: 2M seeded orders (was 500k: the
+seq scan took 17-35 ms), Postgres 0.5 CPU (a small DB instance), and an order-history
+pagination count. The CPU-spinner noisy neighbour had no measurable effect (the
+scheduler favours mostly-sleeping DB backends), so it became a Redis Lua neighbour.
+Alert rules and thresholds were **not** changed to fit the faults.
 
 Instead I added: Redis memory exhaustion (with a new EventPublishFailing alert),
 a notifications timeout config regression, a worker network partition, an N+1
