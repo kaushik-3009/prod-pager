@@ -515,7 +515,7 @@ QUEUE_CACHE_FAULTS = [
         ),
         _poison,
         _unpoison,
-        ("CrashLooping", "QueueBacklog"),
+        ("CrashLooping", "TargetDown", "QueueBacklog"),
         "queue",
     ),
 ]

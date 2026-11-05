@@ -80,3 +80,61 @@ Grafana **not** running). Load from k6 v1.5.0 on the host against
 - Result: `SUCCESS`, 6 test groups. Mutation check: lowering the fast-burn
   threshold from 14.4× to 1× budget makes the suite report `FAILED`, so the
   tests do detect that change.
+
+---
+
+## M2 — fault library + incident runner (2026-11-05)
+
+**Code state:** commit `35bbfe4` (the manifest records `git_dirty: false`). The
+system is calibrated as in ADR-0011: Postgres 0.5 CPU and 2,000,000 seeded
+orders. Detection timeout 360 s. Hardware is as above. Alert rules are unchanged
+from M1 (E6).
+
+### E7. Per-fault detection rate and latency (n=4 per fault)
+- Command: `.venv/bin/python -u -m pagerbench run --faults all --reps 4 --seed 21 --hold 10 --out runs/detect-n4-35bbfe4`,
+  then `python -m pagerbench summarize runs/detect-n4-35bbfe4`.
+- Input: 26 faults × 4 reps = **104 incidents**.
+  - Load profile, injection offset and 0–2 red-herring changes are seeded per
+    incident; 112 noise events in all.
+  - Wall time: about 5.7 h between the first and last injection.
+- Raw output: `evidence/m2-detect-n4-35bbfe4.summary.md` (table),
+  `evidence/m2-detect-n4-35bbfe4.results.jsonl` (per incident) and
+  `evidence/m2-detect-n4-35bbfe4.manifest.json` (seeds, loads, noise).
+- Result:
+  - 104 incidents: **100 valid**, 3 invalid (health gate), 1 harness error.
+  - Of the 100 valid incidents, **95 paged a critical alert** within 360 s.
+  - Detection latency over the 95: median **42.2 s**, p90 122.6 s, max 329.7 s.
+    These are lab times (alert windows compressed 12×, ADR-0006).
+  - **24 of 26 faults** were detected in every valid rep.
+  - 0 valid incidents had a critical alert firing before injection, so no
+    detection is a leftover from the previous incident.
+  - The first alert was in the fault's expected-alert list for 91/95.
+    - The other 4 are all queue-poison-message, which paged TargetDown/worker
+      (the worker crash-loops). That list has since been corrected to include
+      TargetDown.
+- **Misses (stated, not hidden):**
+  - `gateway-fd-limit`: **0/3** valid detected; sweep4 (n=2) got 2/2.
+    - k6 saw connection-level failures (EOF, connection refused) at the
+      gateway. The gateway's own RED metrics reported a 0.7% error ratio.
+    - Cause: the gateway's metrics never see requests that fail in accept().
+      `up` flaps instead of staying 0, so TargetDown's `for:` never completes.
+    - This is a real blind spot of server-side SLIs, not a detection fluke.
+  - `db-connection-hog`: **1/3** valid detected (217 s), plus 1 error.
+    - App pools already hold their baseline connections, so impact shows only
+      when connections recycle.
+    - One undetected rep paged ErrorBudgetBurnSlow/orders only after the 360 s
+      timeout.
+- Invalid and error causes:
+  - The 3 invalid incidents (#42, #80, #91) all failed the gate with "no traffic
+    at gateway" after 150 s of waiting. Each followed an incident whose revert
+    restarted or reconfigured a service. The gate excluded them as designed.
+    Root cause not yet reproduced.
+  - The 1 error (#10) was a red-herring deploy that could not write its ledger
+    row while db-connection-hog held every Postgres slot. Noise is now
+    best-effort (runner change after this run).
+- Limitations:
+  - n=4 per fault on one laptop. The per-fault rates are coarse.
+  - Faults were calibrated on this machine (ADR-0011), so the rates describe
+    this calibrated system. They say nothing about any production system.
+  - The detection rate measures whether the incident could start. It says
+    nothing about diagnosis, which is M3/M4.

@@ -283,6 +283,11 @@ pagination count. The CPU-spinner noisy neighbour had no measurable effect (the
 scheduler favours mostly-sleeping DB backends), so it became a Redis Lua neighbour.
 Alert rules and thresholds were **not** changed to fit the faults.
 
+**Open detection gaps after detect-n4 (EVIDENCE E7).** gateway-fd-limit fails in
+accept(), which the gateway's own metrics never see. Closing it needs an edge or
+synthetic SLI, a design addition with its own ADR. A per-fault workaround would
+not do. db-connection-hog pages only when pools recycle (1/3).
+
 Instead I added: Redis memory exhaustion (with a new EventPublishFailing alert),
 a notifications timeout config regression, a worker network partition, an N+1
 deploy, and a consumer deadlock.
@@ -299,7 +304,7 @@ LOG_LEVEL=debug config change. Each lands between −90 s and +20 s around injec
 | Unit (Python) | Scoring, budget enforcement, summarizers, action gating, report schema | `make test-unit` | seconds |
 | Lint/type | `golangci-lint`, `go vet`, `ruff`, `mypy --strict` (agent/bench) | `make lint`, `make typecheck` | seconds |
 | Integration (SUT) | Compose up → smoke flow across every service → metrics present in Prometheus → a trace in Tempo spans ≥4 services → logs in Loki with trace_id → a synthetic fault makes an alert reach the webhook sink | `make test-integration` | ~3 min, ~1.2 GB RAM |
-| Fault contract (M2) | Per fault: inject → expected alert within T → revert → healthy | `make test-faults` | ~2 min/fault |
+| Fault contract (M2) | Per fault: inject → expected alert within T → revert → healthy | `make detect` (no separate `test-faults` target) | ~3.3 min/incident |
 | Agent replay (M3) | Agent runs against recorded tool fixtures with a stubbed LLM, which makes the control flow deterministic and free | `make test-agent` | seconds |
 | Scoring golden (M4) | Fixed reports + GT → fixed scores | in unit | seconds |
 | Benchmark | Full run | `make bench` | hours, API $ |
@@ -317,10 +322,10 @@ output is pasted into the milestone report or EVIDENCE.md.
   - [x] SLO alert rules (multi-window burn rate) → Alertmanager → webhook sink
   - [x] k6 load profile
   - [x] Exit: `make up && make smoke` passes; a trace spans ≥4 services; stopping a service fires a critical alert that reaches the webhook sink; idle memory measured and recorded
-- [ ] **M2: Chaos library + runner (inject → wait → collect)**
-  - [ ] Fault interface + ≥25 faults + ground truth + deploy/flag ledger
-  - [ ] Reset + health gate; noise generators
-  - [ ] Exit: fault contract tests pass, with a per-fault detection rate and detection latency recorded
+- [x] **M2: Chaos library + runner (inject → wait → collect)**
+  - [x] Fault interface + ≥25 faults + ground truth + deploy/flag ledger
+  - [x] Reset + health gate; noise generators
+  - [x] Exit: fault contract tests pass, with a per-fault detection rate and detection latency recorded (EVIDENCE E7: 95/100 valid incidents paged; gateway-fd-limit 0/3 and db-connection-hog 1/3 are open gaps)
 - [ ] **M3: Read-only agent → incident report**
   - [ ] Tools: PromQL, log search, traces, deploys, flags, container describe, runbooks, dependency health
   - [ ] Result summarization, context accounting, report schema

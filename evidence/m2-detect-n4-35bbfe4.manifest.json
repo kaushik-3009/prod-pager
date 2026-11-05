@@ -1,0 +1,1962 @@
+{
+  "git_sha": "35bbfe4d4019e9e1a15d4671cc851041ee4598af",
+  "git_dirty": false,
+  "started_at": "2026-11-05T12:39:14Z",
+  "host": {
+    "machine": "arm64",
+    "system": "macOS-27.0-arm64-arm-64bit-Mach-O",
+    "cpu": "Apple M2"
+  },
+  "args": {
+    "reps": 4,
+    "seed": 21,
+    "hold_s": 10.0,
+    "detect_timeout_s": 360
+  },
+  "incidents": [
+    {
+      "index": 0,
+      "fault_id": "provider-cert-expired",
+      "seed": 1055554420,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 76.6,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "payments",
+          "offset_s": -75.33699922996323,
+          "message": "Tidy error messages (#185)"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "fault_id": "worker-disk-full",
+      "seed": 443555162,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 70.7,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "notifications",
+          "offset_s": -63.26058326575638,
+          "message": "Add structured field to access log (#486)"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "fault_id": "orders-bad-deploy-pricing",
+      "seed": 724528394,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 61.5,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "auth",
+          "offset_s": -84.4820115611729,
+          "message": "Tidy error messages (#191)"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "fault_id": "db-lock-contention",
+      "seed": 281938564,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 81.0,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "orders",
+          "offset_s": -5.918031462233046,
+          "message": "Refactor config loading (#230)"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "fault_id": "orders-conn-leak",
+      "seed": 747402101,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 31.6,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "payments",
+          "offset_s": -66.69502775385726,
+          "message": "Upgrade Go toolchain (#429)"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "fault_id": "dns-mail-relay-missing",
+      "seed": 1841318291,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 70.5,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "payments",
+          "offset_s": -11.554982671463222,
+          "message": "Add structured field to access log (#116)"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "fault_id": "notifications-timeout-config",
+      "seed": 1610078249,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 38.1,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "gateway",
+          "offset_s": -71.85254602429183,
+          "message": "Refactor config loading (#411)"
+        },
+        {
+          "kind": "benign_deploy",
+          "service": "payments",
+          "offset_s": 4.667689989430258,
+          "message": "Upgrade Go toolchain (#295)"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "fault_id": "inventory-cpu-throttled",
+      "seed": 686701165,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 59.3,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "worker",
+          "offset_s": -39.4174240078467,
+          "message": "Refactor config loading (#188)"
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "fault_id": "provider-slow",
+      "seed": 157613991,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 32.9,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "orders",
+          "offset_s": -71.44179359216542,
+          "message": "Add structured field to access log (#279)"
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "fault_id": "provider-errors",
+      "seed": 1037462216,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 34.8,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "orders",
+          "offset_s": -82.40977455357431,
+          "message": "Upgrade Go toolchain (#376)"
+        },
+        {
+          "kind": "log_level_change",
+          "service": "notifications",
+          "offset_s": -64.501810695863,
+          "message": "Add structured field to access log (#284)"
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "fault_id": "db-connection-hog",
+      "seed": 1748114625,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 63.9,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "auth",
+          "offset_s": 12.972992215657086,
+          "message": "Refactor config loading (#328)"
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "fault_id": "provider-slow",
+      "seed": 700449916,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 73.6,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "inventory",
+          "offset_s": -24.951605400072722,
+          "message": "Refactor config loading (#197)"
+        },
+        {
+          "kind": "log_level_change",
+          "service": "notifications",
+          "offset_s": -16.634772103766352,
+          "message": "Refactor config loading (#326)"
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "fault_id": "provider-slow",
+      "seed": 61258115,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 40.6,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "payments",
+          "offset_s": -53.31538407022405,
+          "message": "Tidy error messages (#167)"
+        },
+        {
+          "kind": "noisy_deploy",
+          "service": "orders",
+          "offset_s": -6.045554249677124,
+          "message": "Tidy error messages (#376)"
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "fault_id": "redis-paused",
+      "seed": 1488676283,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 75.1,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "gateway",
+          "offset_s": -37.89544750279316,
+          "message": "Tidy error messages (#404)"
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "fault_id": "db-lock-contention",
+      "seed": 2108450380,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 24.8,
+      "noise": []
+    },
+    {
+      "index": 15,
+      "fault_id": "db-lock-contention",
+      "seed": 1613018544,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 67.4,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "auth",
+          "offset_s": 14.421035645099707,
+          "message": "Tidy error messages (#201)"
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "fault_id": "worker-consumer-deadlock",
+      "seed": 1061749358,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 57.7,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "gateway",
+          "offset_s": -16.65942069283882,
+          "message": "Refactor config loading (#499)"
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "fault_id": "worker-consumer-deadlock",
+      "seed": 1056012234,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 58.9,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "payments",
+          "offset_s": -29.962528890267613,
+          "message": "Refactor config loading (#250)"
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "fault_id": "noisy-neighbor-redis",
+      "seed": 697041254,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 53.8,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "auth",
+          "offset_s": 6.1539239459674775,
+          "message": "Upgrade Go toolchain (#407)"
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "fault_id": "flag-new-pricing",
+      "seed": 297792217,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 66.7,
+      "noise": []
+    },
+    {
+      "index": 20,
+      "fault_id": "db-missing-index",
+      "seed": 1886492853,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 37.0,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "inventory",
+          "offset_s": -83.81211942331372,
+          "message": "Bump dependencies (#486)"
+        },
+        {
+          "kind": "log_level_change",
+          "service": "notifications",
+          "offset_s": 11.214107373275624,
+          "message": "Bump dependencies (#452)"
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "fault_id": "provider-slow",
+      "seed": 1750043859,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 24.0,
+      "noise": []
+    },
+    {
+      "index": 22,
+      "fault_id": "notifications-timeout-config",
+      "seed": 2075211914,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 65.2,
+      "noise": []
+    },
+    {
+      "index": 23,
+      "fault_id": "payments-bad-provider-url",
+      "seed": 246664059,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 60.3,
+      "noise": []
+    },
+    {
+      "index": 24,
+      "fault_id": "queue-poison-message",
+      "seed": 1236868065,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 36.5,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "orders",
+          "offset_s": -87.42920459979865,
+          "message": "Refactor config loading (#156)"
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "fault_id": "inventory-cpu-throttled",
+      "seed": 224084007,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 54.8,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "payments",
+          "offset_s": -27.104122762153786,
+          "message": "Bump dependencies (#257)"
+        },
+        {
+          "kind": "benign_deploy",
+          "service": "auth",
+          "offset_s": -15.785390225403518,
+          "message": "Bump dependencies (#123)"
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "fault_id": "worker-network-partition",
+      "seed": 1108001088,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 89.5,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "auth",
+          "offset_s": -56.75877998115569,
+          "message": "Bump dependencies (#104)"
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "fault_id": "dns-mail-relay-missing",
+      "seed": 1245002183,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 87.0,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "auth",
+          "offset_s": -33.46356520853052,
+          "message": "Refactor config loading (#123)"
+        }
+      ]
+    },
+    {
+      "index": 28,
+      "fault_id": "flag-new-pricing",
+      "seed": 149299357,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 58.9,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "payments",
+          "offset_s": -57.32506037372181,
+          "message": "Upgrade Go toolchain (#259)"
+        },
+        {
+          "kind": "noisy_deploy",
+          "service": "auth",
+          "offset_s": -13.112173720410823,
+          "message": "Add structured field to access log (#123)"
+        }
+      ]
+    },
+    {
+      "index": 29,
+      "fault_id": "provider-errors",
+      "seed": 1801959292,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 53.6,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "auth",
+          "offset_s": -73.35677338233373,
+          "message": "Bump dependencies (#232)"
+        },
+        {
+          "kind": "log_level_change",
+          "service": "inventory",
+          "offset_s": -69.1324276682036,
+          "message": "Add structured field to access log (#205)"
+        }
+      ]
+    },
+    {
+      "index": 30,
+      "fault_id": "inventory-n-plus-one",
+      "seed": 1067705389,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 57.7,
+      "noise": []
+    },
+    {
+      "index": 31,
+      "fault_id": "db-missing-index",
+      "seed": 732848865,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 57.2,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "worker",
+          "offset_s": -83.48601019183552,
+          "message": "Tidy error messages (#454)"
+        }
+      ]
+    },
+    {
+      "index": 32,
+      "fault_id": "gateway-rate-limit",
+      "seed": 1694473176,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 56.4,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "auth",
+          "offset_s": -13.340265866233608,
+          "message": "Upgrade Go toolchain (#236)"
+        }
+      ]
+    },
+    {
+      "index": 33,
+      "fault_id": "provider-cert-expired",
+      "seed": 298290911,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 45.9,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "gateway",
+          "offset_s": -58.10539239640579,
+          "message": "Upgrade Go toolchain (#395)"
+        },
+        {
+          "kind": "log_level_change",
+          "service": "inventory",
+          "offset_s": 9.148124059526864,
+          "message": "Upgrade Go toolchain (#161)"
+        }
+      ]
+    },
+    {
+      "index": 34,
+      "fault_id": "queue-poison-message",
+      "seed": 1452052781,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 69.1,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "inventory",
+          "offset_s": -26.18700583088593,
+          "message": "Upgrade Go toolchain (#487)"
+        }
+      ]
+    },
+    {
+      "index": 35,
+      "fault_id": "gateway-retry-storm",
+      "seed": 627557667,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 88.1,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "payments",
+          "offset_s": 12.087624443190322,
+          "message": "Add structured field to access log (#232)"
+        }
+      ]
+    },
+    {
+      "index": 36,
+      "fault_id": "notifications-timeout-config",
+      "seed": 649393972,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 46.5,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "worker",
+          "offset_s": 14.705925361357032,
+          "message": "Upgrade Go toolchain (#111)"
+        }
+      ]
+    },
+    {
+      "index": 37,
+      "fault_id": "provider-cert-expired",
+      "seed": 2057174209,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 66.2,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "auth",
+          "offset_s": -33.054085993557486,
+          "message": "Add structured field to access log (#456)"
+        }
+      ]
+    },
+    {
+      "index": 38,
+      "fault_id": "provider-errors",
+      "seed": 212180447,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 32.9,
+      "noise": []
+    },
+    {
+      "index": 39,
+      "fault_id": "db-connection-hog",
+      "seed": 1083254327,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 27.1,
+      "noise": []
+    },
+    {
+      "index": 40,
+      "fault_id": "gateway-retry-storm",
+      "seed": 599528884,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 81.1,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "notifications",
+          "offset_s": -61.64803014343899,
+          "message": "Tidy error messages (#238)"
+        }
+      ]
+    },
+    {
+      "index": 41,
+      "fault_id": "db-connection-hog",
+      "seed": 2057575438,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 35.5,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "auth",
+          "offset_s": -36.25391532170469,
+          "message": "Add structured field to access log (#366)"
+        }
+      ]
+    },
+    {
+      "index": 42,
+      "fault_id": "redis-memory-full",
+      "seed": 121545107,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 40.5,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "auth",
+          "offset_s": -21.06638831317531,
+          "message": "Bump dependencies (#150)"
+        },
+        {
+          "kind": "log_level_change",
+          "service": "payments",
+          "offset_s": 18.595880486887722,
+          "message": "Bump dependencies (#410)"
+        }
+      ]
+    },
+    {
+      "index": 43,
+      "fault_id": "notifications-timeout-config",
+      "seed": 910926016,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 51.6,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "gateway",
+          "offset_s": -65.82398100166401,
+          "message": "Bump dependencies (#392)"
+        },
+        {
+          "kind": "benign_deploy",
+          "service": "inventory",
+          "offset_s": -61.46901465590747,
+          "message": "Bump dependencies (#371)"
+        }
+      ]
+    },
+    {
+      "index": 44,
+      "fault_id": "orders-conn-leak",
+      "seed": 1570775962,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 40.8,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "inventory",
+          "offset_s": 13.510891346944717,
+          "message": "Upgrade Go toolchain (#355)"
+        }
+      ]
+    },
+    {
+      "index": 45,
+      "fault_id": "dns-mail-relay-missing",
+      "seed": 660744636,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 59.5,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "payments",
+          "offset_s": -34.85392861770594,
+          "message": "Tidy error messages (#335)"
+        }
+      ]
+    },
+    {
+      "index": 46,
+      "fault_id": "flag-new-pricing",
+      "seed": 1583805390,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 50.0,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "worker",
+          "offset_s": -31.21222274354008,
+          "message": "Tidy error messages (#205)"
+        }
+      ]
+    },
+    {
+      "index": 47,
+      "fault_id": "provider-cert-expired",
+      "seed": 1830010392,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 30.9,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "auth",
+          "offset_s": -77.59406754363349,
+          "message": "Refactor config loading (#267)"
+        },
+        {
+          "kind": "log_level_change",
+          "service": "inventory",
+          "offset_s": 14.969717260004558,
+          "message": "Refactor config loading (#361)"
+        }
+      ]
+    },
+    {
+      "index": 48,
+      "fault_id": "redis-paused",
+      "seed": 2080733515,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 42.1,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "payments",
+          "offset_s": -75.27335041332697,
+          "message": "Bump dependencies (#365)"
+        },
+        {
+          "kind": "noisy_deploy",
+          "service": "auth",
+          "offset_s": -10.174587095980797,
+          "message": "Bump dependencies (#473)"
+        }
+      ]
+    },
+    {
+      "index": 49,
+      "fault_id": "notifications-memory-leak",
+      "seed": 2048051427,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 85.5,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "gateway",
+          "offset_s": -66.70065589279267,
+          "message": "Refactor config loading (#271)"
+        },
+        {
+          "kind": "log_level_change",
+          "service": "orders",
+          "offset_s": -21.772739571396357,
+          "message": "Refactor config loading (#225)"
+        }
+      ]
+    },
+    {
+      "index": 50,
+      "fault_id": "notifications-memory-leak",
+      "seed": 1322752332,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 46.0,
+      "noise": []
+    },
+    {
+      "index": 51,
+      "fault_id": "db-connection-hog",
+      "seed": 596120393,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 88.6,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "orders",
+          "offset_s": -63.3596953878196,
+          "message": "Add structured field to access log (#470)"
+        },
+        {
+          "kind": "log_level_change",
+          "service": "auth",
+          "offset_s": -11.641530850130565,
+          "message": "Refactor config loading (#349)"
+        }
+      ]
+    },
+    {
+      "index": 52,
+      "fault_id": "redis-memory-full",
+      "seed": 1185332841,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 79.1,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "notifications",
+          "offset_s": -25.313843038356154,
+          "message": "Tidy error messages (#142)"
+        }
+      ]
+    },
+    {
+      "index": 53,
+      "fault_id": "worker-network-partition",
+      "seed": 598335250,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 85.0,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "gateway",
+          "offset_s": -43.98571866126245,
+          "message": "Refactor config loading (#464)"
+        }
+      ]
+    },
+    {
+      "index": 54,
+      "fault_id": "redis-memory-full",
+      "seed": 43952780,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 81.1,
+      "noise": []
+    },
+    {
+      "index": 55,
+      "fault_id": "redis-memory-full",
+      "seed": 1642249037,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 58.8,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "orders",
+          "offset_s": -23.43216748496218,
+          "message": "Refactor config loading (#393)"
+        },
+        {
+          "kind": "log_level_change",
+          "service": "gateway",
+          "offset_s": -13.137169113942178,
+          "message": "Refactor config loading (#383)"
+        }
+      ]
+    },
+    {
+      "index": 56,
+      "fault_id": "worker-network-partition",
+      "seed": 540661945,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 23.5,
+      "noise": []
+    },
+    {
+      "index": 57,
+      "fault_id": "gateway-fd-limit",
+      "seed": 100934576,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 29.4,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "orders",
+          "offset_s": -25.14958783517811,
+          "message": "Bump dependencies (#188)"
+        },
+        {
+          "kind": "benign_deploy",
+          "service": "payments",
+          "offset_s": 14.761907400141268,
+          "message": "Upgrade Go toolchain (#291)"
+        }
+      ]
+    },
+    {
+      "index": 58,
+      "fault_id": "redis-paused",
+      "seed": 1135679676,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 89.7,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "payments",
+          "offset_s": -35.631035547206345,
+          "message": "Bump dependencies (#477)"
+        }
+      ]
+    },
+    {
+      "index": 59,
+      "fault_id": "worker-disk-full",
+      "seed": 1400888027,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 61.3,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "payments",
+          "offset_s": 17.098658581595217,
+          "message": "Refactor config loading (#207)"
+        }
+      ]
+    },
+    {
+      "index": 60,
+      "fault_id": "inventory-n-plus-one",
+      "seed": 1072734275,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 67.7,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "notifications",
+          "offset_s": -53.41967850314253,
+          "message": "Refactor config loading (#250)"
+        }
+      ]
+    },
+    {
+      "index": 61,
+      "fault_id": "gateway-rate-limit",
+      "seed": 1808609365,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 35.6,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "payments",
+          "offset_s": -20.35320356266169,
+          "message": "Upgrade Go toolchain (#162)"
+        },
+        {
+          "kind": "log_level_change",
+          "service": "inventory",
+          "offset_s": 7.815130520600164,
+          "message": "Tidy error messages (#272)"
+        }
+      ]
+    },
+    {
+      "index": 62,
+      "fault_id": "gateway-retry-storm",
+      "seed": 1104651708,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 78.2,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "notifications",
+          "offset_s": -20.699132616842448,
+          "message": "Upgrade Go toolchain (#395)"
+        }
+      ]
+    },
+    {
+      "index": 63,
+      "fault_id": "db-missing-index",
+      "seed": 1742065843,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 84.2,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "auth",
+          "offset_s": -0.5926067549122251,
+          "message": "Refactor config loading (#213)"
+        }
+      ]
+    },
+    {
+      "index": 64,
+      "fault_id": "payments-bad-provider-url",
+      "seed": 594911790,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 52.8,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "inventory",
+          "offset_s": 0.550295081683231,
+          "message": "Upgrade Go toolchain (#267)"
+        }
+      ]
+    },
+    {
+      "index": 65,
+      "fault_id": "inventory-cpu-throttled",
+      "seed": 573540392,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 31.8,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "gateway",
+          "offset_s": -18.11099638847604,
+          "message": "Upgrade Go toolchain (#288)"
+        }
+      ]
+    },
+    {
+      "index": 66,
+      "fault_id": "worker-disk-full",
+      "seed": 609743654,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 76.9,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "auth",
+          "offset_s": 11.129522241182116,
+          "message": "Bump dependencies (#439)"
+        },
+        {
+          "kind": "benign_deploy",
+          "service": "notifications",
+          "offset_s": 13.934481801835716,
+          "message": "Add structured field to access log (#252)"
+        }
+      ]
+    },
+    {
+      "index": 67,
+      "fault_id": "notifications-memory-leak",
+      "seed": 407330949,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 40.9,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "orders",
+          "offset_s": -78.61905124989725,
+          "message": "Upgrade Go toolchain (#215)"
+        }
+      ]
+    },
+    {
+      "index": 68,
+      "fault_id": "inventory-n-plus-one",
+      "seed": 1704934062,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 84.5,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "worker",
+          "offset_s": -7.010113920858402,
+          "message": "Tidy error messages (#461)"
+        }
+      ]
+    },
+    {
+      "index": 69,
+      "fault_id": "worker-consumer-deadlock",
+      "seed": 403464208,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 21.2,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "gateway",
+          "offset_s": -65.63486745198641,
+          "message": "Bump dependencies (#166)"
+        },
+        {
+          "kind": "noisy_deploy",
+          "service": "inventory",
+          "offset_s": -21.65710991339047,
+          "message": "Add structured field to access log (#351)"
+        }
+      ]
+    },
+    {
+      "index": 70,
+      "fault_id": "orders-bad-deploy-pricing",
+      "seed": 801786103,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 23.5,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "inventory",
+          "offset_s": -42.92625462247892,
+          "message": "Upgrade Go toolchain (#184)"
+        },
+        {
+          "kind": "log_level_change",
+          "service": "gateway",
+          "offset_s": -22.918644885822857,
+          "message": "Upgrade Go toolchain (#497)"
+        }
+      ]
+    },
+    {
+      "index": 71,
+      "fault_id": "dns-mail-relay-missing",
+      "seed": 108735702,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 22.6,
+      "noise": []
+    },
+    {
+      "index": 72,
+      "fault_id": "notifications-memory-leak",
+      "seed": 1919229588,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 55.6,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "orders",
+          "offset_s": -68.40494662680014,
+          "message": "Refactor config loading (#282)"
+        }
+      ]
+    },
+    {
+      "index": 73,
+      "fault_id": "noisy-neighbor-redis",
+      "seed": 604842905,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 24.5,
+      "noise": []
+    },
+    {
+      "index": 74,
+      "fault_id": "worker-disk-full",
+      "seed": 308763563,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 67.0,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "notifications",
+          "offset_s": -34.0682724198239,
+          "message": "Refactor config loading (#433)"
+        }
+      ]
+    },
+    {
+      "index": 75,
+      "fault_id": "db-missing-index",
+      "seed": 511412264,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 22.7,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "auth",
+          "offset_s": -37.84960186263529,
+          "message": "Tidy error messages (#491)"
+        },
+        {
+          "kind": "noisy_deploy",
+          "service": "payments",
+          "offset_s": 10.509072516238348,
+          "message": "Tidy error messages (#325)"
+        }
+      ]
+    },
+    {
+      "index": 76,
+      "fault_id": "orders-conn-leak",
+      "seed": 1208345378,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 34.5,
+      "noise": []
+    },
+    {
+      "index": 77,
+      "fault_id": "inventory-cpu-throttled",
+      "seed": 543433800,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 73.1,
+      "noise": []
+    },
+    {
+      "index": 78,
+      "fault_id": "db-heavy-query",
+      "seed": 1305781675,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 28.1,
+      "noise": []
+    },
+    {
+      "index": 79,
+      "fault_id": "db-heavy-query",
+      "seed": 1392758609,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 39.1,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "orders",
+          "offset_s": -63.82671598787397,
+          "message": "Refactor config loading (#471)"
+        }
+      ]
+    },
+    {
+      "index": 80,
+      "fault_id": "orders-conn-leak",
+      "seed": 1702015179,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 30.4,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "notifications",
+          "offset_s": -15.171823796785944,
+          "message": "Add structured field to access log (#271)"
+        },
+        {
+          "kind": "benign_deploy",
+          "service": "worker",
+          "offset_s": -4.730254845110522,
+          "message": "Tidy error messages (#166)"
+        }
+      ]
+    },
+    {
+      "index": 81,
+      "fault_id": "queue-poison-message",
+      "seed": 2121141597,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 82.8,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "payments",
+          "offset_s": -78.95588284739107,
+          "message": "Bump dependencies (#214)"
+        },
+        {
+          "kind": "benign_deploy",
+          "service": "orders",
+          "offset_s": -42.61938848782056,
+          "message": "Refactor config loading (#336)"
+        }
+      ]
+    },
+    {
+      "index": 82,
+      "fault_id": "gateway-rate-limit",
+      "seed": 943208839,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 78.4,
+      "noise": []
+    },
+    {
+      "index": 83,
+      "fault_id": "worker-consumer-deadlock",
+      "seed": 713310102,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 51.9,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "inventory",
+          "offset_s": -70.7889738669522,
+          "message": "Refactor config loading (#213)"
+        },
+        {
+          "kind": "noisy_deploy",
+          "service": "notifications",
+          "offset_s": -1.2435266449053017,
+          "message": "Upgrade Go toolchain (#240)"
+        }
+      ]
+    },
+    {
+      "index": 84,
+      "fault_id": "inventory-n-plus-one",
+      "seed": 779860044,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 21.7,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "payments",
+          "offset_s": -62.00000087501678,
+          "message": "Upgrade Go toolchain (#277)"
+        }
+      ]
+    },
+    {
+      "index": 85,
+      "fault_id": "db-heavy-query",
+      "seed": 790029557,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 57.2,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "inventory",
+          "offset_s": -53.5000359197858,
+          "message": "Add structured field to access log (#334)"
+        }
+      ]
+    },
+    {
+      "index": 86,
+      "fault_id": "redis-paused",
+      "seed": 1622684700,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 24.1,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "orders",
+          "offset_s": -81.26944571230567,
+          "message": "Add structured field to access log (#412)"
+        },
+        {
+          "kind": "benign_deploy",
+          "service": "payments",
+          "offset_s": -4.731023735757034,
+          "message": "Add structured field to access log (#113)"
+        }
+      ]
+    },
+    {
+      "index": 87,
+      "fault_id": "db-lock-contention",
+      "seed": 865955258,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 43.2,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "auth",
+          "offset_s": 12.761768488906668,
+          "message": "Add structured field to access log (#103)"
+        }
+      ]
+    },
+    {
+      "index": 88,
+      "fault_id": "orders-bad-deploy-pricing",
+      "seed": 198347690,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 31.7,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "gateway",
+          "offset_s": -82.11938176021944,
+          "message": "Add structured field to access log (#309)"
+        },
+        {
+          "kind": "benign_deploy",
+          "service": "payments",
+          "offset_s": -8.632600255765965,
+          "message": "Refactor config loading (#361)"
+        }
+      ]
+    },
+    {
+      "index": 89,
+      "fault_id": "orders-bad-deploy-pricing",
+      "seed": 243404506,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 36.3,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "gateway",
+          "offset_s": -30.43174091859421,
+          "message": "Upgrade Go toolchain (#306)"
+        }
+      ]
+    },
+    {
+      "index": 90,
+      "fault_id": "gateway-rate-limit",
+      "seed": 33598849,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 69.0,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "worker",
+          "offset_s": -76.16523212526187,
+          "message": "Bump dependencies (#219)"
+        }
+      ]
+    },
+    {
+      "index": 91,
+      "fault_id": "gateway-fd-limit",
+      "seed": 1664935633,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 80.5,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "payments",
+          "offset_s": -57.89551526970865,
+          "message": "Upgrade Go toolchain (#472)"
+        },
+        {
+          "kind": "log_level_change",
+          "service": "notifications",
+          "offset_s": 9.441145499215523,
+          "message": "Bump dependencies (#373)"
+        }
+      ]
+    },
+    {
+      "index": 92,
+      "fault_id": "gateway-fd-limit",
+      "seed": 1992348172,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 26.6,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "worker",
+          "offset_s": -77.51318362929497,
+          "message": "Upgrade Go toolchain (#323)"
+        },
+        {
+          "kind": "benign_deploy",
+          "service": "notifications",
+          "offset_s": -50.66522123548929,
+          "message": "Bump dependencies (#136)"
+        }
+      ]
+    },
+    {
+      "index": 93,
+      "fault_id": "payments-bad-provider-url",
+      "seed": 272693595,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 27.4,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "gateway",
+          "offset_s": -15.486410377447669,
+          "message": "Bump dependencies (#397)"
+        }
+      ]
+    },
+    {
+      "index": 94,
+      "fault_id": "gateway-fd-limit",
+      "seed": 1709126107,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 82.6,
+      "noise": []
+    },
+    {
+      "index": 95,
+      "fault_id": "noisy-neighbor-redis",
+      "seed": 752895519,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 49.6,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "payments",
+          "offset_s": -59.01084038226969,
+          "message": "Add structured field to access log (#351)"
+        }
+      ]
+    },
+    {
+      "index": 96,
+      "fault_id": "gateway-retry-storm",
+      "seed": 1002090446,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 62.5,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "orders",
+          "offset_s": -60.826368609772985,
+          "message": "Refactor config loading (#403)"
+        },
+        {
+          "kind": "benign_deploy",
+          "service": "payments",
+          "offset_s": 6.577229451511158,
+          "message": "Add structured field to access log (#138)"
+        }
+      ]
+    },
+    {
+      "index": 97,
+      "fault_id": "noisy-neighbor-redis",
+      "seed": 1086222777,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 89.5,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "notifications",
+          "offset_s": -36.46913292753382,
+          "message": "Bump dependencies (#370)"
+        },
+        {
+          "kind": "noisy_deploy",
+          "service": "gateway",
+          "offset_s": -31.968596201145814,
+          "message": "Upgrade Go toolchain (#123)"
+        }
+      ]
+    },
+    {
+      "index": 98,
+      "fault_id": "flag-new-pricing",
+      "seed": 1346975959,
+      "load": {
+        "name": "medium",
+        "rate": 20
+      },
+      "inject_offset_s": 62.4,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "notifications",
+          "offset_s": -35.61674182174736,
+          "message": "Tidy error messages (#229)"
+        }
+      ]
+    },
+    {
+      "index": 99,
+      "fault_id": "queue-poison-message",
+      "seed": 180007032,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 77.8,
+      "noise": [
+        {
+          "kind": "log_level_change",
+          "service": "gateway",
+          "offset_s": -31.365680736854834,
+          "message": "Refactor config loading (#456)"
+        },
+        {
+          "kind": "noisy_deploy",
+          "service": "orders",
+          "offset_s": -24.52554285431242,
+          "message": "Bump dependencies (#331)"
+        }
+      ]
+    },
+    {
+      "index": 100,
+      "fault_id": "provider-errors",
+      "seed": 1051025951,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 84.3,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "orders",
+          "offset_s": -28.918468417393356,
+          "message": "Refactor config loading (#425)"
+        }
+      ]
+    },
+    {
+      "index": 101,
+      "fault_id": "worker-network-partition",
+      "seed": 1670188293,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 81.1,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "payments",
+          "offset_s": 3.706008719025135,
+          "message": "Tidy error messages (#424)"
+        }
+      ]
+    },
+    {
+      "index": 102,
+      "fault_id": "db-heavy-query",
+      "seed": 670759974,
+      "load": {
+        "name": "low",
+        "rate": 12
+      },
+      "inject_offset_s": 74.5,
+      "noise": [
+        {
+          "kind": "noisy_deploy",
+          "service": "worker",
+          "offset_s": -51.35998128635442,
+          "message": "Refactor config loading (#339)"
+        }
+      ]
+    },
+    {
+      "index": 103,
+      "fault_id": "payments-bad-provider-url",
+      "seed": 1328912639,
+      "load": {
+        "name": "high",
+        "rate": 28
+      },
+      "inject_offset_s": 77.2,
+      "noise": [
+        {
+          "kind": "benign_deploy",
+          "service": "auth",
+          "offset_s": -20.986410430999115,
+          "message": "Upgrade Go toolchain (#378)"
+        },
+        {
+          "kind": "noisy_deploy",
+          "service": "worker",
+          "offset_s": -2.1502263826017725,
+          "message": "Refactor config loading (#238)"
+        }
+      ]
+    }
+  ]
+}

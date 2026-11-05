@@ -141,8 +141,16 @@ def run_incident(
         def run_due_noise(now: float) -> None:
             while pending and now >= t_inject + pending[0].offset_s:
                 n = pending.pop(0)
-                n.apply()
-                res.noise_applied.append(f"{n.kind}:{n.service}@{now - t_inject:+.0f}s")
+                tag = f"{n.kind}:{n.service}@{now - t_inject:+.0f}s"
+                try:
+                    n.apply()
+                except Exception as e:  # noqa: BLE001
+                    # Noise is best-effort decoration. In detect-n4 a decoy deploy
+                    # during db-connection-hog could not open a connection for its
+                    # ledger row ("too many clients"), which killed the incident.
+                    tag += f"!failed:{type(e).__name__}"
+                    log(f"  noise {tag}")
+                res.noise_applied.append(tag)
 
         while time.time() < t_inject:
             run_due_noise(time.time())
