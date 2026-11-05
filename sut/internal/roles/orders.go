@@ -190,6 +190,16 @@ func setupOrders(ctx context.Context, a *App) error {
 		if os == nil {
 			os = []order{}
 		}
+		// Pagination total for the history page. Cheap with orders_user_id_idx,
+		// a second seq scan without it.
+		var total int64
+		if err := db.QueryRow(r.Context(),
+			`SELECT count(*) FROM shop.orders WHERE user_id = $1`, uid).Scan(&total); err != nil {
+			slog.ErrorContext(r.Context(), "orders count failed", "error", err.Error())
+			httpx.WriteError(w, http.StatusInternalServerError, "orders query failed")
+			return
+		}
+		w.Header().Set("X-Total-Count", strconv.FormatInt(total, 10))
 		httpx.WriteJSON(w, http.StatusOK, os)
 	})
 	return nil

@@ -233,6 +233,7 @@ def run(
         out_dir, specs, {"reps": reps, "seed": seed, "hold_s": hold_s, "detect_timeout_s": detect_timeout_s}
     )
     results = []
+    broken = 0  # consecutive incidents that errored or failed to revert
     for s in specs:
         print(
             f"[{s.index + 1}/{len(specs)}] {s.fault_id} load={s.load.name} offset={s.inject_offset_s}s "
@@ -243,4 +244,11 @@ def run(
         results.append((s, r))
         with (out_dir / "results.jsonl").open("a") as f:
             f.write(json.dumps({"index": s.index, "fault_id": s.fault_id, **asdict(r)}) + "\n")
+        broken = broken + 1 if (r.status == "error" or r.revert_error) else 0
+        if broken >= 2:
+            # The stack is probably stuck (sweep1: an unrevertable fault turned the
+            # next five incidents into errors). Stop rather than record noise.
+            last = r.error or r.revert_error
+            print(f"ABORT: {broken} consecutive broken incidents; last: {last}", flush=True)
+            break
     return results

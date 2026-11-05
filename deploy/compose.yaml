@@ -53,7 +53,8 @@ services:
       - pgdata:/var/lib/postgresql/data
     ports: ["127.0.0.1:5432:5432"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
+      # TCP, not the socket: the init-phase server (seeding) listens on the socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U shop -d shop"]
       interval: 2s
       timeout: 2s
       retries: 60

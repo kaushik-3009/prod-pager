@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
-import contextlib
 from typing import Any
 
 from .. import certs, deploys, sh, stack
 from .base import Action, ActionType, Ctx, Fault, GroundTruth, Mechanism, act
-from .tools import ConnHog, DBSessions, docker_update_cpus, hold_until_stopped, loop_query, network_reconnect
+from .tools import (
+    ConnHog,
+    DBSessions,
+    RedisFiller,
+    docker_update_cpus,
+    hold_until_stopped,
+    loop_query,
+    network_reconnect,
+)
 
 A = ActionType
 M = Mechanism
@@ -219,13 +226,13 @@ _lock_inject, _lock_revert = _sessions(
     "ops-reconcile-job",
     1,
     hold_until_stopped(
-        "SELECT product_id FROM shop.inventory WHERE product_id % 2 = 0 ORDER BY product_id FOR UPDATE"
+        "SELECT product_id FROM shop.inventory WHERE mod(product_id, 2) = 0 ORDER BY product_id FOR UPDATE"
     ),
 )
 _heavy_inject, _heavy_revert = _sessions(
     "heavy",
     "bi-dashboard-refresh",
-    3,
+    6,  # one per dashboard panel; 3 left p99 ~1s but only ~7% of checkouts slow (below SLO burn)
     loop_query(
         "SELECT user_id, count(*), percentile_cont(0.5) WITHIN GROUP (ORDER BY total_cents)"
         " FROM shop.orders GROUP BY user_id ORDER BY 2 DESC LIMIT 100"
@@ -292,7 +299,7 @@ DB_FAULTS = [
     ),
     Fault(
         "db-heavy-query",
-        "three dashboard sessions run a full-table aggregate in a loop",
+        "six dashboard sessions run a full-table aggregate in a loop",
         GroundTruth(
             "postgres",
             M.HEAVY_QUERY,
@@ -327,7 +334,7 @@ def _noisy_inject(_: Ctx) -> None:
         "alpine:3.20",
         "sh",
         "-c",
-        "for i in 1 2 3 4 5 6; do (while :; do :; done) & done; wait",
+        "for i in $(seq 1 24); do (while :; do :; done) & done; wait",
     )
 
 
@@ -414,25 +421,25 @@ INFRA_FAULTS = [
 
 
 def _redis_pause(_: Ctx) -> None:
-    stack.redis_cli("CLIENT", "PAUSE", "3600000", "ALL")
+    # Freeze the process (cgroup freezer): clients connect but every command hangs.
+    # Not CLIENT PAUSE ALL: Redis also defers CLIENT UNPAUSE from new connections,
+    # so that variant could only be undone by its own timeout (sweep1 found this).
+    sh.docker("pause", sh.container("redis"))
 
 
 def _redis_unpause(_: Ctx) -> None:
-    stack.redis_cli("CLIENT", "UNPAUSE")
+    sh.docker("unpause", sh.container("redis"), check=False)
 
 
 def _redis_fill(ctx: Ctx) -> None:
-    r = stack.redis_client()
-    blob = "x" * (256 << 10)
-    n = 0
-    with contextlib.suppress(Exception):  # stops at the first OOM rejection
-        while n < 400:
-            r.set(f"migration:sessions:v2:{n:05d}", blob)
-            n += 1
-    ctx.params["keys_written"] = n
+    ctx.handles["filler"] = RedisFiller("migration:sessions:v2:")
 
 
-def _redis_unfill(_: Ctx) -> None:
+def _redis_unfill(ctx: Ctx) -> None:
+    h = ctx.handles.pop("filler", None)
+    if h:
+        h.stop()
+        ctx.params["keys_written"] = h.n
     r = stack.redis_client()
     keys = list(r.scan_iter("migration:sessions:v2:*", count=500))
     if keys:
@@ -506,7 +513,11 @@ QUEUE_CACHE_FAULTS = [
 
 
 def _dns_break(_: Ctx) -> None:
-    network_reconnect("provider", ["provider"])  # drops the mail-relay alias
+    # Drop the mail-relay alias, then restart the provider (the "maintenance" that
+    # dropped the record). Without the restart, notifications keeps its keep-alive
+    # connections to the old IP and never resolves the name again (sweep1: no impact).
+    network_reconnect("provider", ["provider"])
+    sh.docker("restart", "-t", "2", sh.container("provider"))
 
 
 def _dns_fix(_: Ctx) -> None:

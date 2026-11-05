@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 import random
 import signal
 import subprocess
@@ -85,8 +84,7 @@ def reset(log: Any = print) -> None:
     # Infra-level residue first, so the recreate below starts from clean containers.
     for name in CHAOS_CONTAINERS:
         sh.docker("rm", "-f", name, check=False)
-    with contextlib.suppress(sh.CommandError):
-        redis_cli("CLIENT", "UNPAUSE")
+    sh.docker("unpause", sh.container("redis"), check=False)
     for svc in ("worker", "provider"):
         nets = sh.docker(
             "inspect", "-f", "{{json .NetworkSettings.Networks}}", sh.container(svc), check=False
@@ -100,7 +98,7 @@ def reset(log: Any = print) -> None:
             (CHAOS_DB_APPS,),
         )
         c.execute("CREATE INDEX IF NOT EXISTS orders_user_id_idx ON shop.orders (user_id, created_at DESC)")
-        c.execute("DELETE FROM shop.orders WHERE id > 500000")
+        c.execute("DELETE FROM shop.orders WHERE id > %s", (deploys.SEED_ORDERS,))
         c.execute("TRUNCATE shop.payments")
         c.execute("UPDATE shop.inventory SET available = 1000000000, reserved = 0")
         c.execute("SELECT pg_stat_statements_reset()")

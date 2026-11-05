@@ -20,6 +20,7 @@ APP_SERVICES = ["gateway", "auth", "orders", "inventory", "payments", "notificat
 BASELINE_VERSION = "v1.0.0"
 STATE_FILE = sh.RUNTIME / "state.json"
 PG_DSN = "postgresql://shop:shop@localhost:5432/shop"
+SEED_ORDERS = 2_000_000  # deploy/postgres/02-seed.sql; reset deletes orders above this id
 
 
 @dataclass

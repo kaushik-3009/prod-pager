@@ -9,8 +9,11 @@ from collections.abc import Callable
 from typing import Any
 
 import psycopg
+import redis
 
 from .. import deploys, sh, stack
+
+redis_errors = (redis.ResponseError, redis.ConnectionError, redis.TimeoutError)
 
 
 class DBSessions:
@@ -29,6 +32,13 @@ class DBSessions:
             t = threading.Thread(target=self._run, args=(body,), daemon=True)
             t.start()
             self.threads.append(t)
+        # Fail the injection loudly if the sessions did not take hold. sweep1's
+        # lock-contention fault errored on its first statement and was silently
+        # scored as "undetected".
+        time.sleep(1.5)
+        if self.errors or not any(t.is_alive() for t in self.threads):
+            self.stop()
+            raise RuntimeError(f"{app} sessions failed to start: {self.errors or 'all exited'}")
 
     def _run(self, body: Callable[[psycopg.Connection[Any], threading.Event], None]) -> None:
         try:
@@ -50,27 +60,75 @@ class DBSessions:
 
 
 class ConnHog:
-    """Opens idle connections until Postgres refuses, leaving `spare` slots."""
+    """A leaky client: keeps opening idle connections and never closes them.
 
-    def __init__(self, app: str, spare: int = 2) -> None:
-        self.app, self.conns = app, []
-        with stack.pg() as c:
-            row = c.execute(
-                "SELECT current_setting('max_connections')::int - count(*) FROM pg_stat_activity"
-            ).fetchone()
-        assert row is not None
-        target = max(0, int(row[0]) - spare)
-        for _ in range(target):
+    It takes every free slot at once, then keeps retrying, so slots that app pools
+    free when they recycle connections (MaxConnLifetime) are taken too, and the
+    apps' reconnects fail with "too many clients". Grabbing the free slots once is
+    not enough. The pools already hold the connections they need at baseline load
+    (sweep1: no user impact).
+    """
+
+    def __init__(self, app: str, retry_s: float = 0.02) -> None:
+        self.app, self.conns, self.stop_ev = app, list[psycopg.Connection[Any]](), threading.Event()
+        self._grab()
+        if not self.conns:
+            raise RuntimeError(f"{app}: could not open any connection")
+        self.thread = threading.Thread(target=self._loop, args=(retry_s,), daemon=True)
+        self.thread.start()
+
+    def _grab(self) -> None:
+        while not self.stop_ev.is_set():
             try:
-                self.conns.append(psycopg.connect(deploys.PG_DSN, application_name=app, connect_timeout=5))
+                c = psycopg.connect(deploys.PG_DSN, application_name=self.app, connect_timeout=2)
             except psycopg.OperationalError:
-                break
+                return
+            self.conns.append(c)
+
+    def _loop(self, retry_s: float) -> None:
+        while not self.stop_ev.wait(retry_s):
+            self._grab()
 
     def stop(self) -> None:
+        self.stop_ev.set()
+        self.thread.join(10)
         for c in self.conns:
             with contextlib.suppress(psycopg.Error):
                 c.close()
         self.conns.clear()
+
+
+class RedisFiller:
+    """A runaway migration job: writes keys until maxmemory, then keeps writing.
+
+    Writing once until the first OOM is not enough. Cache TTL expiries free a
+    little memory, the app's writes then succeed again, and nothing pages
+    (sweep1). This keeps taking whatever space is freed.
+    """
+
+    def __init__(self, prefix: str, blob_kb: int = 64, retry_s: float = 0.02) -> None:
+        self.prefix, self.n, self.stop_ev = prefix, 0, threading.Event()
+        self.blob = "x" * (blob_kb << 10)
+        self.r = stack.redis_client()
+        self._fill()
+        self.thread = threading.Thread(target=self._loop, args=(retry_s,), daemon=True)
+        self.thread.start()
+
+    def _fill(self) -> None:
+        while not self.stop_ev.is_set():
+            try:
+                self.r.set(f"{self.prefix}{self.n:06d}", self.blob)
+            except redis_errors:
+                return
+            self.n += 1
+
+    def _loop(self, retry_s: float) -> None:
+        while not self.stop_ev.wait(retry_s):
+            self._fill()
+
+    def stop(self) -> None:
+        self.stop_ev.set()
+        self.thread.join(10)
 
 
 def hold_until_stopped(
@@ -79,7 +137,7 @@ def hold_until_stopped(
     """Run sql inside an open transaction and keep it open (holds its locks)."""
 
     def body(c: psycopg.Connection[Any], stop: threading.Event) -> None:
-        c.execute(sql, params)
+        c.execute(sql, params or None)  # () would still turn '%' into a placeholder
         stop.wait()
         c.rollback()
 

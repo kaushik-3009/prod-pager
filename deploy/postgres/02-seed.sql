@@ -1,5 +1,8 @@
 -- Deterministic seed. Sizes are chosen so that dropping orders_user_id_idx
--- turns an index lookup into a seq scan over ~500k rows (fault: missing_index).
+-- turns an index lookup into a seq scan over 2M rows (fault: missing_index).
+-- At 500k rows the scan took 17-35 ms warm and the fault had no user-visible
+-- impact (sweep1). Postgres mem_limit caps its page cache, so this costs disk,
+-- not RAM. bench: deploys.SEED_ORDERS must match.
 SELECT setseed(0.42);
 
 INSERT INTO shop.users (email, password_hash)
@@ -22,7 +25,7 @@ SELECT 1 + floor(random() * 10000)::bigint,
        'paid',
        1000,
        now() - (random() * interval '90 days')
-FROM generate_series(1, 500000);
+FROM generate_series(1, 2000000);
 
 CREATE INDEX orders_user_id_idx ON shop.orders (user_id, created_at DESC);
 
