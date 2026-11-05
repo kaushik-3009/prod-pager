@@ -124,6 +124,8 @@ func setupOrders(ctx context.Context, a *App) error {
 			publishFailures.Inc()
 			slog.ErrorContext(rctx, "publish order.placed failed", "error", err.Error(), "order_id", orderID)
 		}
+		slog.InfoContext(rctx, "order placed", "order_id", orderID, "user_id", in.UserID,
+			"product_id", in.ProductID, "qty", in.Qty, "total_cents", total)
 		httpx.WriteJSON(w, http.StatusCreated, map[string]any{"order_id": orderID, "total_cents": total})
 	})
 

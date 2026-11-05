@@ -118,6 +118,7 @@ func setupWorker(ctx context.Context, a *App) error {
 			slog.ErrorContext(mctx, "ack failed", "message_id", msg.ID, "error", err.Error())
 		}
 		processed.WithLabelValues("ok").Inc()
+		slog.InfoContext(mctx, "notification sent", "message_id", msg.ID, "order_id", ev.OrderID)
 	}
 
 	go func() {

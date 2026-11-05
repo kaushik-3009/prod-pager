@@ -1,0 +1,91 @@
+# promtool unit tests for SLO alert rules: `make test-rules`.
+# Samples every 5s; "a+bxn" = n+1 samples starting at a, step b.
+rule_files: [slo.yml]
+evaluation_interval: 5s
+
+tests:
+  # 1. 10 rps ok + 2 rps 5xx (16.7% errors) for 10 min -> both burn alerts page.
+  - interval: 5s
+    input_series:
+      - series: 'http_server_requests_total{service="orders",route="POST /orders",method="POST",code="201"}'
+        values: '0+50x120'
+      - series: 'http_server_requests_total{service="orders",route="POST /orders",method="POST",code="500"}'
+        values: '0+10x120'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: ErrorBudgetBurnFast
+        exp_alerts:
+          - exp_labels: {service: orders, severity: critical, slo: availability}
+            exp_annotations:
+              summary: "orders is burning its availability error budget fast"
+              description: "5xx ratio over 30s is 16.67% (page threshold 7.2%, SLO 99.5%)."
+      - eval_time: 6m
+        alertname: ErrorBudgetBurnSlow
+        exp_alerts:
+          - exp_labels: {service: orders, severity: critical, slo: availability}
+            exp_annotations:
+              summary: "orders is burning its availability error budget"
+              description: "5xx ratio over 2m30s is 16.67% (page threshold 3%, SLO 99.5%)."
+
+  # 2. ~1% errors: above SLO budget rate (0.5%) but below both page thresholds -> silent.
+  - interval: 5s
+    input_series:
+      - series: 'http_server_requests_total{service="orders",route="r",method="GET",code="200"}'
+        values: '0+50x120'
+      - series: 'http_server_requests_total{service="orders",route="r",method="GET",code="500"}'
+        values: '0+0.5x120'
+    alert_rule_test:
+      - {eval_time: 9m, alertname: ErrorBudgetBurnFast, exp_alerts: []}
+      - {eval_time: 9m, alertname: ErrorBudgetBurnSlow, exp_alerts: []}
+
+  # 3. Low-traffic guard: 0.2 rps, all errors -> no page.
+  - interval: 5s
+    input_series:
+      - series: 'http_server_requests_total{service="auth",route="r",method="GET",code="500"}'
+        values: '0+1x120'
+    alert_rule_test:
+      - {eval_time: 6m, alertname: ErrorBudgetBurnFast, exp_alerts: []}
+
+  # 4. Errors only in the last 20s: 30s window spikes but 5m window has not
+  #    burned enough -> multi-window AND holds the page back.
+  - interval: 5s
+    input_series:
+      - series: 'http_server_requests_total{service="payments",route="r",method="POST",code="200"}'
+        values: '0+50x120'
+      - series: 'http_server_requests_total{service="payments",route="r",method="POST",code="502"}'
+        values: '0x115 0+20x4'
+    alert_rule_test:
+      - {eval_time: 9m55s, alertname: ErrorBudgetBurnFast, exp_alerts: []}
+
+  # 5. Gateway latency: 30% of requests slower than 500ms -> latency page.
+  - interval: 5s
+    input_series:
+      - series: 'http_server_request_duration_seconds_count{service="gateway",route="r",method="GET"}'
+        values: '0+50x120'
+      - series: 'http_server_request_duration_seconds_bucket{service="gateway",route="r",method="GET",le="0.5"}'
+        values: '0+35x120'
+      - series: 'http_server_requests_total{service="gateway",route="r",method="GET",code="200"}'
+        values: '0+50x120'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: LatencyBudgetBurnFast
+        exp_alerts:
+          - exp_labels: {service: gateway, severity: critical, slo: latency}
+            exp_annotations:
+              summary: "gateway is burning its latency budget fast"
+              description: "30% of requests slower than 500ms over 30s (page threshold 14.4%, SLO 99% < 500ms)."
+
+  # 6. Scrape target down for >30s -> TargetDown; not yet at 20s.
+  - interval: 5s
+    input_series:
+      - series: 'up{job="sut",service="inventory",instance="inventory:8080"}'
+        values: '1x11 0x30'
+    alert_rule_test:
+      - {eval_time: 80s, alertname: TargetDown, exp_alerts: []}
+      - eval_time: 2m
+        alertname: TargetDown
+        exp_alerts:
+          - exp_labels: {job: sut, service: inventory, instance: "inventory:8080", severity: critical}
+            exp_annotations:
+              summary: "inventory metrics endpoint is unreachable"
+              description: "Prometheus has failed to scrape inventory:8080 for 30s."

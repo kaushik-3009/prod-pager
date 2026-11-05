@@ -1,0 +1,30 @@
+{
+  "uid": "pager-sut",
+  "title": "Pager SUT overview",
+  "schemaVersion": 39,
+  "time": {"from": "now-30m", "to": "now"},
+  "refresh": "10s",
+  "panels": [
+    {"id": 1, "type": "timeseries", "title": "Requests/s by service", "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+     "datasource": {"uid": "prom"},
+     "targets": [{"expr": "service:http_requests:rate30s", "legendFormat": "{{service}}"}]},
+    {"id": 2, "type": "timeseries", "title": "5xx ratio by service (30s)", "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+     "datasource": {"uid": "prom"}, "fieldConfig": {"defaults": {"unit": "percentunit"}},
+     "targets": [{"expr": "service:http_error_ratio:rate30s", "legendFormat": "{{service}}"}]},
+    {"id": 3, "type": "timeseries", "title": "p99 latency by service", "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+     "datasource": {"uid": "prom"}, "fieldConfig": {"defaults": {"unit": "s"}},
+     "targets": [{"expr": "histogram_quantile(0.99, sum by (service, le) (rate(http_server_request_duration_seconds_bucket[1m])))", "legendFormat": "{{service}}"}]},
+    {"id": 4, "type": "timeseries", "title": "Gateway slow-request ratio (>500ms)", "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+     "datasource": {"uid": "prom"}, "fieldConfig": {"defaults": {"unit": "percentunit"}},
+     "targets": [{"expr": "service:http_slow_ratio:rate30s", "legendFormat": "{{service}}"}]},
+    {"id": 5, "type": "timeseries", "title": "DB pool in use / max", "gridPos": {"x": 0, "y": 16, "w": 12, "h": 8},
+     "datasource": {"uid": "prom"}, "fieldConfig": {"defaults": {"unit": "percentunit"}},
+     "targets": [{"expr": "db_pool_acquired_conns / db_pool_max_conns", "legendFormat": "{{service}}"}]},
+    {"id": 6, "type": "timeseries", "title": "Queue lag + pending", "gridPos": {"x": 12, "y": 16, "w": 12, "h": 8},
+     "datasource": {"uid": "prom"},
+     "targets": [{"expr": "queue_consumer_lag", "legendFormat": "lag"}, {"expr": "queue_pending_messages", "legendFormat": "pending"}]},
+    {"id": 7, "type": "logs", "title": "Error logs", "gridPos": {"x": 0, "y": 24, "w": 24, "h": 10},
+     "datasource": {"uid": "loki"},
+     "targets": [{"expr": "{service_name=~\".+\"} | severity_text=\"ERROR\""}]}
+  ]
+}

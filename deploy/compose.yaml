@@ -1,0 +1,166 @@
+# Pager SUT + observability. Memory limits are hard caps (DESIGN §3, ADR-0001).
+name: pager
+
+x-otel-env: &otel-env
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://tempo:4318/v1/traces
+  OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: http://loki:3100/otlp/v1/logs
+  OTEL_BSP_SCHEDULE_DELAY: "1000"
+  OTEL_BLRP_SCHEDULE_DELAY: "1000"
+  GOMEMLIMIT: 36MiB
+
+x-db-env: &db-env
+  DATABASE_URL: postgres://shop:shop@postgres:5432/shop?sslmode=disable
+  REDIS_ADDR: redis:6379
+
+x-app: &app
+  image: pager-sut:${SUT_TAG:-dev}
+  restart: unless-stopped
+  mem_limit: 48m
+  cpus: 1.0
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+
+services:
+  # ---------------------------------------------------------------- data
+  postgres:
+    image: postgres:17.6-alpine
+    mem_limit: 160m
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: shop
+      POSTGRES_DB: shop
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - max_connections=60
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - effective_cache_size=96MB
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - log_min_duration_statement=500
+    volumes:
+      - ./postgres:/docker-entrypoint-initdb.d:ro
+      - pgdata:/var/lib/postgresql/data
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+      start_period: 60s
+
+  redis:
+    image: redis:7.4-alpine
+    mem_limit: 48m
+    command: ["redis-server", "--maxmemory", "32mb", "--maxmemory-policy", "noeviction", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  # ---------------------------------------------------------------- services
+  gateway:
+    <<: *app
+    environment: {<<: *otel-env, ROLE: gateway, SERVICE_VERSION: v1.0.0}
+    ports: ["127.0.0.1:8080:8080"]
+  auth:
+    <<: *app
+    environment: {<<: [*otel-env, *db-env], ROLE: auth, SERVICE_VERSION: v1.0.0}
+  orders:
+    <<: *app
+    environment: {<<: [*otel-env, *db-env], ROLE: orders, SERVICE_VERSION: v1.0.0, CLIENT_RETRIES: "0"}
+  inventory:
+    <<: *app
+    environment: {<<: [*otel-env, *db-env], ROLE: inventory, SERVICE_VERSION: v1.0.0}
+  payments:
+    <<: *app
+    environment: {<<: [*otel-env, *db-env], ROLE: payments, SERVICE_VERSION: v1.0.0, CLIENT_RETRIES: "0"}
+  notifications:
+    <<: *app
+    environment: {<<: *otel-env, ROLE: notifications, SERVICE_VERSION: v1.0.0}
+  worker:
+    <<: *app
+    environment: {<<: [*otel-env, *db-env], ROLE: worker, SERVICE_VERSION: v1.0.0}
+  provider:
+    <<: *app
+    depends_on: []
+    environment: {<<: *otel-env, ROLE: provider, SERVICE_VERSION: v1.0.0, PROVIDER_LATENCY_MS: "40"}
+  alertsink:
+    <<: *app
+    mem_limit: 32m
+    depends_on: []
+    environment: {ROLE: alertsink, SERVICE_VERSION: v1.0.0}
+    ports: ["127.0.0.1:8099:8080"]
+
+  # ---------------------------------------------------------------- observability
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    mem_limit: 256m
+    environment: {GOMEMLIMIT: 200MiB}
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=6h
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - promdata:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    mem_limit: 48m
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
+    volumes: ["./alertmanager:/etc/alertmanager:ro"]
+    ports: ["127.0.0.1:9093:9093"]
+
+  loki:
+    image: grafana/loki:3.5.3
+    mem_limit: 256m
+    environment: {GOMEMLIMIT: 200MiB}
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - lokidata:/loki
+    ports: ["127.0.0.1:3100:3100"]
+
+  tempo:
+    image: grafana/tempo:2.8.2
+    mem_limit: 256m
+    user: "0"
+    environment: {GOMEMLIMIT: 200MiB}
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempodata:/var/tempo
+    ports: ["127.0.0.1:3200:3200"]
+
+  grafana:
+    profiles: ["ui"]
+    image: grafana/grafana:12.1.1
+    mem_limit: 160m
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:3000:3000"]
+
+volumes:
+  pgdata:
+  promdata:
+  lokidata:
+  tempodata:

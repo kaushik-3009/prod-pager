@@ -1,0 +1,126 @@
+# SLO alerting: multi-window, multi-burn-rate, time-compressed x12 (ADR-0006).
+#   Availability SLO: 99.5% non-5xx per service   -> budget 0.005
+#   Latency SLO:      99% of gateway requests < 0.5s -> budget 0.01
+#   Page fast: 14.4x over 5m AND 30s   (prod: 1h AND 5m)
+#   Page slow: 6x    over 30m AND 2m30s (prod: 6h AND 30m)
+groups:
+  - name: slo-recording
+    rules:
+      # ---- availability (per service, server side)
+      - record: service:http_requests:rate30s
+        expr: sum by (service) (rate(http_server_requests_total[30s]))
+      - record: service:http_requests:rate5m
+        expr: sum by (service) (rate(http_server_requests_total[5m]))
+      - record: service:http_error_ratio:rate30s
+        expr: |
+          sum by (service) (rate(http_server_requests_total{code=~"5.."}[30s]))
+            / sum by (service) (rate(http_server_requests_total[30s]))
+      - record: service:http_error_ratio:rate2m30s
+        expr: |
+          sum by (service) (rate(http_server_requests_total{code=~"5.."}[150s]))
+            / sum by (service) (rate(http_server_requests_total[150s]))
+      - record: service:http_error_ratio:rate5m
+        expr: |
+          sum by (service) (rate(http_server_requests_total{code=~"5.."}[5m]))
+            / sum by (service) (rate(http_server_requests_total[5m]))
+      - record: service:http_error_ratio:rate30m
+        expr: |
+          sum by (service) (rate(http_server_requests_total{code=~"5.."}[30m]))
+            / sum by (service) (rate(http_server_requests_total[30m]))
+      # ---- latency (gateway only: the user-facing SLO)
+      - record: service:http_slow_ratio:rate30s
+        expr: |
+          1 - (
+            sum by (service) (rate(http_server_request_duration_seconds_bucket{service="gateway",le="0.5"}[30s]))
+              / sum by (service) (rate(http_server_request_duration_seconds_count{service="gateway"}[30s])))
+      - record: service:http_slow_ratio:rate2m30s
+        expr: |
+          1 - (
+            sum by (service) (rate(http_server_request_duration_seconds_bucket{service="gateway",le="0.5"}[150s]))
+              / sum by (service) (rate(http_server_request_duration_seconds_count{service="gateway"}[150s])))
+      - record: service:http_slow_ratio:rate5m
+        expr: |
+          1 - (
+            sum by (service) (rate(http_server_request_duration_seconds_bucket{service="gateway",le="0.5"}[5m]))
+              / sum by (service) (rate(http_server_request_duration_seconds_count{service="gateway"}[5m])))
+      - record: service:http_slow_ratio:rate30m
+        expr: |
+          1 - (
+            sum by (service) (rate(http_server_request_duration_seconds_bucket{service="gateway",le="0.5"}[30m]))
+              / sum by (service) (rate(http_server_request_duration_seconds_count{service="gateway"}[30m])))
+
+  - name: slo-alerts
+    rules:
+      - alert: ErrorBudgetBurnFast
+        expr: |
+          service:http_error_ratio:rate5m > (14.4 * 0.005)
+          and service:http_error_ratio:rate30s > (14.4 * 0.005)
+          and service:http_requests:rate5m > 0.5
+        for: 15s
+        labels: {severity: critical, slo: availability}
+        annotations:
+          summary: "{{ $labels.service }} is burning its availability error budget fast"
+          description: "5xx ratio over 30s is {{ $value | humanizePercentage }} (page threshold 7.2%, SLO 99.5%)."
+      - alert: ErrorBudgetBurnSlow
+        expr: |
+          service:http_error_ratio:rate30m > (6 * 0.005)
+          and service:http_error_ratio:rate2m30s > (6 * 0.005)
+          and service:http_requests:rate5m > 0.5
+        for: 30s
+        labels: {severity: critical, slo: availability}
+        annotations:
+          summary: "{{ $labels.service }} is burning its availability error budget"
+          description: "5xx ratio over 2m30s is {{ $value | humanizePercentage }} (page threshold 3%, SLO 99.5%)."
+      - alert: LatencyBudgetBurnFast
+        expr: |
+          service:http_slow_ratio:rate5m > (14.4 * 0.01)
+          and service:http_slow_ratio:rate30s > (14.4 * 0.01)
+          and service:http_requests:rate5m > 0.5
+        for: 15s
+        labels: {severity: critical, slo: latency}
+        annotations:
+          summary: "{{ $labels.service }} is burning its latency budget fast"
+          description: "{{ $value | humanizePercentage }} of requests slower than 500ms over 30s (page threshold 14.4%, SLO 99% < 500ms)."
+      - alert: LatencyBudgetBurnSlow
+        expr: |
+          service:http_slow_ratio:rate30m > (6 * 0.01)
+          and service:http_slow_ratio:rate2m30s > (6 * 0.01)
+          and service:http_requests:rate5m > 0.5
+        for: 30s
+        labels: {severity: critical, slo: latency}
+        annotations:
+          summary: "{{ $labels.service }} is burning its latency budget"
+          description: "{{ $value | humanizePercentage }} of requests slower than 500ms over 2m30s (page threshold 6%)."
+
+  - name: symptom-alerts
+    rules:
+      - alert: TargetDown
+        expr: up{job="sut"} == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.service }} metrics endpoint is unreachable"
+          description: "Prometheus has failed to scrape {{ $labels.instance }} for 30s."
+      - alert: QueueBacklog
+        expr: (queue_consumer_lag + queue_pending_messages) > 200
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "order-events backlog is growing"
+          description: "{{ $value }} messages undelivered or unacknowledged for the workers group."
+      - alert: QueueMessageStuck
+        expr: queue_oldest_pending_age_seconds > 120
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: "A message has been pending for over 2 minutes"
+          description: "Oldest pending message age is {{ $value | humanizeDuration }}."
+      - alert: DBPoolSaturated
+        expr: |
+          (db_pool_acquired_conns / db_pool_max_conns) > 0.9
+          and rate(db_pool_empty_acquire_total[1m]) > 1
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }} database pool is saturated"
+          description: "Callers are waiting for connections ({{ $value }} of max in use)."
