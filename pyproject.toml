@@ -1,0 +1,35 @@
+[project]
+name = "pagerbench"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["psycopg[binary]>=3.2", "redis>=5", "cryptography>=43"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-redis"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["bench"]
+
+[tool.ruff]
+line-length = 110
+src = ["bench"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "BLE", "S"]
+ignore = ["S101", "S603", "S607", "S608", "S311", "S310"]  # S310: URLs are fixed localhost endpoints
+
+[tool.ruff.lint.per-file-ignores]
+"bench/tests/*" = ["S"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+mypy_path = "bench"
+packages = ["pagerbench"]
+
+[tool.pytest.ini_options]
+testpaths = ["bench/tests"]
