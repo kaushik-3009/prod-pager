@@ -27,6 +27,7 @@ scrape_configs:
           - notifications:8080
           - worker:8080
           - provider:8080
+          - provider-b:8080
     relabel_configs:
       # `service` label even when the target is down (no samples → no const label).
       - source_labels: [__address__]

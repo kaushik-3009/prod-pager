@@ -84,6 +84,9 @@ func setupProvider(ctx context.Context, a *App) error {
 			ReadHeaderTimeout: 5 * time.Second,
 			TLSConfig:         &tls.Config{GetCertificate: certs.get, MinVersion: tls.VersionTLS12},
 		}
+		// Like many PSP edges, close the connection after each response, so
+		// every call performs a fresh TLS handshake (and sees cert changes).
+		srv.SetKeepAlivesEnabled(false)
 		go serveAux(ctx, srv, true)
 	}
 	return nil

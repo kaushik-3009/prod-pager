@@ -25,7 +25,9 @@ services:
   # ---------------------------------------------------------------- data
   postgres:
     image: postgres:17.6-alpine
-    mem_limit: 160m
+    mem_limit: 256m
+    cpus: 1.0
+    cpuset: "2,3"
     environment:
       POSTGRES_USER: shop
       POSTGRES_PASSWORD: shop
@@ -35,7 +37,7 @@ services:
       - -c
       - shared_buffers=32MB
       - -c
-      - max_connections=60
+      - max_connections=45
       - -c
       - work_mem=2MB
       - -c
@@ -61,6 +63,7 @@ services:
     image: redis:7.4-alpine
     mem_limit: 48m
     command: ["redis-server", "--maxmemory", "32mb", "--maxmemory-policy", "noeviction", "--save", "", "--appendonly", "no"]
+    ports: ["127.0.0.1:6379:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 2s
@@ -83,17 +86,43 @@ services:
     environment: {<<: [*otel-env, *db-env], ROLE: inventory, SERVICE_VERSION: v1.0.0}
   payments:
     <<: *app
-    environment: {<<: [*otel-env, *db-env], ROLE: payments, SERVICE_VERSION: v1.0.0, CLIENT_RETRIES: "0"}
+    environment:
+      <<: [*otel-env, *db-env]
+      ROLE: payments
+      SERVICE_VERSION: v1.0.0
+      CLIENT_RETRIES: "0"
+      PROVIDER_URL: https://provider:8443
+      PROVIDER_CA_FILE: /certs/ca.crt
+    volumes: ["../runtime/certs/ca:/certs:ro"]
   notifications:
     <<: *app
-    environment: {<<: *otel-env, ROLE: notifications, SERVICE_VERSION: v1.0.0}
+    environment: {<<: *otel-env, ROLE: notifications, SERVICE_VERSION: v1.0.0, PROVIDER_URL: "http://mail-relay:8080"}
   worker:
     <<: *app
-    environment: {<<: [*otel-env, *db-env], ROLE: worker, SERVICE_VERSION: v1.0.0}
+    environment: {<<: [*otel-env, *db-env], ROLE: worker, SERVICE_VERSION: v1.0.0, SPOOL_DIR: /spool}
+    tmpfs: ["/spool:size=8m,mode=1777"]
+  # Third parties. The provider also serves TLS on :8443 (payments) and is
+  # reachable as mail-relay (notifications). Port 9000 is a lab-only control
+  # port that models the outside world degrading.
   provider:
     <<: *app
     depends_on: []
-    environment: {<<: *otel-env, ROLE: provider, SERVICE_VERSION: v1.0.0, PROVIDER_LATENCY_MS: "40"}
+    environment:
+      <<: *otel-env
+      ROLE: provider
+      SERVICE_VERSION: v1.0.0
+      PROVIDER_LATENCY_MS: "40"
+      TLS_CERT_DIR: /certs
+      CONTROL_PORT: "9000"
+    volumes: ["../runtime/certs/provider:/certs:ro"]
+    ports: ["127.0.0.1:9001:9000"]
+    networks:
+      default:
+        aliases: [mail-relay]
+  provider-b:
+    <<: *app
+    depends_on: []
+    environment: {<<: *otel-env, ROLE: provider, SERVICE_NAME: provider-b, SERVICE_VERSION: v1.0.0, PROVIDER_LATENCY_MS: "60"}
   alertsink:
     <<: *app
     mem_limit: 32m
@@ -111,6 +140,7 @@ services:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=6h
       - --web.enable-lifecycle
+      - --web.enable-admin-api
     volumes:
       - ./prometheus:/etc/prometheus:ro
       - promdata:/prometheus

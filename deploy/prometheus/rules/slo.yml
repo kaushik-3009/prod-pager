@@ -101,6 +101,12 @@ groups:
         annotations:
           summary: "{{ $labels.service }} metrics endpoint is unreachable"
           description: "Prometheus has failed to scrape {{ $labels.instance }} for 30s."
+      - alert: CrashLooping
+        expr: changes(process_start_time_seconds{job="sut"}[3m]) >= 2
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.service }} is restarting repeatedly"
+          description: "{{ $value }} process restarts in the last 3 minutes."
       - alert: QueueBacklog
         expr: (queue_consumer_lag + queue_pending_messages) > 200
         for: 1m
@@ -108,6 +114,13 @@ groups:
         annotations:
           summary: "order-events backlog is growing"
           description: "{{ $value }} messages undelivered or unacknowledged for the workers group."
+      - alert: EventPublishFailing
+        expr: sum by (service) (rate(queue_publish_failures_total[1m])) > 0.1
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.service }} cannot publish order events"
+          description: "{{ $value | humanize }} failed publishes/s to the order-events stream; downstream notifications are being lost."
       - alert: QueueMessageStuck
         expr: queue_oldest_pending_age_seconds > 120
         for: 30s

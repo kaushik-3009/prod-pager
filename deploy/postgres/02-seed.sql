@@ -26,9 +26,21 @@ FROM generate_series(1, 500000);
 
 CREATE INDEX orders_user_id_idx ON shop.orders (user_id, created_at DESC);
 
-INSERT INTO ops.deploys (service, version, previous_version, config, actor, ts)
-SELECT s, 'v1.0.0', NULL, '{}'::jsonb, 'bootstrap', now() - interval '3 days'
+-- Plausible history (all >= 2 days old; benchmark resets delete anything newer).
+INSERT INTO ops.deploys (service, version, previous_version, config, actor, message, ts)
+SELECT s, 'v0.9.0', NULL, '{}'::jsonb, 'ci-deploy-bot', 'Initial release', now() - interval '20 days'
 FROM unnest(ARRAY['gateway','auth','orders','inventory','payments','notifications','worker']) s;
+INSERT INTO ops.deploys (service, version, previous_version, config, actor, message, ts)
+SELECT s, 'v1.0.0', 'v0.9.0', '{}'::jsonb, 'ci-deploy-bot', m, now() - d
+FROM (VALUES
+    ('gateway', 'Add request ID propagation (#180)', interval '6 days'),
+    ('auth', 'Session TTL to 1h (#77)', interval '9 days'),
+    ('orders', 'Idempotency keys for charges (#398)', interval '4 days'),
+    ('inventory', 'Cache product list for 10s (#361)', interval '5 days'),
+    ('payments', 'Mutual TLS to provider (#122)', interval '3 days'),
+    ('notifications', 'Move email sending to provider API (#88)', interval '7 days'),
+    ('worker', 'Reclaim idle pending messages (#51)', interval '2 days 4 hours')
+) AS t(s, m, d);
 
 INSERT INTO ops.flags (name, enabled, updated_by) VALUES
     ('new_pricing', false, 'bootstrap'),

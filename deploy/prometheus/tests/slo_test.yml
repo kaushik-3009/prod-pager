@@ -1,6 +1,6 @@
 # promtool unit tests for SLO alert rules: `make test-rules`.
 # Samples every 5s; "a+bxn" = n+1 samples starting at a, step b.
-rule_files: [slo.yml]
+rule_files: [../rules/slo.yml]
 evaluation_interval: 5s
 
 tests:

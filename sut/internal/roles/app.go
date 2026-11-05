@@ -94,7 +94,7 @@ func (a *App) redis() (*redis.Client, error) {
 
 // Run builds the role and serves until ctx is canceled.
 func Run(ctx context.Context, cfg config.Config) error {
-	a := &App{Cfg: cfg, M: obs.NewMetrics(cfg.Role, cfg.Version), Mux: http.NewServeMux()}
+	a := &App{Cfg: cfg, M: obs.NewMetrics(cfg.Name, cfg.Version), Mux: http.NewServeMux()}
 	defer func() {
 		for i := len(a.closers) - 1; i >= 0; i-- {
 			a.closers[i]()
@@ -134,8 +134,10 @@ func Run(ctx context.Context, cfg config.Config) error {
 	}
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpx.Instrument(cfg.Role, a.M, a.Mux, hooks...),
+		Handler:           httpx.Instrument(cfg.Name, a.M, a.Mux, hooks...),
 		ReadHeaderTimeout: 5 * time.Second,
+		// Accept errors (e.g. EMFILE) go to the structured log, not bare stderr.
+		ErrorLog: slog.NewLogLogger(slog.Default().Handler(), slog.LevelError),
 	}
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()

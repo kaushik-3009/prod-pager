@@ -30,7 +30,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	shutdown, err := obs.Setup(ctx, cfg.Role, cfg.Version, cfg.LogLevel)
+	shutdown, err := obs.Setup(ctx, cfg.Name, cfg.Version, cfg.LogLevel)
 	if err != nil {
 		return fmt.Errorf("telemetry: %w", err)
 	}

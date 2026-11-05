@@ -20,6 +20,11 @@ func OpenPostgres(ctx context.Context, url string, maxConns int32, reg prometheu
 		return nil, fmt.Errorf("parse DATABASE_URL: %w", err)
 	}
 	cfg.MaxConns = maxConns
+	// Recycle connections periodically (as poolers do to rebalance after
+	// failover). It also means a DB-side connection shortage reaches
+	// steady-state pools within minutes rather than hours.
+	cfg.MaxConnLifetime = 2 * time.Minute
+	cfg.MaxConnLifetimeJitter = 30 * time.Second
 	cfg.ConnConfig.Tracer = otelpgx.NewTracer()
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {

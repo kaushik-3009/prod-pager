@@ -20,6 +20,7 @@ var Roles = []string{
 // Config is the full runtime configuration for one service process.
 type Config struct {
 	Role    string
+	Name    string // service identity in telemetry; defaults to Role
 	Version string
 	Port    int
 
@@ -85,6 +86,7 @@ func LoadFrom(get func(string) string) (Config, error) {
 
 	c := Config{
 		Role:             get("ROLE"),
+		Name:             str("SERVICE_NAME", get("ROLE")),
 		Version:          str("SERVICE_VERSION", "dev"),
 		Port:             num("PORT", 8080),
 		DatabaseURL:      get("DATABASE_URL"),

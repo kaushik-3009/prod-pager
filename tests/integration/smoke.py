@@ -141,7 +141,7 @@ def flow() -> dict[str, Any]:
     poll("worker processed messages", lambda: any(float(r["value"][1]) > 0 for r in prom_query('worker_messages_total{result="ok"}')), 30)
     check(True, "worker acknowledged queue messages")
     ups = prom_query('up{job="sut"}')
-    check(len(ups) == len(SERVICES) and all(r["value"][1] == "1" for r in ups), f"all {len(SERVICES)} scrape targets up")
+    check(len(ups) >= len(SERVICES) and all(r["value"][1] == "1" for r in ups), f"all {len(ups)} scrape targets up")
     rules = http("GET", f"{PROM}/api/v1/rules")[2]["data"]["groups"]
     n_alert_rules = sum(1 for g in rules for r in g["rules"] if r["type"] == "alerting")
     check(n_alert_rules >= 8, f"{n_alert_rules} alerting rules loaded")

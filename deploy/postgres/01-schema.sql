@@ -52,6 +52,7 @@ CREATE TABLE ops.deploys (
     previous_version text,
     config           jsonb NOT NULL DEFAULT '{}',
     actor            text NOT NULL,
+    message          text NOT NULL DEFAULT '',
     ts               timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX deploys_ts_idx ON ops.deploys (ts DESC);
