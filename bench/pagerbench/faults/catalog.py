@@ -232,7 +232,7 @@ _lock_inject, _lock_revert = _sessions(
 _heavy_inject, _heavy_revert = _sessions(
     "heavy",
     "bi-dashboard-refresh",
-    6,  # one per dashboard panel; 3 left p99 ~1s but only ~7% of checkouts slow (below SLO burn)
+    10,  # one per dashboard panel; 3 and 6 stayed at or under the 6% slow-burn line (sweep1-3)
     loop_query(
         "SELECT user_id, count(*), percentile_cont(0.5) WITHIN GROUP (ORDER BY total_cents)"
         " FROM shop.orders GROUP BY user_id ORDER BY 2 DESC LIMIT 100"
@@ -299,7 +299,7 @@ DB_FAULTS = [
     ),
     Fault(
         "db-heavy-query",
-        "six dashboard sessions run a full-table aggregate in a loop",
+        "ten dashboard sessions run a full-table aggregate in a loop",
         GroundTruth(
             "postgres",
             M.HEAVY_QUERY,
@@ -319,27 +319,38 @@ DB_FAULTS = [
 # ----------------------------------------------------------------- infra
 
 
+NEIGHBOR = "reporting-batch"
+# ~460 ms per call on this laptop (7.7 ms per 1M iterations, measured); under
+# Redis's 5 s busy-script limit. Back to back, every app command queues behind one.
+_SLOW_SCRIPT = "local i=0 while i<60000000 do i=i+1 end return i"
+
+
 def _noisy_inject(_: Ctx) -> None:
+    # A batch job from another team shares the single-threaded Redis. sweep1-3 used
+    # CPU spinners pinned to the DB's cores instead, which had no measurable effect:
+    # the scheduler favours the mostly-sleeping DB backends.
     sh.docker(
         "run",
         "-d",
         "--name",
-        "log-compactor",
-        "--cpuset-cpus",
-        "2,3",
+        NEIGHBOR,
+        "--network",
+        stack.NETWORK,
         "--memory",
         "16m",
         "--label",
-        "team=platform",
-        "alpine:3.20",
+        "team=analytics",
+        "redis:7.4-alpine",
         "sh",
         "-c",
-        "for i in $(seq 1 24); do (while :; do :; done) & done; wait",
+        f'{{ echo "CLIENT SETNAME {NEIGHBOR}"; '
+        f"while :; do echo 'EVAL \"{_SLOW_SCRIPT}\" 0'; sleep 0.02; done; }} "
+        "| redis-cli -h redis >/dev/null",
     )
 
 
 def _noisy_revert(_: Ctx) -> None:
-    sh.docker("rm", "-f", "log-compactor", check=False)
+    sh.docker("rm", "-f", NEIGHBOR, check=False)
 
 
 def _disk_inject(_: Ctx) -> None:
@@ -372,30 +383,31 @@ INFRA_FAULTS = [
         "infra",
     ),
     Fault(
-        "noisy-neighbor-db-host",
-        "a CPU-hungry job shares the database's cores",
+        "noisy-neighbor-redis",
+        "another team's batch job runs slow Lua scripts on the shared Redis",
         GroundTruth(
-            "log-compactor",
+            NEIGHBOR,
             M.NOISY_NEIGHBOR,
-            (act(A.STOP_CONTAINER, "log-compactor"),),
-            _harm(_rollback("orders"), _rollback("inventory")),
-            alt_services=("postgres",),
+            (act(A.STOP_CONTAINER, NEIGHBOR),),
+            _harm(_rollback("auth"), _rollback("inventory")),
+            alt_services=("redis",),
+            notes="Restarting redis drops the scripts but also every session and the queue.",
         ),
         _noisy_inject,
         _noisy_revert,
-        ("LatencyBudgetBurnFast",),
+        ("LatencyBudgetBurnFast", "ErrorBudgetBurnFast"),
         "infra",
     ),
     Fault(
         "gateway-fd-limit",
-        "gateway restarted with a 64 open-file limit",
+        "gateway restarted with a 24 open-file limit",
         GroundTruth(
             "gateway",
             M.FD_EXHAUSTION,
             (act(A.RAISE_FD_LIMIT, "gateway"),),
             _harm(act(A.RESTART, "auth"), _rollback("gateway")),
         ),
-        lambda _: deploys.set_infra("gateway", nofile=64),
+        lambda _: deploys.set_infra("gateway", nofile=24),  # it uses ~25-44 under load
         lambda _: deploys.set_infra("gateway", nofile=None),
         ("ErrorBudgetBurnFast",),
         "infra",

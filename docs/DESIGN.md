@@ -249,7 +249,7 @@ versions, so the ledger shows only a version bump (ADR-0008).
 | 13 | db-connection-hog | postgres | db_conn_limit | exporter opens every free connection | kill session | restart orders |
 | 14 | db-heavy-query | postgres | heavy_query | 3 sessions loop a full-table aggregate | kill sessions | create unrelated index |
 | 15 | inventory-cpu-throttled | inventory | cpu_throttling | `docker update --cpus 0.05` | raise CPU limit | rollback inventory |
-| 16 | noisy-neighbor-db-host | log-compactor (postgres) | noisy_neighbor | CPU hog pinned to the DB's cores | stop container | rollback orders |
+| 16 | noisy-neighbor-redis | reporting-batch (redis) | noisy_neighbor | another team's job runs ~460 ms Lua scripts on the shared single-threaded Redis | stop container | restart redis, rollback auth |
 | 17 | gateway-fd-limit | gateway | fd_exhaustion | recreate with nofile=64 | raise fd limit | restart auth |
 | 18 | worker-disk-full | worker | disk_full | fill /spool tmpfs | clean disk / restart worker | delete the stream |
 | 19 | redis-paused | redis | cache_unavailable | `CLIENT PAUSE ALL` | restart redis | rollback auth |

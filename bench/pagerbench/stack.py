@@ -21,7 +21,7 @@ REDIS_URL = "redis://localhost:6379/0"  # not published; reached via docker exec
 NETWORK = f"{sh.PROJECT}_default"
 
 # Containers the chaos library may start; reset removes them.
-CHAOS_CONTAINERS = ["log-compactor"]
+CHAOS_CONTAINERS = ["log-compactor", "reporting-batch"]
 # DB application_names used by chaos sessions; reset terminates them.
 CHAOS_DB_APPS = ["ops-reconcile-job", "legacy-metrics-exporter", "bi-dashboard-refresh"]
 BASELINE_PROVIDER = {"latency_ms": 40, "error_rate": 0.0, "status_code": 503}

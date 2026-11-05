@@ -7,7 +7,7 @@ from pagerbench import deploys, noise, runner
 from pagerbench.faults.base import ActionType, Mechanism
 from pagerbench.faults.catalog import ALL, BY_ID
 
-KNOWN_SERVICES = {*deploys.APP_SERVICES, "postgres", "redis", "provider", "provider-b", "log-compactor"}
+KNOWN_SERVICES = {*deploys.APP_SERVICES, "postgres", "redis", "provider", "provider-b", "reporting-batch"}
 
 
 def test_catalogue_size_and_uniqueness() -> None:
