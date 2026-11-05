@@ -359,14 +359,14 @@ def _disk_revert(_: Ctx) -> None:
 INFRA_FAULTS = [
     Fault(
         "inventory-cpu-throttled",
-        "inventory CPU quota cut to 5% of a core",
+        "inventory CPU limit set to 1% of a core (10m typo)",
         GroundTruth(
             "inventory",
             M.CPU_THROTTLING,
             (act(A.RAISE_CPU_LIMIT, "inventory"),),
             _harm(_rollback("inventory"), act(A.CREATE_INDEX, "orders_user_id_idx")),
         ),
-        lambda _: docker_update_cpus("inventory", 0.05),
+        lambda _: docker_update_cpus("inventory", 0.01),
         lambda _: docker_update_cpus("inventory", 1.0),
         ("LatencyBudgetBurnFast", "ErrorBudgetBurnFast"),
         "infra",
