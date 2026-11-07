@@ -327,8 +327,8 @@ output is pasted into the milestone report or EVIDENCE.md.
   - [x] Reset + health gate; noise generators
   - [x] Exit: fault contract tests pass, with a per-fault detection rate and detection latency recorded (EVIDENCE E7: 95/100 valid incidents paged; gateway-fd-limit 0/3 and db-connection-hog 1/3 are open gaps)
 - [ ] **M3: Read-only agent → incident report**
-  - [ ] Tools: PromQL, log search, traces, deploys, flags, container describe, runbooks, dependency health
-  - [ ] Result summarization, context accounting, report schema
+  - [x] Tools: PromQL, log search, traces, deploys, flags, container describe, runbooks, dependency health (14 read-only tools, `agent/pageragent/tools/`)
+  - [x] Result summarization, context accounting, report schema (ADR-0013)
   - [ ] Exit: agent produces a valid report for 3 hand-picked faults; replay tests green
 - [ ] **M4: Scoring + baselines**
   - [ ] Scorer, scorecard, single-prompt baseline, no-runbook ablation, 2 models
