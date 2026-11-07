@@ -202,3 +202,28 @@ from M1 (E6).
     the new alerting. It does not replace E7's rates.
   - The run is from one laptop and one seed.
 
+
+### E10. db-heavy-query after recalibration (n=4)
+- Date: 2026-11-07. Same hardware and configuration as E9.
+- Change: commit `ebe9017` raises the fault from 10 to 14 concurrent
+  `bi-dashboard-refresh` sessions. This follows ADR-0011: the fault changed, the
+  alerts did not. Manifest `git_dirty: false`.
+- Command: `.venv/bin/python -u -m pagerbench run --faults db-heavy-query --reps 4 --seed 37 --hold 10 --out runs/heavy-n4-ebe9017`.
+  Postgres client backends were sampled every 5 s during the run.
+- Input: 4 incidents. Loads were low, high, low and medium.
+- Raw output: `evidence/m3-heavy-n4-ebe9017.{summary.md,results.jsonl,pgconns.log}`.
+- Result:
+  - **4/4 valid, 4/4 detected**, latency 78.4 / 84.3 / 108.4 / 142.5 s.
+  - Every first alert was LatencyBudgetBurnSlow/gateway, the same as E7.
+  - The gateway slow ratio at snapshot was 10.7%, 22.3%, 16.0% and 22.9%.
+    Before the change it was 5.6% (E9 miss) and about 7–12% (ADR-0011).
+  - At high load, orders and payments also showed about 10.5% errors (requests
+    timing out behind the DB). The heavy query is still the cause.
+- Limitations:
+  - Connection headroom is tight. Client backends peaked at **40 of
+    max_connections=45** and showed no "too many clients" errors (log check: 0).
+    A decoy deploy during this fault could hit the limit. The E9-era
+    noise is best-effort, so that would not error the run, but it could add a
+    connection-exhaustion symptom.
+  - n=4, and the other faults were not rerun after this change. The change only
+    affects this fault's injector.
