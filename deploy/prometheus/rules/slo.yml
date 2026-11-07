@@ -6,26 +6,32 @@
 groups:
   - name: slo-recording
     rules:
-      # ---- availability (per service, server side)
+      # ---- availability (per service, server side). The `or ... * 0` makes the
+      # ratio 0 (not absent) when a service has traffic but no 5xx, so tools and
+      # humans see 0% instead of "no data". Alert semantics are unchanged.
       - record: service:http_requests:rate30s
         expr: sum by (service) (rate(http_server_requests_total[30s]))
       - record: service:http_requests:rate5m
         expr: sum by (service) (rate(http_server_requests_total[5m]))
       - record: service:http_error_ratio:rate30s
         expr: |
-          sum by (service) (rate(http_server_requests_total{code=~"5.."}[30s]))
+          (sum by (service) (rate(http_server_requests_total{code=~"5.."}[30s]))
+            or sum by (service) (rate(http_server_requests_total[30s])) * 0)
             / sum by (service) (rate(http_server_requests_total[30s]))
       - record: service:http_error_ratio:rate2m30s
         expr: |
-          sum by (service) (rate(http_server_requests_total{code=~"5.."}[150s]))
+          (sum by (service) (rate(http_server_requests_total{code=~"5.."}[150s]))
+            or sum by (service) (rate(http_server_requests_total[150s])) * 0)
             / sum by (service) (rate(http_server_requests_total[150s]))
       - record: service:http_error_ratio:rate5m
         expr: |
-          sum by (service) (rate(http_server_requests_total{code=~"5.."}[5m]))
+          (sum by (service) (rate(http_server_requests_total{code=~"5.."}[5m]))
+            or sum by (service) (rate(http_server_requests_total[5m])) * 0)
             / sum by (service) (rate(http_server_requests_total[5m]))
       - record: service:http_error_ratio:rate30m
         expr: |
-          sum by (service) (rate(http_server_requests_total{code=~"5.."}[30m]))
+          (sum by (service) (rate(http_server_requests_total{code=~"5.."}[30m]))
+            or sum by (service) (rate(http_server_requests_total[30m])) * 0)
             / sum by (service) (rate(http_server_requests_total[30m]))
       # ---- availability as seen from outside (synthetic edge probe, ADR-0012).
       # Same SLO (99.5%), different SLI: catches failures that never reach a

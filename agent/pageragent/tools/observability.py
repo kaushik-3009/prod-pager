@@ -401,7 +401,7 @@ def make_tools(ep: Endpoints, client: httpx.Client | None = None) -> list[Tool]:
         if not traces:
             return ToolResult(text=f"no traces for {query} in last {minutes} min", raw=body)
         lines = [
-            f"trace={t.get('traceID', '?')} service={t.get('rootServiceName', '?')} "
+            f"trace={str(t.get('traceID', '?')).zfill(32)} service={t.get('rootServiceName', '?')} "
             f"name={t.get('rootTraceName', '?')} duration={t.get('durationMs', '?')}ms"
             for t in traces
         ]
@@ -411,6 +411,8 @@ def make_tools(ep: Endpoints, client: httpx.Client | None = None) -> list[Tool]:
     def trace_get(trace_id: str) -> ToolResult:
         if not _TRACE_ID_RE.fullmatch(trace_id):
             raise _ToolError(f"invalid trace_id {trace_id!r}: expected 16 to 32 lowercase hex characters")
+        # Tempo search drops leading zeros (31-char ids); log labels keep 32. Normalise.
+        trace_id = trace_id.zfill(32) if len(trace_id) > 16 else trace_id
         body = _get_json(http, f"{ep.tempo}/api/traces/{trace_id}", {})
         spans = _flatten_spans(body)
         if not spans:
