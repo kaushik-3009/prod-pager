@@ -89,3 +89,34 @@ tests:
             exp_annotations:
               summary: "inventory metrics endpoint is unreachable"
               description: "Prometheus has failed to scrape inventory:8080 for 30s."
+
+  # 7. Edge probe (ADR-0012): 1 in 4 probes fails (25%) while server-side
+  #    counters look clean -> synthetic availability pages fast and slow.
+  - interval: 5s
+    input_series:
+      - series: 'probe_success{job="edge-probe",service="gateway",instance="http://gateway:8080/healthz"}'
+        values: '1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: EdgeAvailabilityBurnFast
+        exp_alerts:
+          - exp_labels: {service: gateway, severity: critical, slo: availability, sli: synthetic}
+            exp_annotations:
+              summary: "gateway is failing external probes"
+              description: "25% of synthetic probes failed over 30s (page threshold 7.2%, SLO 99.5%)."
+      - eval_time: 6m
+        alertname: EdgeAvailabilityBurnSlow
+        exp_alerts:
+          - exp_labels: {service: gateway, severity: critical, slo: availability, sli: synthetic}
+            exp_annotations:
+              summary: "gateway is intermittently failing external probes"
+              description: "24.66% of synthetic probes failed over 2m30s (page threshold 3%, SLO 99.5%)."
+
+  # 8. Edge probe: a single failed probe in 10 minutes -> no page.
+  - interval: 5s
+    input_series:
+      - series: 'probe_success{job="edge-probe",service="gateway",instance="x"}'
+        values: '1x60 0 1x58'
+    alert_rule_test:
+      - {eval_time: 9m55s, alertname: EdgeAvailabilityBurnFast, exp_alerts: []}
+      - {eval_time: 9m55s, alertname: EdgeAvailabilityBurnSlow, exp_alerts: []}

@@ -27,6 +27,17 @@ groups:
         expr: |
           sum by (service) (rate(http_server_requests_total{code=~"5.."}[30m]))
             / sum by (service) (rate(http_server_requests_total[30m]))
+      # ---- availability as seen from outside (synthetic edge probe, ADR-0012).
+      # Same SLO (99.5%), different SLI: catches failures that never reach a
+      # handler, so server-side counters cannot see them.
+      - record: service:edge_probe_error_ratio:rate30s
+        expr: 1 - avg by (service) (avg_over_time(probe_success{job="edge-probe"}[30s]))
+      - record: service:edge_probe_error_ratio:rate2m30s
+        expr: 1 - avg by (service) (avg_over_time(probe_success{job="edge-probe"}[150s]))
+      - record: service:edge_probe_error_ratio:rate5m
+        expr: 1 - avg by (service) (avg_over_time(probe_success{job="edge-probe"}[5m]))
+      - record: service:edge_probe_error_ratio:rate30m
+        expr: 1 - avg by (service) (avg_over_time(probe_success{job="edge-probe"}[30m]))
       # ---- latency (gateway only: the user-facing SLO)
       - record: service:http_slow_ratio:rate30s
         expr: |
@@ -71,6 +82,24 @@ groups:
         annotations:
           summary: "{{ $labels.service }} is burning its availability error budget"
           description: "5xx ratio over 2m30s is {{ $value | humanizePercentage }} (page threshold 3%, SLO 99.5%)."
+      - alert: EdgeAvailabilityBurnFast
+        expr: |
+          service:edge_probe_error_ratio:rate5m > (14.4 * 0.005)
+          and service:edge_probe_error_ratio:rate30s > (14.4 * 0.005)
+        for: 15s
+        labels: {severity: critical, slo: availability, sli: synthetic}
+        annotations:
+          summary: "{{ $labels.service }} is failing external probes"
+          description: "{{ $value | humanizePercentage }} of synthetic probes failed over 30s (page threshold 7.2%, SLO 99.5%)."
+      - alert: EdgeAvailabilityBurnSlow
+        expr: |
+          service:edge_probe_error_ratio:rate30m > (6 * 0.005)
+          and service:edge_probe_error_ratio:rate2m30s > (6 * 0.005)
+        for: 30s
+        labels: {severity: critical, slo: availability, sli: synthetic}
+        annotations:
+          summary: "{{ $labels.service }} is intermittently failing external probes"
+          description: "{{ $value | humanizePercentage }} of synthetic probes failed over 2m30s (page threshold 3%, SLO 99.5%)."
       - alert: LatencyBudgetBurnFast
         expr: |
           service:http_slow_ratio:rate5m > (14.4 * 0.01)

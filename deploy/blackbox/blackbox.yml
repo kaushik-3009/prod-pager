@@ -1,0 +1,12 @@
+# Synthetic edge probe (ADR-0012): an outside client hitting the front door.
+# Server-side RED metrics cannot see a request that fails before the handler
+# runs (accept() errors, refused connections, resets); this can.
+modules:
+  http_edge:
+    prober: http
+    timeout: 2s
+    http:
+      method: GET
+      valid_status_codes: [200]
+      no_follow_redirects: true
+      preferred_ip_protocol: ip4

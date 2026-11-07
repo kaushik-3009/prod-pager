@@ -34,5 +34,20 @@ scrape_configs:
         regex: "([^:]+):.*"
         target_label: service
         replacement: "$1"
+  # Synthetic edge probe (ADR-0012): blackbox exporter GETs gateway /healthz
+  # every 5s from outside the process, the way a client or load balancer would.
+  - job_name: edge-probe
+    metrics_path: /probe
+    params: {module: [http_edge]}
+    static_configs:
+      - targets: ["http://gateway:8080/healthz"]
+        labels: {service: gateway}
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
   - job_name: prometheus
     static_configs: [{targets: ["localhost:9090"]}]

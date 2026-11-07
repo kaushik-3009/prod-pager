@@ -147,6 +147,13 @@ services:
       - promdata:/prometheus
     ports: ["127.0.0.1:9090:9090"]
 
+  blackbox:
+    # Synthetic edge probe of the gateway (ADR-0012). ~10 MB RSS.
+    image: prom/blackbox-exporter:v0.27.0
+    mem_limit: 32m
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes: ["./blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro"]
+
   alertmanager:
     image: prom/alertmanager:v0.28.1
     mem_limit: 48m
