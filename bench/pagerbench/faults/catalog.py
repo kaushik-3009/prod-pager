@@ -232,7 +232,9 @@ _lock_inject, _lock_revert = _sessions(
 _heavy_inject, _heavy_revert = _sessions(
     "heavy",
     "bi-dashboard-refresh",
-    10,  # one per dashboard panel; 3 and 6 stayed at or under the 6% slow-burn line (sweep1-3)
+    # One per dashboard panel. 3 and 6 stayed at or under the 6% slow-burn line
+    # (sweep1-3). 10 paged 4/4 in E7 but sat at 5.6% slow in E9 (miss), so 14.
+    14,
     loop_query(
         "SELECT user_id, count(*), percentile_cont(0.5) WITHIN GROUP (ORDER BY total_cents)"
         " FROM shop.orders GROUP BY user_id ORDER BY 2 DESC LIMIT 100"
