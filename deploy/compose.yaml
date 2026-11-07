@@ -134,6 +134,7 @@ services:
   # ---------------------------------------------------------------- observability
   prometheus:
     image: prom/prometheus:v3.5.0
+    restart: unless-stopped  # an OOM on WAL replay must not leave the backend down
     mem_limit: 256m
     environment: {GOMEMLIMIT: 200MiB}
     command:
@@ -150,12 +151,14 @@ services:
   blackbox:
     # Synthetic edge probe of the gateway (ADR-0012). ~10 MB RSS.
     image: prom/blackbox-exporter:v0.27.0
+    restart: unless-stopped  # an OOM on WAL replay must not leave the backend down
     mem_limit: 32m
     command: ["--config.file=/etc/blackbox/blackbox.yml"]
     volumes: ["./blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro"]
 
   alertmanager:
     image: prom/alertmanager:v0.28.1
+    restart: unless-stopped  # an OOM on WAL replay must not leave the backend down
     mem_limit: 48m
     command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
     volumes: ["./alertmanager:/etc/alertmanager:ro"]
@@ -163,6 +166,7 @@ services:
 
   loki:
     image: grafana/loki:3.5.3
+    restart: unless-stopped  # an OOM on WAL replay must not leave the backend down
     mem_limit: 256m
     environment: {GOMEMLIMIT: 200MiB}
     command: ["-config.file=/etc/loki/loki.yaml"]
@@ -173,6 +177,7 @@ services:
 
   tempo:
     image: grafana/tempo:2.8.2
+    restart: unless-stopped  # an OOM on WAL replay must not leave the backend down
     mem_limit: 256m
     user: "0"
     environment: {GOMEMLIMIT: 200MiB}
