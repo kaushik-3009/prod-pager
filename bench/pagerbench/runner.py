@@ -1,7 +1,9 @@
 """Benchmark runner: reset → load → health gate → noise + inject → wait for page → hold → collect → revert.
 
-Milestone 2 stops after "collect": no agent runs yet. The `hold` phase is
-where the agent will investigate (M3+), while the fault is still live.
+With an `agent` callable (M3+), the agent investigates right after the page,
+while the fault is still live, and before the hold/collect/revert phases. It is
+given only the firing alerts; ground truth stays in the run directory, which no
+agent tool can read (DESIGN I3).
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ import random
 import subprocess
 import time
 import traceback
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -19,6 +22,9 @@ from typing import Any
 from . import noise, sh, stack
 from .faults.base import Ctx, Fault
 from .faults.catalog import BY_ID
+
+# (alerts, out_dir, incident_id) -> summary dict written into the result
+AgentFn = Callable[[list[dict[str, Any]], Path, str], dict[str, Any]]
 
 
 @dataclass(frozen=True)
@@ -47,6 +53,7 @@ class IncidentResult:
     revert_error: str | None = None
     error: str | None = None
     fault_params: dict[str, Any] = field(default_factory=dict)
+    agent: dict[str, Any] | None = None  # status, usage, root_cause, ttd_s (M3+)
 
 
 def plan(fault_ids: list[str], reps: int, seed: int) -> list[IncidentSpec]:
@@ -113,7 +120,13 @@ def snapshot() -> dict[str, Any]:
 
 
 def run_incident(
-    spec: IncidentSpec, out_dir: Path, *, hold_s: float, detect_timeout_s: float, log: Any = print
+    spec: IncidentSpec,
+    out_dir: Path,
+    *,
+    hold_s: float,
+    detect_timeout_s: float,
+    log: Any = print,
+    agent: AgentFn | None = None,
 ) -> IncidentResult:
     fault: Fault = BY_ID[spec.fault_id]
     d = out_dir / "incidents" / f"{spec.index:03d}-{spec.fault_id}"
@@ -181,6 +194,15 @@ def run_incident(
         else:
             res.status = "undetected"
             log(f"  NOT detected within {detect_timeout_s:.0f}s")
+        if res.status == "detected" and agent is not None:
+            firing = [a for a in stack.sink_alerts()[len(before) :] if a.get("status") == "firing"]
+            log(f"  agent investigating {len(firing)} alert(s)")
+            try:
+                res.agent = agent(firing, d / "agent", f"{out_dir.name}-{spec.index:03d}")
+            except Exception as e:  # noqa: BLE001 - an agent crash is a scored outcome, not a runner error
+                res.agent = {"status": "crashed", "error": f"{type(e).__name__}: {e}"}
+                (d / "agent_error.txt").write_text(traceback.format_exc())
+            log(f"  agent: {res.agent.get('status')} root_cause={res.agent.get('root_cause')}")
         if res.status == "detected":
             hold_end = time.time() + hold_s
             while time.time() < hold_end:
@@ -233,12 +255,28 @@ def manifest(out_dir: Path, specs: list[IncidentSpec], args: dict[str, Any]) -> 
 
 
 def run(
-    fault_ids: list[str], *, reps: int, seed: int, out_dir: Path, hold_s: float, detect_timeout_s: float
+    fault_ids: list[str],
+    *,
+    reps: int,
+    seed: int,
+    out_dir: Path,
+    hold_s: float,
+    detect_timeout_s: float,
+    agent: AgentFn | None = None,
+    agent_config: dict[str, Any] | None = None,
 ) -> list[tuple[IncidentSpec, IncidentResult]]:
     specs = plan(fault_ids, reps, seed)
     out_dir.mkdir(parents=True, exist_ok=True)
     manifest(
-        out_dir, specs, {"reps": reps, "seed": seed, "hold_s": hold_s, "detect_timeout_s": detect_timeout_s}
+        out_dir,
+        specs,
+        {
+            "reps": reps,
+            "seed": seed,
+            "hold_s": hold_s,
+            "detect_timeout_s": detect_timeout_s,
+            "agent": agent_config,
+        },
     )
     results = []
     broken = 0  # consecutive incidents that errored or failed to revert
@@ -248,7 +286,7 @@ def run(
             f"noise={[n.kind + ':' + n.service for n in s.noise]}",
             flush=True,
         )
-        r = run_incident(s, out_dir, hold_s=hold_s, detect_timeout_s=detect_timeout_s)
+        r = run_incident(s, out_dir, hold_s=hold_s, detect_timeout_s=detect_timeout_s, agent=agent)
         results.append((s, r))
         with (out_dir / "results.jsonl").open("a") as f:
             f.write(json.dumps({"index": s.index, "fault_id": s.fault_id, **asdict(r)}) + "\n")

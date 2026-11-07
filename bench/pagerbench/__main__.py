@@ -8,6 +8,7 @@ import sys
 import time
 from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
 from . import certs, deploys, runner, sh, stack
 from .faults.catalog import ALL, BY_ID
@@ -43,6 +44,35 @@ def _summarize(run_dir: Path) -> str:
     return "\n".join(out)
 
 
+def _claude_agent(cfg: dict[str, Any]) -> runner.AgentFn:
+    # Imported lazily: detection-only runs must not need the agent or credentials.
+    from pageragent.__main__ import investigate
+    from pageragent.graph import Budget
+    from pageragent.llm import AnthropicModel
+
+    def fn(alerts: list[dict[str, Any]], out: Path, incident_id: str) -> dict[str, Any]:
+        model = AnthropicModel(cfg["model"], effort=cfg["effort"])
+        st = investigate(
+            alerts,
+            out,
+            incident_id,
+            model,
+            runbooks=cfg["runbooks"],
+            budget=Budget(max_llm_calls=cfg["max_llm_calls"]),
+        )
+        rep = st["report"]
+        return {
+            "status": st["status"],
+            "root_cause": rep["root_cause"] if rep else None,
+            "remediation": rep["remediation"] if rep else None,
+            "confidence": rep["confidence"] if rep else None,
+            "usage": st["usage"],
+            "ttd_s": round((st["finished_at"] or 0) - st["started_at"], 1),
+        }
+
+    return fn
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="pagerbench")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -58,6 +88,11 @@ def main(argv: list[str] | None = None) -> int:
     # took ~160-240 s to page in tracing (db-heavy-query), plus alert routing.
     p.add_argument("--detect-timeout", type=float, default=360)
     p.add_argument("--out", type=Path, default=None)
+    p.add_argument("--agent", choices=["none", "claude"], default="none", help="investigate after the page")
+    p.add_argument("--model", default="claude-opus-5-5")
+    p.add_argument("--effort", default="medium")
+    p.add_argument("--max-llm-calls", type=int, default=30)
+    p.add_argument("--no-runbooks", action="store_true")
     p = sub.add_parser("summarize")
     p.add_argument("run_dir", type=Path)
     p = sub.add_parser("deploy")
@@ -90,8 +125,25 @@ def main(argv: list[str] | None = None) -> int:
             print("unknown faults:", unknown, file=sys.stderr)
             return 2
         out = a.out or sh.ROOT / "runs" / time.strftime("detect-%Y%m%d-%H%M%S")
+        agent, agent_cfg = None, None
+        if a.agent == "claude":
+            agent_cfg = {
+                "kind": "tool_agent",
+                "model": a.model,
+                "effort": a.effort,
+                "max_llm_calls": a.max_llm_calls,
+                "runbooks": not a.no_runbooks,
+            }
+            agent = _claude_agent(agent_cfg)
         runner.run(
-            ids, reps=a.reps, seed=a.seed, out_dir=out, hold_s=a.hold, detect_timeout_s=a.detect_timeout
+            ids,
+            reps=a.reps,
+            seed=a.seed,
+            out_dir=out,
+            hold_s=a.hold,
+            detect_timeout_s=a.detect_timeout,
+            agent=agent,
+            agent_config=agent_cfg,
         )
         print(_summarize(out))
         print(f"\nartifacts: {out}")
