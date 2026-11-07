@@ -160,7 +160,7 @@ from M1 (E6).
     project.
 - Limitations:
   - n=4, one fault.
-  - The full 26-fault regression under the changed alerting is **PENDING**. Two
+  - The full 26-fault regression under the changed alerting is in E9. Two
     attempts (`runs/regress-26x1-3697bc7`, `runs/regress-26x1b-93aaac0`) were
     cut off when OrbStack was stopped by another project on this machine. Its
     log shows `apply-agent_default` removed, then "stop requested". No
@@ -169,3 +169,36 @@ from M1 (E6).
     incidents (3 valid, 3 detected, 2 errors) before the same stop at 21:59:55.
     The stops come from a separate Claude Code session working in
     `~/Desktop/Projects/apply-agent`.
+
+### E9. 26-fault regression under the changed alerting (n=1 per fault)
+- Date: 2026-11-07, 08:32–~10:00 UTC. Hardware: Mac14,2 (M2), 8 GB RAM,
+  OrbStack, with the same compose memory limits as E7.
+- Code state: commit `e3fc5a0` (manifest `git_dirty: false`). This includes the
+  edge probe (ADR-0012), the error-ratio rules that emit 0 instead of no series,
+  and the probe-series reset.
+- Command: `.venv/bin/python -u -m pagerbench run --faults all --reps 1 --seed 31 --hold 10 --out runs/regress-26x1-e3fc5a0`.
+  The apply-agent session was paused by the user for the run.
+- Input: 26 incidents, one per fault. Load levels and decoy noise were drawn by
+  seed 31.
+- Raw output: `evidence/m3-regress-26x1-e3fc5a0.{summary.md,results.jsonl,manifest.json}`.
+- Result:
+  - **26/26 valid, 25/26 detected, 0 errors, 0 invalid.**
+  - 0 alerts were firing before injection in any incident.
+  - gateway-fd-limit was detected in 30 s via EdgeAvailabilityBurnFast,
+    consistent with E8.
+- Regressions and changes against E7 (n=4):
+  - **db-heavy-query was not detected within 360 s** (E7: 4/4, 88–183 s). The
+    snapshot shows gateway slow_ratio_30s = 5.57% and a 0% error ratio. The slow
+    latency alert fires at 6% (6× a 1% budget), so this incident sat just under
+    the threshold. The fault is marginal at medium load. Per ADR-0011 the fix is
+    to recalibrate the fault's severity, not the threshold. That has not been
+    done yet, and this n=1 miss is not enough to estimate a rate.
+  - provider-slow's first alert is now EdgeAvailabilityBurnSlow/gateway (E7:
+    ErrorBudgetBurnSlow/payments). Slow upstream calls make some probes exceed
+    the 2 s timeout. The incident counts as detected, but the first alert is
+    not in the fault's expected list.
+- Limitations:
+  - n=1 per fault. This is a regression check that each fault still pages under
+    the new alerting. It does not replace E7's rates.
+  - The run is from one laptop and one seed.
+
