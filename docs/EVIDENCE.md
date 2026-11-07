@@ -165,3 +165,7 @@ from M1 (E6).
     cut off when OrbStack was stopped by another project on this machine. Its
     log shows `apply-agent_default` removed, then "stop requested". No
     detection numbers for other faults come from these attempts.
+    A third attempt (`runs/regress-26x1-151aa3d`, clean tree) completed 5
+    incidents (3 valid, 3 detected, 2 errors) before the same stop at 21:59:55.
+    The stops come from a separate Claude Code session working in
+    `~/Desktop/Projects/apply-agent`.
