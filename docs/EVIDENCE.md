@@ -138,3 +138,30 @@ from M1 (E6).
     this calibrated system. They say nothing about any production system.
   - The detection rate measures whether the incident could start. It says
     nothing about diagnosis, which is M3/M4.
+
+### E8. gateway-fd-limit detection after adding the edge probe (n=4)
+- Code state: commit `93aaac0` (manifest `git_dirty: false`). The edge probe and
+  EdgeAvailabilityBurn alerts are from ADR-0012 (commit `7341964`). The
+  error-ratio rule now emits 0 instead of no series (`3697bc7`); alert
+  semantics are unchanged and `make test-rules` passes 8 groups.
+- Command: `.venv/bin/python -u -m pagerbench run --faults gateway-fd-limit --reps 4 --seed 23 --hold 10 --out runs/fdlimit-n4b-93aaac0`.
+- Input: 4 incidents. Loads: low, high, medium, low.
+- Raw output: `evidence/m3-fdlimit-n4-93aaac0.summary.md`, `evidence/m3-fdlimit-n4-93aaac0.results.jsonl`.
+- Result:
+  - **4/4 valid, 4/4 detected**, latency 30.1 / 34.2 / 36.2 / 40.2 s.
+  - The first alert was EdgeAvailabilityBurnFast/gateway in all 4.
+  - 0 alerts were firing before injection.
+  - Before the probe (E7): 0/3 detected.
+- Earlier attempts that do not count:
+  - `runs/fdlimit-n4-7341964`: 2/2 valid detected (36.2, 27.2 s), plus 2
+    errors. Reset did not delete the probe series, so the 30 m edge window
+    leaked into the next incident. Fixed in `3697bc7`.
+  - `runs/fdlimit-n4-3697bc7`: the Docker VM was stopped from outside the
+    project.
+- Limitations:
+  - n=4, one fault.
+  - The full 26-fault regression under the changed alerting is **PENDING**. Two
+    attempts (`runs/regress-26x1-3697bc7`, `runs/regress-26x1b-93aaac0`) were
+    cut off when OrbStack was stopped by another project on this machine. Its
+    log shows `apply-agent_default` removed, then "stop requested". No
+    detection numbers for other faults come from these attempts.
