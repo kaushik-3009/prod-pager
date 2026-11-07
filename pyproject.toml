@@ -2,7 +2,10 @@
 name = "pagerbench"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["psycopg[binary]>=3.2", "redis>=5", "cryptography>=43"]
+dependencies = [
+    "psycopg[binary]>=3.2", "redis>=5", "cryptography>=43",
+    "anthropic>=2.6", "langgraph>=1.2", "langgraph-checkpoint-sqlite>=3.1", "pydantic>=2.14", "httpx>=0.28",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-redis"]
@@ -12,11 +15,11 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-where = ["bench"]
+where = ["bench", "agent"]
 
 [tool.ruff]
 line-length = 110
-src = ["bench"]
+src = ["bench", "agent"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "BLE", "S"]
@@ -24,12 +27,13 @@ ignore = ["S101", "S603", "S607", "S608", "S311", "S310"]  # S310: URLs are fixe
 
 [tool.ruff.lint.per-file-ignores]
 "bench/tests/*" = ["S"]
+"agent/tests/*" = ["S"]
 
 [tool.mypy]
 strict = true
 python_version = "3.12"
-mypy_path = "bench"
-packages = ["pagerbench"]
+mypy_path = "bench:agent"
+packages = ["pagerbench", "pageragent"]
 
 [tool.pytest.ini_options]
-testpaths = ["bench/tests"]
+testpaths = ["bench/tests", "agent/tests"]

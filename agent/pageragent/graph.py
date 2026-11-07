@@ -1,0 +1,354 @@
+"""The investigation loop as a checkpointed LangGraph (ADR-0007).
+
+    llm ──tool_use──▶ tools ──▶ llm ... ──submit_report(valid)──▶ END
+     │                                    budget hit ──▶ force ──▶ END
+     └─no tool call──▶ nudge ──▶ llm
+
+LLM calls and tool calls are separate nodes, so a crash after a tool call
+resumes without re-paying for the LLM call that asked for it. Every node's
+output is JSON (no SDK objects), so it checkpoints in SQLite.
+
+Each read-only tool result is numbered as evidence (E1, E2, ...). A report is
+accepted only if every evidence id it cites exists (DESIGN I2).
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Literal, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from pydantic import ValidationError
+
+from .llm import ModelClient
+from .schema import IncidentReport, report_tool_schema
+from .tools.base import Tool
+
+REPORT_TOOL = "submit_report"
+
+
+@dataclass(frozen=True)
+class Budget:
+    """Hard caps, checked before every LLM call (DESIGN I7)."""
+
+    max_llm_calls: int = 30
+    max_input_tokens: int = 1_500_000  # summed over calls (cached reads included)
+    max_output_tokens: int = 120_000
+
+
+class Usage(TypedDict):
+    llm_calls: int
+    input_tokens: int
+    output_tokens: int
+    cache_read_input_tokens: int
+    cache_creation_input_tokens: int
+    peak_input_tokens: int
+    tool_calls: int
+
+
+class State(TypedDict):
+    incident_id: str
+    messages: list[dict[str, Any]]
+    evidence: dict[str, dict[str, Any]]
+    usage: Usage
+    report: dict[str, Any] | None
+    status: Literal["running", "complete", "budget_exhausted", "failed"]
+    report_attempts: int
+    started_at: float
+    finished_at: float | None
+
+
+def _empty_usage() -> Usage:
+    return Usage(
+        llm_calls=0,
+        input_tokens=0,
+        output_tokens=0,
+        cache_read_input_tokens=0,
+        cache_creation_input_tokens=0,
+        peak_input_tokens=0,
+        tool_calls=0,
+    )
+
+
+class Transcript:
+    """Append-only JSONL of every LLM call and tool call, with token counts."""
+
+    def __init__(self, path: Path | None) -> None:
+        self.path = path
+        if path:
+            path.parent.mkdir(parents=True, exist_ok=True)
+
+    def write(self, kind: str, **data: Any) -> None:
+        if self.path:
+            with self.path.open("a") as f:
+                f.write(json.dumps({"ts": time.time(), "kind": kind, **data}, default=str) + "\n")
+
+
+@dataclass
+class Investigator:
+    model: ModelClient
+    tools: list[Tool]
+    system_prompt: str
+    budget: Budget = field(default_factory=Budget)
+    transcript: Transcript = field(default_factory=lambda: Transcript(None))
+    max_report_attempts: int = 3
+
+    def __post_init__(self) -> None:
+        self.by_name = {t.name: t for t in self.tools}
+        if REPORT_TOOL in self.by_name:
+            raise ValueError(f"{REPORT_TOOL} is reserved")
+        self.tool_defs: list[dict[str, Any]] = [
+            {"name": t.name, "description": t.description, "input_schema": t.input_schema} for t in self.tools
+        ] + [
+            {
+                "name": REPORT_TOOL,
+                "description": "Submit the final incident report. Call this exactly once, when the root "
+                "cause is supported by evidence ids from earlier tool results (E1, E2, ...). "
+                "If evidence is weak, still submit, with lower confidence and the gaps in `unknowns`.",
+                "input_schema": report_tool_schema(),
+            }
+        ]
+
+    # ---- nodes ---------------------------------------------------------------
+
+    def _over_budget(self, u: Usage) -> str | None:
+        b = self.budget
+        if u["llm_calls"] >= b.max_llm_calls:
+            return f"llm_calls {u['llm_calls']} >= {b.max_llm_calls}"
+        total_in = u["input_tokens"] + u["cache_read_input_tokens"] + u["cache_creation_input_tokens"]
+        if total_in >= b.max_input_tokens:
+            return f"input_tokens {total_in} >= {b.max_input_tokens}"
+        if u["output_tokens"] >= b.max_output_tokens:
+            return f"output_tokens {u['output_tokens']} >= {b.max_output_tokens}"
+        return None
+
+    def _call(self, state: State, messages: list[dict[str, Any]]) -> tuple[dict[str, Any], Usage]:
+        resp = self.model.create(self.system_prompt, messages, self.tool_defs)
+        ru = resp.get("usage") or {}
+        u = Usage(**state["usage"])
+        u["llm_calls"] += 1
+        for k in ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"):
+            u[k] += int(ru.get(k) or 0)
+        ctx = sum(
+            int(ru.get(k) or 0)
+            for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
+        )
+        u["peak_input_tokens"] = max(u["peak_input_tokens"], ctx)
+        self.transcript.write(
+            "llm",
+            step=u["llm_calls"],
+            model=resp.get("model", self.model.name),
+            stop_reason=resp.get("stop_reason"),
+            usage=ru,
+            response=resp,
+        )
+        return resp, u
+
+    def node_llm(self, state: State) -> dict[str, Any]:
+        why = self._over_budget(state["usage"])
+        if why:
+            self.transcript.write("budget", reason=why)
+            return {"status": "budget_exhausted"}
+        resp, u = self._call(state, state["messages"])
+        return {
+            "messages": [*state["messages"], {"role": "assistant", "content": resp["content"]}],
+            "usage": u,
+        }
+
+    def node_tools(self, state: State) -> dict[str, Any]:
+        last = state["messages"][-1]["content"]
+        evidence = dict(state["evidence"])
+        usage = Usage(**state["usage"])
+        results: list[dict[str, Any]] = []
+        report, status, attempts = state["report"], state["status"], state["report_attempts"]
+        for block in last:
+            if block.get("type") != "tool_use":
+                continue
+            name, args, tid = block["name"], block.get("input") or {}, block["id"]
+            if name == REPORT_TOOL:
+                attempts += 1
+                rep, err = self._validate_report(args, evidence)
+                self.transcript.write("report_attempt", attempt=attempts, ok=rep is not None, error=err)
+                if rep is not None:
+                    report, status = rep, ("complete" if status == "running" else status)
+                    results.append({"type": "tool_result", "tool_use_id": tid, "content": "Report accepted."})
+                else:
+                    results.append(
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": tid,
+                            "is_error": True,
+                            "content": f"Report rejected, fix and resubmit: {err}",
+                        }
+                    )
+                continue
+            tool = self.by_name.get(name)
+            usage["tool_calls"] += 1
+            eid = f"E{len(evidence) + 1}"
+            t0 = time.time()
+            if tool is None:
+                text, ok, raw = f"unknown tool {name}", False, None
+            else:
+                r = tool(**args) if isinstance(args, dict) else tool()
+                text, ok, raw = r.text, r.ok, r.raw
+            evidence[eid] = {"tool": name, "input": args, "ok": ok}
+            self.transcript.write(
+                "tool",
+                evidence_id=eid,
+                name=name,
+                input=args,
+                ok=ok,
+                latency_s=round(time.time() - t0, 3),
+                text=text,
+                raw=raw,
+            )
+            results.append(
+                {"type": "tool_result", "tool_use_id": tid, "is_error": not ok, "content": f"[{eid}] {text}"}
+            )
+        if report is None and attempts >= self.max_report_attempts:
+            status = "failed"
+        return {
+            "messages": [*state["messages"], {"role": "user", "content": results}],
+            "evidence": evidence,
+            "usage": usage,
+            "report": report,
+            "status": status,
+            "report_attempts": attempts,
+        }
+
+    def node_nudge(self, state: State) -> dict[str, Any]:
+        msg = {
+            "role": "user",
+            "content": "Continue the investigation with tools, or call submit_report if you are done.",
+        }
+        return {"messages": [*state["messages"], msg]}
+
+    def node_force(self, state: State) -> dict[str, Any]:
+        """One last call after the budget is hit: ask for the best current hypothesis."""
+        msgs = list(state["messages"])
+        note = (
+            "Budget exhausted. Call submit_report now with your best current hypothesis, "
+            "confidence reflecting the uncertainty. Do not call any other tool."
+        )
+        if msgs and msgs[-1]["role"] == "user":
+            content = msgs[-1]["content"]
+            content = content if isinstance(content, list) else [{"type": "text", "text": content}]
+            msgs[-1] = {"role": "user", "content": [*content, {"type": "text", "text": note}]}
+        else:
+            msgs.append({"role": "user", "content": note})
+        resp, u = self._call(state, msgs)
+        msgs.append({"role": "assistant", "content": resp["content"]})
+        out: dict[str, Any] = {"messages": msgs, "usage": u, "status": "budget_exhausted"}
+        for block in resp["content"]:
+            if block.get("type") == "tool_use" and block["name"] == REPORT_TOOL:
+                rep, err = self._validate_report(block.get("input") or {}, state["evidence"])
+                self.transcript.write("report_attempt", attempt="forced", ok=rep is not None, error=err)
+                if rep is not None:
+                    out["report"] = rep
+                break
+        return out
+
+    def node_finish(self, state: State) -> dict[str, Any]:
+        self.transcript.write("finish", status=state["status"], usage=state["usage"])
+        return {"finished_at": time.time()}
+
+    # ---- routing -------------------------------------------------------------
+
+    @staticmethod
+    def after_llm(state: State) -> str:
+        if state["status"] == "budget_exhausted":
+            return "force"
+        last = state["messages"][-1]["content"]
+        if any(b.get("type") == "tool_use" for b in last):
+            return "tools"
+        return "nudge"
+
+    @staticmethod
+    def after_tools(state: State) -> str:
+        return "finish" if state["status"] in ("complete", "failed") else "llm"
+
+    # ---- report validation ---------------------------------------------------
+
+    @staticmethod
+    def _validate_report(
+        args: dict[str, Any], evidence: dict[str, dict[str, Any]]
+    ) -> tuple[dict[str, Any] | None, str | None]:
+        try:
+            rep = IncidentReport.model_validate(args)
+        except ValidationError as e:
+            return None, "; ".join(f"{'.'.join(map(str, x['loc']))}: {x['msg']}" for x in e.errors()[:8])
+        cited = set(rep.remediation.evidence_refs)
+        for h in rep.hypotheses:
+            cited |= set(h.evidence_for) | set(h.evidence_against)
+        missing = sorted(c for c in cited if c not in evidence)
+        if missing:
+            return None, f"cited evidence ids that do not exist: {missing} (known: E1..E{len(evidence)})"
+        return rep.model_dump(mode="json"), None
+
+    # ---- graph ---------------------------------------------------------------
+
+    def build(self, checkpointer: Any = None) -> Any:
+        g = StateGraph(State)
+        g.add_node("llm", self.node_llm)
+        g.add_node("tools", self.node_tools)
+        g.add_node("nudge", self.node_nudge)
+        g.add_node("force", self.node_force)
+        g.add_node("finish", self.node_finish)
+        g.add_edge(START, "llm")
+        g.add_conditional_edges("llm", self.after_llm, ["tools", "nudge", "force"])
+        g.add_conditional_edges("tools", self.after_tools, ["llm", "finish"])
+        g.add_edge("nudge", "llm")
+        g.add_edge("force", "finish")
+        g.add_edge("finish", END)
+        return g.compile(checkpointer=checkpointer)
+
+
+def initial_state(incident_id: str, first_message: str) -> State:
+    return State(
+        incident_id=incident_id,
+        messages=[{"role": "user", "content": first_message}],
+        evidence={},
+        usage=_empty_usage(),
+        report=None,
+        status="running",
+        report_attempts=0,
+        started_at=time.time(),
+        finished_at=None,
+    )
+
+
+def run(
+    inv: Investigator,
+    incident_id: str,
+    first_message: str,
+    checkpoint_path: str | Path | None = None,
+    on_graph: Callable[[Any], None] | None = None,
+) -> State:
+    """Run (or resume, if a checkpoint for incident_id exists) to completion."""
+    cfg = {"configurable": {"thread_id": incident_id}, "recursion_limit": 4 * inv.budget.max_llm_calls + 20}
+    if checkpoint_path is None:
+        graph = inv.build()
+        out: State = graph.invoke(initial_state(incident_id, first_message), cfg)
+        return out
+    import sqlite3
+
+    from langgraph.checkpoint.sqlite import SqliteSaver
+
+    conn = sqlite3.connect(str(checkpoint_path), check_same_thread=False)
+    try:
+        graph = inv.build(SqliteSaver(conn))
+        if on_graph:
+            on_graph(graph)
+        snap = graph.get_state(cfg)
+        resume = bool(snap and snap.values and snap.next)
+        if snap and snap.values and not snap.next:  # already finished
+            done: State = snap.values
+            return done
+        res: State = graph.invoke(None if resume else initial_state(incident_id, first_message), cfg)
+        return res
+    finally:
+        conn.close()
