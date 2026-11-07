@@ -117,6 +117,7 @@ def reset_alerting() -> None:
     """Drop SUT series from Prometheus, restart Alertmanager, clear the sink."""
     for match in [
         '{job="sut"}',
+        '{job="edge-probe"}',  # ADR-0012; its 30m burn window must not carry over
         '{__name__=~"service:.+"}',
         '{__name__="ALERTS"}',
         '{__name__="ALERTS_FOR_STATE"}',
