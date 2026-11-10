@@ -95,13 +95,13 @@ logs
 ### modern k6 representative traffic
 
 
-  █ THRESHOLDS 
+  █ THRESHOLDS
 
     http_req_failed
     ✓ 'rate<1' rate=0.00%
 
 
-  █ TOTAL RESULTS 
+  █ TOTAL RESULTS
 
     checks_total.......: 399     19.979526/s
     checks_succeeded...: 100.00% 399 out of 399
@@ -120,7 +120,7 @@ logs
     EXECUTION
     iteration_duration.............: avg=15.42ms p(50)=2.1ms  p(90)=56.22ms p(99)=70.93ms max=75.14ms
     iterations.....................: 399    19.979526/s
-    vus............................: 0      min=0        max=1 
+    vus............................: 0      min=0        max=1
     vus_max........................: 20     min=20       max=20
 
     NETWORK
