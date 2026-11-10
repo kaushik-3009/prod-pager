@@ -134,7 +134,9 @@ def test_retries_then_succeeds_and_gives_up() -> None:
             else httpx.Response(200, json=completion())
         )
 
-    assert model(flaky).create("S", CONVO, TOOLS)["usage"]["output_tokens"] == 50
+    response = model(flaky).create("S", CONVO, TOOLS)
+    assert response["usage"]["output_tokens"] == 50
+    assert response["request_attempts"] == 3
     assert calls["n"] == 3
     with pytest.raises(OpenRouterError, match="gave up"):
         model(lambda _: httpx.Response(503, text="down")).create("S", CONVO, TOOLS)
@@ -147,6 +149,31 @@ def test_client_errors_and_error_bodies() -> None:
         model(lambda _: httpx.Response(200, json={"error": {"message": "no provider"}})).create(
             "S", CONVO, TOOLS
         )
+
+
+def test_malformed_json_retries_and_exhausts_with_backend_error() -> None:
+    calls = 0
+
+    def malformed_then_valid(_: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(200, text="not JSON") if calls == 1 else httpx.Response(200, json=completion())
+
+    response = model(malformed_then_valid).create("S", CONVO, TOOLS)
+    assert response["provider"] == "Relace"
+    assert response["request_attempts"] == 2
+    assert calls == 2
+
+    calls = 0
+
+    def always_malformed(_: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(200, text="not JSON")
+
+    with pytest.raises(OpenRouterError, match="HTTP 200 response body is not valid JSON"):
+        model(always_malformed, max_attempts=3).create("S", CONVO, TOOLS)
+    assert calls == 3
 
 
 def test_missing_key_and_factory(monkeypatch: pytest.MonkeyPatch) -> None:

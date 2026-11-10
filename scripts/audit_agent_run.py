@@ -42,9 +42,10 @@ def audit(incident, expected_providers=None):
     calls = [e for e in events if e.get("kind") == "llm"]
     if not calls:
         failures.append("no recorded LLM responses")
-    costs, providers = [], []
+    costs, providers, attempts = [], [], []
     for i, event in enumerate(calls, 1):
         response = event.get("response") or {}
+        attempts.append(response.get("request_attempts"))
         provider = response.get("provider")
         providers.append(provider)
         if not provider:
@@ -76,14 +77,26 @@ def audit(incident, expected_providers=None):
             failures.append(f"tool {e.get('evidence_id')} {e.get('name')}: {e.get('text')}")
         if e.get("kind") == "report_attempt" and not e.get("ok"):
             failures.append(f"report attempt {e.get('attempt')}: {e.get('error')}")
+    agent_status = (run or {}).get("status") or ((result or {}).get("agent") or {}).get("status")
+    reported_cost = str(sum(costs, Decimal(0))) if costs else None
+    # Failed or unobserved HTTP attempts may be billed without a parsed response.
+    billing_uncertain = (
+        agent_status not in {"complete", "budget_exhausted", "failed"}
+        or not calls
+        or len(costs) != len(calls)
+        or any(not isinstance(n, int) or isinstance(n, bool) or n != 1 for n in attempts)
+    )
     return {
         "incident": incident.name,
         "incident_status": result.get("status") if result else None,
-        "agent_status": run.get("status") if run else None,
+        "agent_status": agent_status,
         "report_valid_and_cited": valid,
         "llm_calls": len(calls),
         "providers_per_call": providers,
-        "cost_usd": str(sum(costs, Decimal(0))) if calls and len(costs) == len(calls) else None,
+        "request_attempts_per_call": attempts,
+        "billing_uncertain": billing_uncertain,
+        "reported_response_cost_usd": reported_cost,
+        "responses_missing_cost": len(calls) - len(costs),
         "usage": run.get("usage") if run else None,
         "wall_time_s": run.get("ttd_s") if run else None,
         "failures": failures,

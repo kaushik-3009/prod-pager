@@ -179,11 +179,17 @@ class OpenRouterModel:
                 last = f"transport error: {e}"
             else:
                 if r.status_code == 200:
-                    data = r.json()
-                    if "error" in data:  # OpenRouter can return 200 with an error body
-                        last = f"error body: {str(data['error'])[:300]}"
+                    try:
+                        data = r.json()
+                    except ValueError:
+                        last = "HTTP 200 response body is not valid JSON"
                     else:
-                        return from_openai_response(data)
+                        if "error" in data:  # OpenRouter can return 200 with an error body
+                            last = f"error body: {str(data['error'])[:300]}"
+                        else:
+                            response = from_openai_response(data)
+                            response["request_attempts"] = attempt + 1
+                            return response
                 elif r.status_code in _RETRY_STATUS:
                     last = f"HTTP {r.status_code}: {r.text[:300]}"
                 else:
