@@ -15,6 +15,7 @@ accepted only if every evidence id it cites exists (DESIGN I2).
 from __future__ import annotations
 
 import json
+import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -40,6 +41,12 @@ class Budget:
     max_output_tokens: int = 120_000
 
 
+class ModelCall(TypedDict):
+    model: str | None
+    provider: str | None
+    cost_usd: float | None
+
+
 class Usage(TypedDict):
     llm_calls: int
     input_tokens: int
@@ -48,6 +55,8 @@ class Usage(TypedDict):
     cache_creation_input_tokens: int
     peak_input_tokens: int
     tool_calls: int
+    cost_usd: float | None
+    model_calls: list[ModelCall]
 
 
 class State(TypedDict):
@@ -71,6 +80,8 @@ def _empty_usage() -> Usage:
         cache_creation_input_tokens=0,
         peak_input_tokens=0,
         tool_calls=0,
+        cost_usd=None,
+        model_calls=[],
     )
 
 
@@ -130,6 +141,27 @@ class Investigator:
         resp = self.model.create(self.system_prompt, messages, self.tool_defs)
         ru = resp.get("usage") or {}
         u = Usage(**state["usage"])
+        # Older checkpoints lack cost/provider tracking; their earlier cost is unknown.
+        previous_calls = u["llm_calls"]
+        previous_cost = u.get("cost_usd")
+        raw_cost = ru.get("cost_usd")
+        try:
+            cost = float(raw_cost) if raw_cost is not None else None
+            if cost is not None and (not math.isfinite(cost) or cost < 0):
+                cost = None
+        except (TypeError, ValueError):
+            cost = None
+        u["cost_usd"] = (
+            cost
+            if previous_calls == 0
+            else previous_cost + cost
+            if previous_cost is not None and cost is not None
+            else None
+        )
+        u["model_calls"] = [
+            *u.get("model_calls", []),
+            {"model": resp.get("model"), "provider": resp.get("provider"), "cost_usd": cost},
+        ]
         u["llm_calls"] += 1
         for k in ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"):
             u[k] += int(ru.get(k) or 0)

@@ -141,12 +141,17 @@ def run_incident(
         stack.reset(log=lambda m: log(f"  {m}"))
         load = stack.Load(spec.load, d / "k6.log")
         time.sleep(20)  # warm-up: pools, caches, rate windows
+        if not load.alive():
+            raise RuntimeError(f"load generator exited during warm-up; inspect {d / 'k6.log'}")
         gate = stack.health_gate()
         res.gate_waited_s, res.gate_reason = round(gate.waited_s, 1), gate.reason
         if not gate.ok:
             res.status = "invalid"
             log(f"  health gate failed: {gate.reason}")
             return res
+
+        if not load.alive():
+            raise RuntimeError(f"load generator exited before injection; inspect {d / 'k6.log'}")
 
         t_inject = time.time() + spec.inject_offset_s
         pending = sorted(spec.noise, key=lambda n: n.offset_s)
@@ -178,6 +183,8 @@ def run_incident(
 
         deadline = res.injected_at + detect_timeout_s
         while time.time() < deadline:
+            if not load.alive():
+                raise RuntimeError(f"load generator exited during detection; inspect {d / 'k6.log'}")
             run_due_noise(time.time())
             a = _first_new_critical(len(before))
             if a:

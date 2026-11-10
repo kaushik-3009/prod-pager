@@ -1,0 +1,88 @@
+{
+  "status": "budget_exhausted",
+  "budget": {
+    "max_llm_calls": 30,
+    "max_input_tokens": 1500000,
+    "max_output_tokens": 120000
+  },
+  "report": {
+    "summary": "Orders is returning 500s on POST /orders at ~18.5% error rate since ~07:37:36, burning its availability error budget. All failures are in the pricing step of the order flow (\"pricing failed\" / \"request failed\" in logs); the affected trace shows the errors arise inside orders itself, not in inventory, payments or downstream services (inventory UPDATE spans are fast and error-free). 48/50 recent order requests fail with pricing errors. The feature flag `new_pricing` was enabled at 07:37:09 (by pm-console), ~30s before the error budget burn alert became active at 07:37:36, and remains enabled. Best hypothesis: the newly enabled pricing code path is failing and causing the 500s. Confidence is moderate because time-series evidence of the before/after error rate was not retrieved (series queries returned empty), so the flag-timing correlation is not yet backed by a direct counter step-change.",
+    "timeline": [
+      {
+        "ts": "2026-11-10T07:37:09Z",
+        "event": "Feature flag new_pricing enabled by pm-console (E3, E9)"
+      },
+      {
+        "ts": "2026-11-10T07:36:34Z",
+        "event": "notifications deployed v1.0.0->v1.0.1 (not on affected path) (E3)"
+      },
+      {
+        "ts": "2026-11-10T07:37:24Z",
+        "event": "inventory deployed v1.0.0->v1.1.0; inventory spans in failing traces are fast and error-free, so likely not causal (E3, E8)"
+      },
+      {
+        "ts": "2026-11-10T07:37:36Z",
+        "event": "ErrorBudgetBurnSlow alert for orders becomes active: 5xx ratio 5.6% over 2m30s (E1)"
+      },
+      {
+        "ts": "2026-11-10T07:38:12Z",
+        "event": "Page received; dependency_health shows orders err 18.5% at ~7.4 rps, gateway err 6.6% (victim) (E2)"
+      },
+      {
+        "ts": "2026-11-10T07:38-07:53Z",
+        "event": "Orders logs: 48x 'pricing failed' / 'request failed' vs 104x 'order placed'; failing trace ef7ed2b9... shows error inside orders POST /orders with healthy inventory spans (E4, E6, E8)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "service": "orders",
+        "mechanism": "feature_flag",
+        "statement": "new_pricing flag flip at 07:37:09 enabled a broken pricing code path in orders; its failures surface as 'pricing failed' and 500s on POST /orders.",
+        "evidence_for": [],
+        "evidence_against": [],
+        "status": "likely"
+      },
+      {
+        "service": "orders",
+        "mechanism": "code_regression",
+        "statement": "The inventory v1.1.0 deploy (07:37:24, 'Refactor config loading') caused inventory changes that orders cannot handle, failing the order flow.",
+        "evidence_for": [],
+        "evidence_against": [],
+        "status": "ruled_out"
+      },
+      {
+        "service": "payments",
+        "mechanism": "downstream_errors",
+        "statement": "A downstream dependency (payments/inventory) is erroring and orders propagates the failures.",
+        "evidence_for": [],
+        "evidence_against": [],
+        "status": "ruled_out"
+      }
+    ],
+    "root_cause": {
+      "service": "orders",
+      "mechanism": "feature_flag",
+      "explanation": "new_pricing enabled at 07:37:09 put orders on a failing pricing code path; every affected order request logs 'pricing failed' and returns 500, driving the availability error-budget burn. The inventory deploy 15s later is close in time but the failing traces show healthy inventory spans, so it is not causal."
+    },
+    "confidence": 0.6,
+    "remediation": {
+      "action_type": "set_flag",
+      "target": "new_pricing=false",
+      "params": {},
+      "rationale": "Narrowest remediation: disable the newly enabled pricing feature flag to restore the previous, working pricing path without touching any deployment. Directly addresses the code path that is failing.",
+      "evidence_refs": [
+        "E3",
+        "E9",
+        "E6",
+        "E8"
+      ]
+    },
+    "unknowns": [
+      "No direct before/after error-rate series was retrieved; range/instant counter queries returned empty (only cumulative totals), so the step-change at 07:37:09 is inferred from logs and alert timing, not from a metric step",
+      "The exact exception/stack trace inside the pricing path was not captured; log lines are terse ('pricing failed') with no message body",
+      "Whether the 'pricing failed' errors are caused by the new_pricing flag specifically (vs. unrelated orders bug coincident with the flag flip) was not directly confirmed; roll-back of the flag would confirm",
+      "Possible secondary effects (worker/notifications consuming failed orders, duplicate inventory reservations from partial order flows) were not investigated"
+    ],
+    "postmortem_md": "# Incident: orders availability error budget burn (2026-11-10 07:38 UTC)\n\n## Summary\nAt 07:38:12 UTC Pager paged on `ErrorBudgetBurnSlow` for **orders** (5xx ratio 5.63% over 2m30s, threshold 3%, SLO 99.5%). At the time of investigation orders was serving ~7.4 rps with **18.5% error rate** (E2); gateway also showed 6.6% errors (victim of orders' failures). All other services healthy.\n\n## Investigation\n- **Scope (E2):** orders is the only service failing outright; gateway errors are upstream propagation. auth, inventory, payments, notifications, provider, worker all 0% errors and low p99.\n- **Failure signature (E4, E6):** last 15 min of orders logs: 104x \"order placed\", **48x \"pricing failed\"**, 48x \"request failed\". Errors are concentrated in the pricing step.\n- **Trace evidence (E8):** failing trace `ef7ed2b9b21136e9e5b4bb90647e4d9c`: `POST /api/orders` errors inside `orders POST /orders`; the inventory spans (`POST /reserve`, `POST /release`, `UPDATE`) complete in 1-2ms with no errors. The failure is in orders' own pricing logic, not a downstream service.\n- **What changed (E3, E9):**\n  - 07:36:34 notifications v1.0.1 (not on failing path)\n  - **07:37:09 `new_pricing` flag enabled by pm-console** \u2014 currently still true (E9)\n  - 07:37:24 inventory v1.1.0 \"Refactor config loading\"\n- **Alert onset 07:37:36**, 27s after the flag flip. The failing code path (pricing) is exactly what the flag gates.\n\n## Root cause (current best hypothesis)\nThe `new_pricing` feature flag, enabled at 07:37:09, activated a pricing code path in orders that fails, producing \"pricing failed\" errors and 500s on POST /orders. Confidence **0.6**: log and trace evidence pin the failure to the pricing step and the timing correlates with the flag, but metric-level step-change confirmation failed (time-series queries returned empty \u2014 only cumulative counters were visible), and the raw exception detail was not captured.\n\nAlternatives ruled out:\n- **Inventory v1.1.0 deploy** (ruled_out): failing traces show healthy inventory spans; inventory itself 0% errors, p99 5ms (E2, E8).\n- **Downstream (payments) errors** (ruled_out): payments 0% errors, orders' client metrics to payments show only 200s (E2, E34).\n\n## Proposed remediation\nSet **`new_pricing=false`** (revert the pm-console flag change). This is the narrowest action that removes the failing code path without redeploying anything. If the flag were already false and errors persisted, next step would be a rollback of orders, but no orders deploy occurred in the window (E3).\n\n## Post-remediation checks\n- orders 5xx ratio returns to <0.5%; ErrorBudgetBurnSlow resolves.\n- Confirm \"order placed\" logs resume without \"pricing failed\".\n- Follow up: capture full exception detail in the pricing path so future pricing failures are diagnosable without flag-correlation inference."
+  }
+}

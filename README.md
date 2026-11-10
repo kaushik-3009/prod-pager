@@ -5,6 +5,8 @@ human-approved fixes, together with the breakable microservice system and
 benchmark used to measure it. Design: [docs/DESIGN.md](docs/DESIGN.md).
 Continuing the work: [docs/handoff.md](docs/handoff.md).
 
+Cloud setup: [docs/CLOUD.md](docs/CLOUD.md).
+
 ## Status
 | Milestone | State |
 |---|---|

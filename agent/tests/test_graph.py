@@ -165,6 +165,30 @@ def test_happy_path_tool_then_report() -> None:
     assert state["report_attempts"] == 1
 
 
+def test_usage_tracks_cost_and_provider_per_call() -> None:
+    first = response(tool_call("x"))
+    first.update(model="glm", provider="Relace")
+    first["usage"]["cost_usd"] = 0.01
+    second = response(submit())
+    second.update(model="glm", provider="Morph")
+    second["usage"]["cost_usd"] = 0.02
+    state = run(investigator(ScriptedModel([first, second])), "usage", "alert")
+    assert state["usage"]["cost_usd"] == pytest.approx(0.03)
+    assert state["usage"]["model_calls"] == [
+        {"model": "glm", "provider": "Relace", "cost_usd": 0.01},
+        {"model": "glm", "provider": "Morph", "cost_usd": 0.02},
+    ]
+
+
+def test_missing_cost_makes_total_unknown() -> None:
+    first = response(tool_call("x"))  # no provider-reported cost
+    second = response(submit())
+    second["usage"]["cost_usd"] = 0.02
+    state = run(investigator(ScriptedModel([first, second])), "unknown-cost", "alert")
+    assert state["usage"]["cost_usd"] is None
+    assert [call["cost_usd"] for call in state["usage"]["model_calls"]] == [None, 0.02]
+
+
 def test_tool_result_message_carries_evidence_id() -> None:
     model = ScriptedModel([response(tool_call("x", tid="tu1")), response(submit())])
     state = run(investigator(model), "inc-2", "alert")
@@ -384,6 +408,32 @@ def test_transcript_records_events_and_replays_to_same_report(tmp_path: Path) ->
     assert replay.calls == 2
     assert second["status"] == first["status"] == "complete"
     assert second["report"] == first["report"]
+
+
+def test_real_morph_transcript_replays_budget_exhaustion() -> None:
+    fixtures = Path(__file__).parent / "fixtures"
+    path = fixtures / "morph-flag.jsonl"
+    expected = json.loads((fixtures / "morph-flag-expected.json").read_text())
+    events = [json.loads(line) for line in path.read_text().splitlines()]
+    recorded_tools = [event for event in events if event["kind"] == "tool"]
+    seen: list[tuple[str, dict[str, Any]]] = []
+
+    def recorded_tool(name: str) -> Tool:
+        def invoke(**kwargs: Any) -> ToolResult:
+            seen.append((name, kwargs))
+            event = recorded_tools[len(seen) - 1]
+            return ToolResult(text=event["text"], ok=event["ok"], raw=event.get("raw"))
+
+        return Tool(name=name, description="Recorded result", input_schema=EMPTY_SCHEMA, fn=invoke)
+
+    tools = [recorded_tool(name) for name in sorted({event["name"] for event in recorded_tools})]
+    model = ScriptedModel.from_transcript(path)
+    state = run(investigator(model, tools, Budget(**expected["budget"])), "morph-replay", "replay")
+
+    assert model.calls == len(model.responses)
+    assert seen == [(event["name"], event["input"]) for event in recorded_tools]
+    assert state["status"] == expected["status"] == "budget_exhausted"
+    assert state["report"] == expected["report"]
 
 
 # ---- checkpointing -------------------------------------------------------------
