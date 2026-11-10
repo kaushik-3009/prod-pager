@@ -17,7 +17,7 @@ def read_json(path, failures):
         return None
 
 
-def audit(incident):
+def audit(incident, expected_providers=None):
     failures = []
     result = read_json(incident / "result.json", failures)
     agent_dir = incident / "agent"
@@ -49,6 +49,10 @@ def audit(incident):
         providers.append(provider)
         if not provider:
             failures.append(f"LLM call {i}: provider missing")
+        elif expected_providers and provider.casefold() not in expected_providers:
+            failures.append(
+                f"LLM call {i}: provider {provider!r} does not match {sorted(expected_providers)}"
+            )
         cost = (response.get("usage") or {}).get("cost_usd")
         try:
             if cost is None:
@@ -91,10 +95,23 @@ def main():
     parser.add_argument("run_dir", type=Path)
     args = parser.parse_args()
     incident_dir = args.run_dir / "incidents"
-    if not incident_dir.is_dir():
-        parser.error(f"no incidents directory: {incident_dir}")
-    incidents = [audit(path) for path in sorted(incident_dir.iterdir()) if path.is_dir()]
-    print(json.dumps({"incidents": incidents}, indent=2))
+    manifest_failures = []
+    manifest = read_json(args.run_dir / "manifest.json", manifest_failures) or {}
+    configured = ((manifest.get("args") or {}).get("agent") or {}).get("providers")
+    expected_providers = (
+        {p.strip().casefold() for p in configured.split(",") if p.strip()} if configured else set()
+    )
+    dirs = [path for path in sorted(incident_dir.iterdir()) if path.is_dir()] if incident_dir.is_dir() else []
+    incidents = [audit(path, expected_providers) for path in dirs]
+    present = {path.name for path in dirs}
+    unrun = [
+        {"incident": f"{spec['index']:03d}-{spec['fault_id']}", "status": "unrun"}
+        for spec in manifest.get("incidents", [])
+        if f"{spec['index']:03d}-{spec['fault_id']}" not in present
+    ]
+    print(
+        json.dumps({"incidents": incidents, "unrun": unrun, "manifest_failures": manifest_failures}, indent=2)
+    )
 
 
 if __name__ == "__main__":

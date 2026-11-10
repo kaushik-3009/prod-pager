@@ -19,7 +19,7 @@ from pagerbench.__main__ import _claude_agent
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--manifest", type=Path, required=True)
-    ap.add_argument("--only", required=True, help="comma-separated fault ids")
+    ap.add_argument("--only", required=True, help="comma-separated fault ids, including any --append-fault")
     ap.add_argument("--append-fault", default=None)
     ap.add_argument("--seed", type=int, default=41)
     ap.add_argument("--provider", choices=("morph", "darkbloom"), required=True)
@@ -65,6 +65,12 @@ def main() -> int:
             "hold_s": 20,
             "detect_timeout_s": 360,
             "agent": cfg,
+            "http_retry_policy": {
+                "max_attempts": 3,
+                "timeout_s": 180,
+                "backoff_s": 2,
+                "backoff": "exponential",
+            },
         },
     )
     failed = False
@@ -76,8 +82,9 @@ def main() -> int:
             f.write(json.dumps({"index": s.index, "fault_id": s.fault_id, **asdict(result)}) + "\n")
         failed |= (
             result.status != "detected"
+            or bool(result.revert_error)
             or not result.agent
-            or result.agent.get("status") in {"crashed", "failed"}
+            or result.agent.get("status") != "complete"
         )
         broken = broken + 1 if result.status == "error" or result.revert_error else 0
         if broken >= 2:
