@@ -325,11 +325,11 @@ output is pasted into the milestone report or EVIDENCE.md.
 - [x] **M2: Chaos library + runner (inject → wait → collect)**
   - [x] Fault interface + ≥25 faults + ground truth + deploy/flag ledger
   - [x] Reset + health gate; noise generators
-  - [x] Exit: fault contract tests pass, with a per-fault detection rate and detection latency recorded (EVIDENCE E7: 95/100 valid incidents paged; gateway-fd-limit 0/3 and db-connection-hog 1/3 are open gaps)
+  - [x] Exit: fault contract tests pass, with a per-fault detection rate and detection latency recorded (EVIDENCE E7: 95/100 valid incidents paged. Follow-ups: gateway-fd-limit closed by the edge probe, ADR-0012, E8; 26-fault regression 25/26, E9; db-heavy-query recalibrated 4/4, E10. db-connection-hog was 1/3 in E7 and 1/1 in E9, paging slowly at 235 s, so it is still marginal)
 - [ ] **M3: Read-only agent → incident report**
   - [x] Tools: PromQL, log search, traces, deploys, flags, container describe, runbooks, dependency health (14 read-only tools, `agent/pageragent/tools/`)
   - [x] Result summarization, context accounting, report schema (ADR-0013)
-  - [ ] Exit: agent produces a valid report for 3 hand-picked faults; replay tests green
+  - [ ] Exit: agent produces a valid report for 3 hand-picked faults; replay tests green. **Blocked only on `ANTHROPIC_API_KEY`**: the code, 74 offline tests and the bench hook (`pagerbench run --agent claude`) are done. See docs/handoff.md
 - [ ] **M4: Scoring + baselines**
   - [ ] Scorer, scorecard, single-prompt baseline, no-runbook ablation, 2 models
   - [ ] Exit: `make bench` runs ≥100 incidents and emits a scorecard; results in EVIDENCE.md
@@ -343,4 +343,4 @@ output is pasted into the milestone report or EVIDENCE.md.
 ## 13. Open questions
 - "Project A" for durable workflows: if a sibling project provides a durable
   workflow engine, M5 should evaluate it against LangGraph (ADR-0007 is provisional).
-- LLM provider keys and the spend ceiling for M4 (100 incidents × 3 configs × 2 models).
+- LLM provider key (none on the dev machine) and the spend ceiling for M4 (100 incidents × 3 configs × 2 models).

@@ -52,13 +52,16 @@ test-unit: ## Go + Python unit tests + alert-rule unit tests
 test-py: ## Python (bench) unit tests
 	.venv/bin/pytest -q
 
+test-agent: ## agent tests (stubbed LLM and recorded transcripts; no network, no Docker)
+	.venv/bin/pytest -q agent/tests
+
 test-rules: ## promtool unit tests for SLO alert rules
 	docker run --rm --entrypoint promtool -v $(PWD)/deploy/prometheus:/p:ro -w /p/tests $(PROM_IMAGE) test rules slo_test.yml
 
 lint: ## golangci-lint + ruff + config validation
 	cd sut && golangci-lint run ./...
-	.venv/bin/ruff check bench
-	.venv/bin/ruff format --check bench
+	.venv/bin/ruff check bench agent
+	.venv/bin/ruff format --check bench agent
 	$(MAKE) check-config
 
 typecheck: ## go vet + mypy --strict

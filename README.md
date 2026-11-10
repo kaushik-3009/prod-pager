@@ -2,21 +2,56 @@
 
 An AI on-call agent that investigates production alerts and proposes
 human-approved fixes, together with the breakable microservice system and
-benchmark used to measure it. See [docs/DESIGN.md](docs/DESIGN.md).
+benchmark used to measure it. Design: [docs/DESIGN.md](docs/DESIGN.md).
+Continuing the work: [docs/handoff.md](docs/handoff.md).
 
-Status: **Milestone 1 done** (system under test + observability + SLO alerts).
-Numbers are only in [docs/EVIDENCE.md](docs/EVIDENCE.md).
+## Status
+| Milestone | State |
+|---|---|
+| M1 system under test, observability, SLO alerts | done |
+| M2 26 injectable faults, runner, detection measurement | done |
+| M3 read-only agent producing an incident report | code complete; the live run on 3 faults is pending an Anthropic API key |
+| M4 scoring, baselines, ≥100 incidents | not started |
+| M5 approval-gated remediation, durability demo | not started |
+| M6 improvement loop | not started |
 
-## Quickstart (Docker/OrbStack, Go ≥1.23, k6)
+Every number lives in [docs/EVIDENCE.md](docs/EVIDENCE.md) with its command,
+commit and limitations, and nothing is claimed without an entry. For example, the
+last full regression paged on 25 of 26 faults (E9), and the one miss was then
+recalibrated and paged 4 of 4 (E10). No agent accuracy exists yet because no real
+model run has happened.
+
+## What is in the repo
+- `sut/`: seven Go services (gateway, auth, orders, inventory, payments, worker,
+  notifications) plus fake providers, backed by Postgres and Redis Streams.
+- `deploy/`: Docker Compose with memory limits, Prometheus (multi-window
+  burn-rate alerts), Alertmanager, Loki, Tempo, a blackbox edge probe, k6 load.
+- `bench/`: `pagerbench`, the fault catalogue with ground truth, the incident
+  runner and the detection CLI.
+- `agent/`: `pageragent`, a LangGraph investigator with 14 read-only tools, a
+  pydantic report schema and replayable transcripts.
+- `runbooks/`, `docs/` (DESIGN, EVIDENCE, 13 ADRs, handoff), `evidence/`.
+
+## Quickstart (Docker/OrbStack, Go ≥1.23, k6, Python 3.12)
 ```
-make up            # build + start (~330 MiB idle); `make up-ui` adds Grafana :3000
-make smoke         # request flow, metrics, cross-service trace, log correlation
-make test-integration  # + stop a service, verify page and resolve
-make load          # k6 baseline (RATE=20 DURATION=2m)
-make down          # or `orb stop` to free all VM memory
+python3 -m venv .venv && .venv/bin/pip install -e .
+make up                  # build + start (~330 MiB idle); `make up-ui` adds Grafana :3000
+make smoke               # request flow, metrics, cross-service trace, log correlation
+make faults              # list the 26 faults and their ground truth
+make detect FAULTS=db-missing-index REPS=1   # inject, wait for the page, revert
+make down                # or `orb stop` to free all VM memory
 ```
-Checks are separate targets: `make test-unit` (Go + promtool rule tests),
-`make lint`, `make typecheck`.
+Checks are separate targets: `make test-unit` (Go, Python, promtool rule tests),
+`make test-agent` (no network, no Docker), `make test-integration`, `make lint`,
+`make typecheck`.
+
+The agent needs `ANTHROPIC_API_KEY`. With it set:
+```
+.venv/bin/python -m pagerbench run --faults flag-new-pricing --agent claude
+```
+
+The target machine is an 8 GB laptop, so the stack is sized small. Run one
+long job at a time and `make down` afterwards.
 
 Ports (localhost only): gateway 8080, Prometheus 9090, Alertmanager 9093,
 Loki 3100, Tempo 3200, alert sink 8099.
