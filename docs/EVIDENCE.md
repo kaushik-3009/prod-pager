@@ -229,7 +229,7 @@ from M1 (E6).
     affects this fault's injector.
 
 ### E11. Agent on 3 hand-picked faults, GLM-5.3-flash via OpenRouter — **PENDING**
-- No run has happened, so there is no number. Plan, controls and the honesty
+- No run has happened, so there is no number. The user will run it with a separate agent. Plan, controls and the honesty
   rules are in docs/handoff.md ("FIRST THING") and ADR-0014. Required fields when
   filled: commit sha, exact command, model and provider per incident (Relace
   fp4 / Morph fp8), tokens, measured `cost_usd`, wall time, reports verbatim in

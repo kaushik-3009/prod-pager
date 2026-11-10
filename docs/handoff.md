@@ -28,6 +28,10 @@ Decided by the user on 2026-11-10 (ADR-0014). The code is done and unit-tested
 with a mocked transport (8 tests). **It has never talked to the real API.** Treat
 every claim about it as unverified until a live run says otherwise.
 
+**Who runs it:** the user will have a separate agent execute this agenda with their own
+key. The session that wrote the code did not run it and will not. Whoever runs it
+owns the E11 entry and must keep the rules below.
+
 Setup: `export OPENROUTER_API_KEY=...` (ask the user; never write it to a file or
 commit it). Model `z-ai/glm-5.3-flash`, providers `relace` then `morph` with no
 other fallbacks. Select with `--backend openrouter`.
