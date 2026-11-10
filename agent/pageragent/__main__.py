@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from . import graph, prompts
-from .llm import DEFAULT_MODEL, AnthropicModel, ModelClient, ScriptedModel
+from .llm import BACKENDS, ModelClient, ScriptedModel, make_model
 from .registry import build_tools
 
 
@@ -57,7 +57,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--alerts", required=True, help="JSON file: list of Alertmanager alerts")
     p.add_argument("--out", required=True)
     p.add_argument("--incident-id", required=True)
-    p.add_argument("--model", default=DEFAULT_MODEL)
+    p.add_argument("--backend", choices=BACKENDS, default="anthropic")
+    p.add_argument(
+        "--model", default=None, help="default: claude-opus-5-5 (anthropic), z-ai/glm-5.3-flash (openrouter)"
+    )
+    p.add_argument("--providers", default=None, help="openrouter provider order, e.g. relace,morph")
     p.add_argument("--effort", default="medium")
     p.add_argument("--replay", help="transcript.jsonl to replay instead of calling a model")
     p.add_argument("--no-runbooks", action="store_true")
@@ -67,7 +71,9 @@ def main(argv: list[str] | None = None) -> int:
 
     alerts = json.loads(Path(a.alerts).read_text())
     model: ModelClient = (
-        ScriptedModel.from_transcript(a.replay) if a.replay else AnthropicModel(a.model, effort=a.effort)
+        ScriptedModel.from_transcript(a.replay)
+        if a.replay
+        else make_model(a.backend, a.model, a.effort, tuple(a.providers.split(",")) if a.providers else None)
     )
     st = investigate(
         alerts,

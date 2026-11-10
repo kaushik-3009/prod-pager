@@ -1,0 +1,193 @@
+"""OpenRouter backend (OpenAI-compatible chat completions with tool calls).
+
+The agent loop speaks Anthropic-style blocks (text / tool_use / tool_result) so
+transcripts replay identically across backends. This module translates at the
+edge: Anthropic-style messages out, OpenAI-style responses back in.
+
+Routing (ADR-0014): model `z-ai/glm-5.3-flash`, provider order Relace then Morph,
+`allow_fallbacks: false` so a request never silently lands on a third provider
+with a different quantization. The provider that actually answered is recorded
+in every response (`provider`), because Relace serves fp4 and Morph fp8 and the
+difference matters when comparing scores.
+
+NOT YET RUN LIVE. Unit tests use a mocked transport. See docs/handoff.md.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+from typing import Any
+
+import httpx
+
+DEFAULT_OPENROUTER_MODEL = "z-ai/glm-5.3-flash"
+DEFAULT_PROVIDERS = ("relace", "morph")  # primary, backup
+BASE_URL = "https://openrouter.ai/api/v1"
+KEY_ENV = "OPENROUTER_API_KEY"
+
+_FINISH_TO_STOP = {"tool_calls": "tool_use", "stop": "end_turn", "length": "max_tokens"}
+_RETRY_STATUS = {408, 429, 500, 502, 503, 504}
+
+
+class OpenRouterError(RuntimeError):
+    pass
+
+
+def to_openai_messages(system: str, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Anthropic-style conversation -> OpenAI chat messages."""
+    out: list[dict[str, Any]] = [{"role": "system", "content": system}]
+    for m in messages:
+        content = m["content"]
+        blocks = content if isinstance(content, list) else [{"type": "text", "text": content}]
+        if m["role"] == "assistant":
+            text = "".join(b["text"] for b in blocks if b.get("type") == "text")
+            calls = [
+                {
+                    "id": b["id"],
+                    "type": "function",
+                    "function": {"name": b["name"], "arguments": json.dumps(b.get("input") or {})},
+                }
+                for b in blocks
+                if b.get("type") == "tool_use"
+            ]
+            msg: dict[str, Any] = {"role": "assistant", "content": text or None}
+            if calls:
+                msg["tool_calls"] = calls
+            out.append(msg)
+            continue
+        # user turn: tool results must directly follow the assistant tool_calls
+        for b in blocks:
+            if b.get("type") == "tool_result":
+                body = b.get("content", "")
+                body = body if isinstance(body, str) else json.dumps(body)
+                if b.get("is_error"):
+                    body = f"ERROR: {body}"
+                out.append({"role": "tool", "tool_call_id": b["tool_use_id"], "content": body})
+        text = "\n\n".join(b["text"] for b in blocks if b.get("type") == "text")
+        if text:
+            out.append({"role": "user", "content": text})
+    return out
+
+
+def to_openai_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "type": "function",
+            "function": {"name": t["name"], "description": t["description"], "parameters": t["input_schema"]},
+        }
+        for t in tools
+    ]
+
+
+def from_openai_response(data: dict[str, Any]) -> dict[str, Any]:
+    """OpenAI-style completion -> the response dict shape graph.py expects."""
+    try:
+        choice = data["choices"][0]
+        msg = choice["message"]
+    except (KeyError, IndexError, TypeError) as e:
+        raise OpenRouterError(f"unexpected response shape: {str(data)[:300]}") from e
+    content: list[dict[str, Any]] = []
+    if msg.get("reasoning"):
+        # Recorded for the transcript only; never sent back to the model.
+        content.append({"type": "thinking", "thinking": str(msg["reasoning"]), "signature": ""})
+    if msg.get("content"):
+        content.append({"type": "text", "text": msg["content"]})
+    for tc in msg.get("tool_calls") or []:
+        raw = tc["function"].get("arguments") or "{}"
+        try:
+            args = json.loads(raw)
+            if not isinstance(args, dict):
+                raise ValueError("arguments is not an object")
+        except ValueError:
+            # Surface it: the tool node reports the bad input back to the model.
+            args = {"_unparseable_arguments": str(raw)[:500]}
+        content.append({"type": "tool_use", "id": tc["id"], "name": tc["function"]["name"], "input": args})
+    u = data.get("usage") or {}
+    cached = int((u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
+    prompt = int(u.get("prompt_tokens") or 0)
+    usage: dict[str, Any] = {
+        "input_tokens": max(prompt - cached, 0),  # Anthropic convention: excludes cache reads
+        "output_tokens": int(u.get("completion_tokens") or 0),
+        "cache_read_input_tokens": cached,
+        "cache_creation_input_tokens": 0,
+    }
+    if u.get("cost") is not None:
+        usage["cost_usd"] = float(u["cost"])
+    finish = choice.get("finish_reason")
+    return {
+        "content": content,
+        "stop_reason": _FINISH_TO_STOP.get(finish, finish),
+        "model": data.get("model"),
+        "provider": data.get("provider"),
+        "usage": usage,
+    }
+
+
+class OpenRouterModel:
+    def __init__(
+        self,
+        model: str = DEFAULT_OPENROUTER_MODEL,
+        effort: str = "medium",
+        providers: tuple[str, ...] = DEFAULT_PROVIDERS,
+        max_tokens: int = 16000,
+        *,
+        api_key: str | None = None,
+        http: httpx.Client | None = None,
+        max_attempts: int = 3,
+        backoff_s: float = 2.0,
+    ) -> None:
+        key = api_key or os.environ.get(KEY_ENV)
+        if not key:
+            raise OpenRouterError(f"{KEY_ENV} is not set")
+        self.name, self.effort, self.providers, self.max_tokens = model, effort, providers, max_tokens
+        self.max_attempts, self.backoff_s = max_attempts, backoff_s
+        self.http = http or httpx.Client(timeout=180)
+        self._headers = {
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+            "X-Title": "Pager",
+        }
+
+    def request_body(
+        self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        return {
+            "model": self.name,
+            "messages": to_openai_messages(system, messages),
+            "tools": to_openai_tools(tools),
+            "max_tokens": self.max_tokens,
+            "reasoning": {"effort": self.effort},
+            "usage": {"include": True},
+            "provider": {
+                "order": list(self.providers),
+                "allow_fallbacks": False,  # only the listed providers, in order
+                "require_parameters": True,  # skip providers that ignore `tools`
+            },
+        }
+
+    def create(
+        self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        body = self.request_body(system, messages, tools)
+        last = ""
+        for attempt in range(self.max_attempts):
+            try:
+                r = self.http.post(f"{BASE_URL}/chat/completions", headers=self._headers, json=body)
+            except httpx.TransportError as e:
+                last = f"transport error: {e}"
+            else:
+                if r.status_code == 200:
+                    data = r.json()
+                    if "error" in data:  # OpenRouter can return 200 with an error body
+                        last = f"error body: {str(data['error'])[:300]}"
+                    else:
+                        return from_openai_response(data)
+                elif r.status_code in _RETRY_STATUS:
+                    last = f"HTTP {r.status_code}: {r.text[:300]}"
+                else:
+                    raise OpenRouterError(f"HTTP {r.status_code}: {r.text[:300]}")
+            if attempt + 1 < self.max_attempts:
+                time.sleep(self.backoff_s * (2**attempt))
+        raise OpenRouterError(f"gave up after {self.max_attempts} attempts; last: {last}")

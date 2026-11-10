@@ -10,7 +10,7 @@ Continuing the work: [docs/handoff.md](docs/handoff.md).
 |---|---|
 | M1 system under test, observability, SLO alerts | done |
 | M2 26 injectable faults, runner, detection measurement | done |
-| M3 read-only agent producing an incident report | code complete; the live run on 3 faults is pending an Anthropic API key |
+| M3 read-only agent producing an incident report | code complete; the live run on 3 faults is pending an API key (OpenRouter GLM-5.3-flash is the first model to test) |
 | M4 scoring, baselines, ≥100 incidents | not started |
 | M5 approval-gated remediation, durability demo | not started |
 | M6 improvement loop | not started |
@@ -30,7 +30,7 @@ model run has happened.
   runner and the detection CLI.
 - `agent/`: `pageragent`, a LangGraph investigator with 14 read-only tools, a
   pydantic report schema and replayable transcripts.
-- `runbooks/`, `docs/` (DESIGN, EVIDENCE, 13 ADRs, handoff), `evidence/`.
+- `runbooks/`, `docs/` (DESIGN, EVIDENCE, 14 ADRs, handoff), `evidence/`.
 
 ## Quickstart (Docker/OrbStack, Go ≥1.23, k6, Python 3.12)
 ```
@@ -45,9 +45,9 @@ Checks are separate targets: `make test-unit` (Go, Python, promtool rule tests),
 `make test-agent` (no network, no Docker), `make test-integration`, `make lint`,
 `make typecheck`.
 
-The agent needs `ANTHROPIC_API_KEY`. With it set:
+The agent needs `OPENROUTER_API_KEY` (first model to test: `z-ai/glm-5.3-flash` via Relace, Morph as backup, ADR-0014) or `ANTHROPIC_API_KEY`. With one set:
 ```
-.venv/bin/python -m pagerbench run --faults flag-new-pricing --agent claude
+.venv/bin/python -m pagerbench run --faults flag-new-pricing --agent llm --backend openrouter
 ```
 
 The target machine is an 8 GB laptop, so the stack is sized small. Run one

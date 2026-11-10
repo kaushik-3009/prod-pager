@@ -329,9 +329,9 @@ output is pasted into the milestone report or EVIDENCE.md.
 - [ ] **M3: Read-only agent → incident report**
   - [x] Tools: PromQL, log search, traces, deploys, flags, container describe, runbooks, dependency health (14 read-only tools, `agent/pageragent/tools/`)
   - [x] Result summarization, context accounting, report schema (ADR-0013)
-  - [ ] Exit: agent produces a valid report for 3 hand-picked faults; replay tests green. **Blocked only on `ANTHROPIC_API_KEY`**: the code, 74 offline tests and the bench hook (`pagerbench run --agent claude`) are done. See docs/handoff.md
+  - [ ] Exit: agent produces a valid report for 3 hand-picked faults; replay tests green. **Blocked only on an API key** (first model: OpenRouter `z-ai/glm-5.3-flash`, ADR-0014): the code, 74 offline tests and the bench hook (`pagerbench run --agent claude`) are done. See docs/handoff.md
 - [ ] **M4: Scoring + baselines**
-  - [ ] Scorer, scorecard, single-prompt baseline, no-runbook ablation, 2 models
+  - [ ] Scorer, scorecard, single-prompt baseline, no-runbook ablation, 2 models (GLM-5.3-flash via OpenRouter, ADR-0014, plus a Claude model)
   - [ ] Exit: `make bench` runs ≥100 incidents and emits a scorecard; results in EVIDENCE.md
 - [ ] **M5: Approval-gated remediation, durability, budgets**
   - [ ] Actions table, approver CLI + web page, executor, audit log

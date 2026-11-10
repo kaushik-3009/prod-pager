@@ -48,10 +48,11 @@ def _claude_agent(cfg: dict[str, Any]) -> runner.AgentFn:
     # Imported lazily: detection-only runs must not need the agent or credentials.
     from pageragent.__main__ import investigate
     from pageragent.graph import Budget
-    from pageragent.llm import AnthropicModel
+    from pageragent.llm import make_model
 
     def fn(alerts: list[dict[str, Any]], out: Path, incident_id: str) -> dict[str, Any]:
-        model = AnthropicModel(cfg["model"], effort=cfg["effort"])
+        providers = tuple(cfg["providers"].split(",")) if cfg.get("providers") else None
+        model = make_model(cfg["backend"], cfg["model"], cfg["effort"], providers)
         st = investigate(
             alerts,
             out,
@@ -88,8 +89,15 @@ def main(argv: list[str] | None = None) -> int:
     # took ~160-240 s to page in tracing (db-heavy-query), plus alert routing.
     p.add_argument("--detect-timeout", type=float, default=360)
     p.add_argument("--out", type=Path, default=None)
-    p.add_argument("--agent", choices=["none", "claude"], default="none", help="investigate after the page")
-    p.add_argument("--model", default="claude-opus-5-5")
+    p.add_argument(
+        "--agent",
+        choices=["none", "llm", "claude"],
+        default="none",
+        help="investigate after the page (llm = any backend; claude is a legacy alias)",
+    )
+    p.add_argument("--backend", choices=["anthropic", "openrouter"], default="anthropic")
+    p.add_argument("--model", default=None, help="default: claude-opus-5-5 / z-ai/glm-5.3-flash by backend")
+    p.add_argument("--providers", default=None, help="openrouter provider order (default relace,morph)")
     p.add_argument("--effort", default="medium")
     p.add_argument("--max-llm-calls", type=int, default=30)
     p.add_argument("--no-runbooks", action="store_true")
@@ -126,10 +134,12 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         out = a.out or sh.ROOT / "runs" / time.strftime("detect-%Y%m%d-%H%M%S")
         agent, agent_cfg = None, None
-        if a.agent == "claude":
+        if a.agent in ("llm", "claude"):
             agent_cfg = {
                 "kind": "tool_agent",
+                "backend": a.backend,
                 "model": a.model,
+                "providers": a.providers,
                 "effort": a.effort,
                 "max_llm_calls": a.max_llm_calls,
                 "runbooks": not a.no_runbooks,

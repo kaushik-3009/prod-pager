@@ -20,9 +20,10 @@ steps are in [docs/handoff.md](docs/handoff.md); read it first. The plan is
    fault or the system and record why.
 5. **The agent must never see ground truth** (I3) and must stay read-only (I1).
    `pageragent` must not import `pagerbench`; tests enforce this.
-6. **Do not commit secrets.** API keys come from the environment. `.env`,
+6. **Do not commit secrets.** API keys (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`) come from the environment. `.env`,
    `runtime/`, `runs/` and `agent.db` are git-ignored.
-7. Milestones go end to end in order (DESIGN §12). Make small commits, add an ADR
+7. **Live model results are claims.** An unrun backend is untested, however clean its unit tests. Record provider, model and measured cost per incident, report every incident, and never compare models unless prompt, tools, budgets and incidents match (docs/handoff.md).
+8. Milestones go end to end in order (DESIGN §12). Make small commits, add an ADR
    for a significant tradeoff, and end each milestone with a report covering what
    changed, test and benchmark output, limitations, evidence-backed resume
    bullets and the next most valuable measurement.
@@ -47,7 +48,7 @@ python -m pagerbench summarize runs/<dir>
   (reset, health gate), `__main__.py` CLI.
 - `agent/pageragent/` `graph.py` loop, `tools/`, `schema.py`, `prompts.py`,
   `llm.py`, `registry.py`. Tests in `agent/tests/`.
-- `docs/ADR/` decisions 0001–0013. `evidence/` committed raw outputs.
+- `docs/ADR/` decisions 0001–0014. `evidence/` committed raw outputs.
 
 ## Conventions
 - Python is typed (`mypy --strict`), formatted by ruff. Go uses golangci-lint.

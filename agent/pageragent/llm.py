@@ -53,6 +53,27 @@ class AnthropicModel:
         return d
 
 
+BACKENDS = ("anthropic", "openrouter")
+
+
+def make_model(
+    backend: str = "anthropic",
+    model: str | None = None,
+    effort: str = "medium",
+    providers: tuple[str, ...] | None = None,
+) -> ModelClient:
+    """Build a live model client. Imports are deferred so offline runs need no credentials."""
+    if backend == "anthropic":
+        return AnthropicModel(model or DEFAULT_MODEL, effort=effort)
+    if backend == "openrouter":
+        from .openrouter import DEFAULT_OPENROUTER_MODEL, DEFAULT_PROVIDERS, OpenRouterModel
+
+        return OpenRouterModel(
+            model or DEFAULT_OPENROUTER_MODEL, effort=effort, providers=providers or DEFAULT_PROVIDERS
+        )
+    raise ValueError(f"unknown backend {backend!r}; want one of {BACKENDS}")
+
+
 class ScriptedModel:
     """Replays recorded responses in order. Used by replay tests and offline runs."""
 
