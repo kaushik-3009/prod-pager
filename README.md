@@ -12,7 +12,7 @@ Cloud setup: [docs/CLOUD.md](docs/CLOUD.md).
 |---|---|
 | M1 system under test, observability, SLO alerts | done |
 | M2 26 injectable faults, runner, detection measurement | done |
-| M3 read-only agent producing an incident report | code complete; the live run on 3 faults is pending an API key (OpenRouter GLM-5.3-flash is the first model to test) |
+| M3 read-only agent producing an incident report | report/replay exit met with Morph; provider stability and diagnostic quality remain open (E11) |
 | M4 scoring, baselines, ≥100 incidents | not started |
 | M5 approval-gated remediation, durability demo | not started |
 | M6 improvement loop | not started |
@@ -20,8 +20,13 @@ Cloud setup: [docs/CLOUD.md](docs/CLOUD.md).
 Every number lives in [docs/EVIDENCE.md](docs/EVIDENCE.md) with its command,
 commit and limitations, and nothing is claimed without an entry. For example, the
 last full regression paged on 25 of 26 faults (E9), and the one miss was then
-recalibrated and paged 4 of 4 (E10). No agent accuracy exists yet because no real
-model run has happened.
+recalibrated and paged 4 of 4 (E10). The live agent results are in E11: three valid Morph reports, two reaching the
+budget limit; Darkbloom investigations failed. These small samples do not
+establish general diagnostic accuracy.
+
+Read the [measured report and blog](docs/M3_REPORT.md) or open the
+[self-contained slide deck](docs/presentation.html). The report links every
+attempt, including failed and undetected incidents, to its raw evidence.
 
 ## What is in the repo
 - `sut/`: seven Go services (gateway, auth, orders, inventory, payments, worker,

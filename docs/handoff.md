@@ -1,9 +1,8 @@
 # Handoff
 
-Written 2026-11-10 for an agent continuing this project. Read this, then
+Updated 2026-11-10 for an agent continuing this project. Read this, then
 `AGENTS.md`, then `docs/DESIGN.md` (the plan) and `docs/EVIDENCE.md` (every
-number we may claim). Everything below was true at the commit that added this
-file.
+number we may claim). See E11 and M3_REPORT.md for the latest measured results.
 
 ## What Pager is
 An AI on-call agent. When a production alert fires it investigates with
@@ -18,81 +17,56 @@ matters more than feature count.
 |---|---|
 | M1 SUT + observability + SLO alerts | done (E1–E6) |
 | M2 fault library + runner + detection | done (E7–E10) |
-| M3 read-only agent → report | **code complete; exit not met** (see below) |
+| M3 read-only agent → report | report/replay exit met with Morph (E11); limits below |
 | M4 scorer, baselines, ≥100 incidents | not started |
 | M5 approval-gated actions, durability demo | not started |
 | M6 improvement loop | not started |
 
-## FIRST THING: run the OpenRouter model (GLM-5.3-flash) properly
-Decided by the user on 2026-11-10 (ADR-0014). The code is done and unit-tested
-with a mocked transport (8 tests). **It has never talked to the real API.** Treat
-every claim about it as unverified until a live run says otherwise.
+## Current result and next work
 
-**Who runs it:** the user will have a separate agent execute this agenda with their own
-key. The session that wrote the code did not run it and will not. Whoever runs it
-owns the E11 entry and must keep the rules below.
+M3's narrow report/replay exit is met: Morph produced valid cited reports for
+feature-flag, queue-poison and certificate-expiry incidents. Two reports reached
+the investigative budget and used a forced final call; only the certificate
+case completed normally. The queue report named the wrong mechanism. Full
+outcomes, commands, tokens and parsed-response costs are in
+[E11](EVIDENCE.md#e11-live-openrouter-investigations-in-the-cloud-2026-11-10) and
+[M3_REPORT.md](M3_REPORT.md), with a blog narrative and presentation link.
 
-Setup: `export OPENROUTER_API_KEY=...` (ask the user; never write it to a file or
-commit it). Model `z-ai/glm-5.3-flash`, providers `relace` then `morph` with no
-other fallbacks. Select with `--backend openrouter`.
+The original missing-index fault did not page within 360 seconds on the cloud
+host. It remains an undetected result, with no agent call. The certificate case
+was an additional contingency, not a replacement hidden from the record.
+Darkbloom's three original investigations and one labeled flag retry all
+crashed: one malformed HTTP 200 JSON response, then upstream 429 limits. The
+client now handles malformed JSON with bounded retries and records successful
+HTTP attempt counts. A live full Darkbloom investigation remains unverified.
+All provider smoke checks (Relace, Morph, Darkbloom) passed; the first Relace
+attempt was rate-limited and retained. Never substitute smoke success for an
+investigation result.
 
-Testing agenda, in order. Each step stops the chain if it fails; do not skip ahead.
-1. **Smoke, 1 call.** `python -m pageragent investigate --backend openrouter --alerts <saved alerts.json> --out runs/or-smoke --incident-id smoke`. Confirm: HTTP 200, a tool call parses,
-   the response names its provider (expect Relace) and `usage.cost_usd` is present.
-   Fix translation bugs in `openrouter.py` and add a test for each.
-2. **Provider failover check.** Re-run once with `--providers morph` to prove the
-   backup works. Do not try to force a Relace outage; just confirm Morph answers.
-3. **M3 exit with this model.** 3 hand-picked faults of different mechanisms,
-   `pagerbench run --agent llm --backend openrouter`. Keep every
-   transcript, including bad ones. Valid report required; wrong root cause is a
-   legitimate result, not a failure of the step.
-4. **Replay fixtures** from the real transcripts, then `make test-agent`.
-5. **Evidence E11** (PENDING until step 3 completes): commit sha, command, model,
-   provider per incident, tokens, measured `cost_usd` summed from run.json, wall
-   time, and limitations.
-6. **Only then M4 scale**, on the same incident set as every other model.
+Keep these controls in future runs:
+- Use [CLOUD.md](CLOUD.md) for cloud Compose routing and tool paths. k6's obsolete
+  `--no-summary` flag has been removed. `PAGER_COMPOSE_FILE` preserves the selected
+  cloud base across resets and deployment overrides. Keep Grafana opt-in.
+- Use `.venv/bin/python scripts/openrouter_smoke.py --provider morph --out runs/smoke-morph.json`
+  for one request; repeat separately with `darkbloom` or `relace`. Existing output
+  is refused. Credentials belong in secure environment settings, not files.
+- `scripts/run_matched_agent.py` preserves recorded load/noise/seed/offset values
+  when testing another pinned provider. It records failures and does not
+  silently rerun incidents. `scripts/audit_agent_run.py` checks reports,
+  citations, provider identity, missing planned incidents and cost metadata.
+- A default investigation can make 30 normal calls plus one forced-final call.
+  It has no hard dollar cap. The full design I7 guarantee is not implemented.
+  Costs are parsed successful-response costs, not an assured invoice total;
+  failed/unparsed requests and legacy retry counts can leave billing unknown.
+- Do not rank providers from this sample, turn budget-exhausted reports into
+  ordinary completions, or infer accuracy from the report-validity count.
+  Strict field matches are not an M4 score; I7 treats budget exhaustion as incorrect.
 
-Rules so the result is honest ("no scam"):
-- Pin and report the provider and quantization for every incident (Relace fp4,
-  Morph fp8). If both appear, score and report them separately as well as pooled.
-- Same prompt, tools, budgets (`Budget` defaults) and seeds as the other models.
-  The model and backend are the only differences.
-- Report all incidents run, including crashes, budget exhaustion and invalid
-  reports. No cherry-picking, no reruns of failures unless the rerun is also
-  reported with its reason.
-- n is small at first (3). Say so; no rates from n=3, no confidence claims
-  without intervals (M4/M6).
-- Cost and latency come from `usage.cost_usd` and measured wall time, never from
-  the listing prices in ADR-0014.
-- Temperature is not pinned by this client. If variance matters, rerun the same
-  incident several times and report the spread.
-- Do not compare against Claude until a Claude run exists. Until then state only
-  the GLM result.
-
-### M3 exit, the immediate next step
-Exit criterion: the agent produces a valid report for 3 hand-picked faults, and
-replay tests are green. What exists: 14 read-only tools, the LangGraph loop,
-the report schema, the CLI and a bench hook. 74 offline tests pass. What is
-missing: **no real model run has happened**, because this machine has no
-`ANTHROPIC_API_KEY` and `ant` is not installed.
-
-To finish M3:
-1. Export `OPENROUTER_API_KEY` (preferred, see above) or `ANTHROPIC_API_KEY` (ask the user; never write either to a file).
-2. `make up`, then run, for example:
-   `.venv/bin/python -u -m pagerbench run --faults flag-new-pricing,db-missing-index,queue-poison-message --reps 1 --seed 41 --agent llm --backend openrouter --out runs/m3-agent-<sha>`
-   Pick faults with different mechanisms. Each run writes
-   `incidents/<n>/agent/{transcript.jsonl,report.json,run.json}`.
-3. Check that each report validates and that every cited `E<n>` exists (the
-   graph enforces it). Do not hide a wrong answer; record it.
-4. Copy 1–3 real transcripts into `agent/tests/fixtures/` and add replay tests
-   using `ScriptedModel.from_transcript`. Add `make test-agent` output to the
-   report.
-5. Write evidence entry E11 (command, sha, model, tokens, cost from
-   `usage` in run.json, result, limitations). Tick the M3 exit in DESIGN §12.
-6. `make down`.
-
-If the user cannot supply a key, M3 stays open and is marked PENDING. Do not
-fabricate transcripts.
+Next: stabilize provider access and total-call/dollar guardrails, then implement
+M4's scorer, baseline and ablations before the larger matched benchmark. Keep
+every incident and its actual provider/usage data. General diagnostic quality,
+remediation quality and M4 scale remain open. Do not manufacture replay data;
+the committed Morph fixture is a real transcript with its original forced report.
 
 ## Layout
 ```
@@ -153,6 +127,7 @@ k6 and golangci-lint are required on the host.
 - E8: gateway-fd-limit 4/4 after the edge probe (ADR-0012).
 - E9: 26-fault regression at `e3fc5a0`, 26/26 valid, 25/26 detected.
 - E10: db-heavy-query recalibrated to 14 sessions, 4/4 detected.
+- E11: live Morph/Darkbloom attempts, failures, costs and offline replay.
 
 ## Known issues and traps
 - **db-connection-hog is marginal** (E7 1/3, E9 1/1 at 235 s via the slow
@@ -191,7 +166,7 @@ fallback) and OpenRouter (`z-ai/glm-5.3-flash`, ADR-0014).
 See ADR-0007 and ADR-0013.
 
 ## Open decisions for the user
-- API keys (OpenRouter, optionally Anthropic) and spend ceiling for M4 (100 incidents × 3 configs × 2 models).
+- Provider quota and spend ceiling for M4 (100 incidents × 3 configs × 2 models); current cloud OpenRouter key is configured securely.
 - Whether a sibling "project A" durable-workflow engine exists (DESIGN §13);
   otherwise keep LangGraph.
 - Demo video for M5 (acceptance is `make bench` plus a recorded demo).

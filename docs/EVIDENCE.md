@@ -228,9 +228,129 @@ from M1 (E6).
   - n=4, and the other faults were not rerun after this change. The change only
     affects this fault's injector.
 
-### E11. Agent on 3 hand-picked faults, GLM-5.3-flash via OpenRouter — **PENDING**
-- No run has happened, so there is no number. The user will run it with a separate agent. Plan, controls and the honesty
-  rules are in docs/handoff.md ("FIRST THING") and ADR-0014. Required fields when
-  filled: commit sha, exact command, model and provider per incident (Relace
-  fp4 / Morph fp8), tokens, measured `cost_usd`, wall time, reports verbatim in
-  `evidence/`, and every incident including failures.
+### E11. Live OpenRouter investigations in the cloud (2026-11-10)
+
+- Model: `z-ai/glm-5.3-flash`. Providers were pinned separately to Morph and
+  Darkbloom; standalone tool-call smokes also exercised Relace. Endpoint metadata
+  advertised Morph fp8 and Relace/Darkbloom fp4. The responses name providers;
+  quantization is catalog metadata, not independently attested by each response.
+- Host: Linux x86_64 cloud container, five available CPUs, about 33 GiB exposed
+  memory, rootless Docker 29.9.2 without cgroup enforcement. The committed Compose
+  CPU/memory settings remain configured but cannot be assumed enforced. This is
+  not the default laptop hardware above. Python 3.12.14, Go 1.27.3; k6 0.54.0 for
+  all measured incident runs. k6 2.3.0 is supported after removing the obsolete
+  `--no-summary` option and was used for the subsequent UI validation setup.
+- Sources: original Morph run `bd38808d22daeb0f540221cb3de808d6196f051a`
+  (clean at start); Morph certificate contingency
+  `af2abbe554a3f757286be892c13af06595738e81` (dirty helper/docs changes);
+  original Darkbloom run `4bfca8143712cee0e538e70617439593180eea53`
+  (clean at start); labeled retry has its full SHA and dirty state in the
+  committed summary. Later changes add accounting, setup portability, failure
+  handling and audits; Go services, prompts, tools, budgets, fault definitions
+  and alert thresholds were not changed for these runs.
+- Raw records: [full run archive](../evidence/m3-cloud-20261110.tar.gz),
+  [machine-readable summary](../evidence/m3-cloud-20261110.summary.json),
+  [verification output](../evidence/m3-cloud-checks.log), and
+  [Grafana screenshot](../evidence/m3-cloud-grafana.png). Archive contents include
+  manifests, incident results and ground truth, every transcript/report/error,
+  k6 output, the invalid preflight, provider smokes and the initial Relace 429,
+  endpoint metadata, system details, and the cloud launcher used for the original
+  checkout. Ground truth was read only for post-run scoring, not sent to the model.
+
+#### Commands and controls
+
+Working directory `/workspace/prod-pager`; use the cloud routing setup in
+[CLOUD.md](CLOUD.md). The original checkout did not yet support
+`PAGER_COMPOSE_FILE`; its outside-checkout launcher selected the rendered
+Compose base. The launcher is preserved in the archive. Exact commands:
+
+```bash
+export PATH=/workspace/.tools/go/bin:/workspace/.tools/k6-v0.54.0-linux-amd64:$PATH
+export PAGER_COMPOSE_FILE=/workspace/prod-pager/runtime/cloud-base.json
+.venv/bin/python -u /workspace/environment-setup/run-bench.py run --faults flag-new-pricing,db-missing-index,queue-poison-message --reps 1 --seed 41 --agent llm --backend openrouter --providers morph --out runs/cloud-m3-morph
+.venv/bin/python -u scripts/run_matched_agent.py --manifest runs/cloud-m3-morph/manifest.json --only provider-cert-expired --append-fault provider-cert-expired --provider morph --out runs/cloud-m3-morph-tls
+.venv/bin/python -u scripts/run_matched_agent.py --manifest runs/cloud-m3-morph/manifest.json --only flag-new-pricing,queue-poison-message,provider-cert-expired --append-fault provider-cert-expired --provider darkbloom --out runs/cloud-m3-darkbloom
+.venv/bin/python -u scripts/run_matched_agent.py --manifest runs/cloud-m3-morph/manifest.json --only flag-new-pricing --provider darkbloom --out runs/cloud-m3-darkbloom-flag-retry
+```
+
+The appended certificate case uses seed 41 and is explicitly additional. The
+Darkbloom flag/queue specifications preserve the original recorded seeds, loads,
+noise and injection offsets; its certificate specification matches Morph's
+contingency. The known database detection miss was not repeated. Hold 20 s,
+detection timeout 360 s; default prompts/tools/runbooks and budgets: 30
+investigative calls, 1,500,000 input tokens, 120,000 output tokens, plus the
+existing forced-final call. Retries are bounded at three HTTP attempts per model
+call, 180 s per request, exponential backoff starting at two seconds. Incident
+attempts are never silently rerun. See [ADR-0015](ADR/0015-cloud-provider-validation.md).
+
+#### Every incident outcome
+
+| Provider | Fault | Detection | Agent status | Valid cited report | Strict service + mechanism match | Parsed model responses | Parsed-response USD |
+|---|---|---|---|---|---|---|---|
+| Morph | flag-new-pricing | detected | budget_exhausted | yes | yes | 31 | 0.00602007120 |
+| Morph | queue-poison-message | detected | budget_exhausted | yes | no | 31 | 0.00974128518 |
+| Morph | db-missing-index | undetected | not run: no page | no | — | 0 | unknown / no response |
+| Morph | provider-cert-expired | detected | complete | yes | yes | 13 | 0.00417442608 |
+| Darkbloom | flag-new-pricing | detected | crashed | no | — | 1 | 0.0002018214 |
+| Darkbloom | queue-poison-message | detected | crashed | no | — | 3 | 0.00025983837 |
+| Darkbloom | provider-cert-expired | detected | crashed | no | — | 8 | 0.00029727918 |
+| Darkbloom | flag-new-pricing (retry) | detected | crashed | no | — | 0 | unknown / no response |
+
+Totals: **eight benchmark attempts**, seven detected, one undetected;
+**three valid cited reports**, all Morph; **two strict root-cause matches** and
+one wrong mechanism. These field matches are not an M4 score: design I7 scores
+budget exhaustion as incorrect. Two reports were budget-exhausted and one completed
+normally. Darkbloom produced no report in four attempts. Its original flag run
+crashed on malformed HTTP 200 JSON; queue and certificate investigations
+exhausted their three attempts on upstream HTTP 429. The single labeled flag
+retry after the parser fix also exhausted three attempts on 429. No further
+incident retries were performed. These failures are not diagnosis misses scored
+as if a report existed.
+
+The separate no-model preflight under `runs/cloud-validation-flag` was invalid:
+k6 2.3 rejected `--no-summary`, so the health gate saw no traffic. It is retained
+as an additional ninth harness attempt, not folded into the model sample.
+The original missing-index case was valid but did not page within 360 seconds;
+no model was called. The faster/unrestricted cloud host did not exhibit a
+measured gateway latency burn. The certificate fault adds a third diagnosis
+mechanism without changing that failed detection result or tuning thresholds.
+
+For the three Morph reports, measured investigation wall times were 43.3,
+122.1 and 124.6 s (flag, queue, certificate); detection latencies were 63.1,
+38.1 and 31.2 s. Token counts, cache reads, per-call providers, tool errors and
+all failure details are in the summary/archive. The queue report identified
+`worker/consumer_stalled`; ground truth was `worker/poison_message`. Report
+validity and correct diagnosis are separate outcomes. Remediation quality was
+not scored as an M4 benchmark.
+
+#### Verification and limits
+
+- `make test-unit`: Go tests passed, **87 Python tests passed**, Prometheus rule
+  tests passed. A test-only `group_eval_order` fixed a reproduced annotation
+  timing flake; before the fix 7/8 isolated checks passed, after it 8/8 passed.
+  Alert definitions, thresholds and expected assertions were unchanged.
+- `make test-agent`: **80 passed**, including a real-transcript replay. All three
+  completed Morph reports also replayed offline with matching report and status.
+- `make lint`, `make typecheck`, and explicit Ruff checks for scripts passed.
+- Full integration passed request/payment/queue flow, metrics, cross-service
+  traces, correlated logs, critical inventory alert delivery and resolution.
+  The final smoke passed again after cloud configuration changes.
+- Grafana UI and the local presentation were browser-checked; details are in
+  verification output. Services were stopped after validation.
+- All displayed costs are sums of `usage.cost_usd` in parsed successful
+  responses, **not an assured total bill**. Failed/unparsed requests can be
+  billable and legacy runs did not record HTTP attempt counts. The crash sums
+  are partial. The corrected backend records successful request attempt counts,
+  and audits flag missing telemetry or retries as billing uncertainty.
+- The parser fix has focused malformed-response regression coverage. The live
+  retry was blocked by provider quota, so it does not prove a recovered full
+  Darkbloom investigation. The standalone Darkbloom smoke did pass.
+- Three hand-picked reports, differing source/support revisions, provider
+  quantization and unpinned temperature do not support an accuracy rate or a
+  general provider ranking. Cgroup-sensitive fault behavior remains unverified.
+- The existing forced-final policy can exceed the investigative call count by
+  one. Hard dollar caps and strict total-call enforcement remain outstanding;
+  the full design I7 guarantee is not claimed.
+
+The narrow M3 report/replay exit is met with the three Morph reports. Provider
+stability, general diagnostic accuracy, M4 scale and remediation remain open.

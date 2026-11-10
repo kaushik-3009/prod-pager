@@ -58,7 +58,7 @@ import json, subprocess
 from pathlib import Path
 
 base = json.loads(subprocess.check_output([
-    "docker", "compose", "-f", "deploy/compose.yaml", "config", "--format", "json"
+    "docker", "compose", "--profile", "ui", "-f", "deploy/compose.yaml", "config", "--format", "json"
 ]))
 local = "localhost,127.0.0.1,::1," + ",".join(base["services"]) + ",mail-relay"
 Path("runtime/cloud-compose.json").write_text(json.dumps({
@@ -75,7 +75,7 @@ select it for Pager's own Compose calls. Use an absolute path so the setting
 survives resets and deploy operations:
 
 ```bash
-docker compose -f deploy/compose.yaml -f runtime/cloud-compose.json config --format json > runtime/cloud-base.json
+docker compose --profile ui -f deploy/compose.yaml -f runtime/cloud-compose.json config --format json > runtime/cloud-base.json
 export PAGER_COMPOSE_FILE="$(pwd)/runtime/cloud-base.json"
 ```
 

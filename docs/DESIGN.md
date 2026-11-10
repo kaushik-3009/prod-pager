@@ -164,6 +164,11 @@ queue and a third party. This is deliberate. Each fault class has somewhere to l
 | I8 | Investigations survive crashes with no duplicated side effects. | Checkpoint after every node. Tools are read-only, so replay is safe. `ProposedAction.id` is deterministic (`hash(incident, step)`), and the executor is idempotent on it. | Kill-and-resume integration test. |
 | I9 | Every published number traces to a run directory and commit. | `docs/EVIDENCE.md` rows link to `runs/<id>` and the SHA. | Review. |
 
+Implementation note (E11): I7 remains a target guarantee. The current agent has
+no hard dollar cap and permits one forced-final call after the investigative
+budget; strict total-call and dollar enforcement remain outstanding. Budget
+exhaustion is preserved separately from valid report schema and field matches.
+
 ## 7. Failure modes
 
 | Failure | Detection | Handling |
@@ -326,10 +331,10 @@ output is pasted into the milestone report or EVIDENCE.md.
   - [x] Fault interface + ≥25 faults + ground truth + deploy/flag ledger
   - [x] Reset + health gate; noise generators
   - [x] Exit: fault contract tests pass, with a per-fault detection rate and detection latency recorded (EVIDENCE E7: 95/100 valid incidents paged. Follow-ups: gateway-fd-limit closed by the edge probe, ADR-0012, E8; 26-fault regression 25/26, E9; db-heavy-query recalibrated 4/4, E10. db-connection-hog was 1/3 in E7 and 1/1 in E9, paging slowly at 235 s, so it is still marginal)
-- [ ] **M3: Read-only agent → incident report**
+- [x] **M3: Read-only agent → incident report**
   - [x] Tools: PromQL, log search, traces, deploys, flags, container describe, runbooks, dependency health (14 read-only tools, `agent/pageragent/tools/`)
   - [x] Result summarization, context accounting, report schema (ADR-0013)
-  - [ ] Exit: agent produces a valid report for 3 hand-picked faults; replay tests green. **Blocked only on an API key** (first model: OpenRouter `z-ai/glm-5.3-flash`, ADR-0014): the code, 74 offline tests and the bench hook (`pagerbench run --agent claude`) are done. See docs/handoff.md
+  - [x] Exit: three Morph reports validate and cite existing evidence; real-transcript replay is green (E11). Two reports are budget-exhausted and one completes normally; one names the wrong mechanism. This is a report-path exit, not a general accuracy or provider-stability claim. See docs/M3_REPORT.md.
 - [ ] **M4: Scoring + baselines**
   - [ ] Scorer, scorecard, single-prompt baseline, no-runbook ablation, 2 models (GLM-5.3-flash via OpenRouter, ADR-0014, plus a Claude model)
   - [ ] Exit: `make bench` runs ≥100 incidents and emits a scorecard; results in EVIDENCE.md
