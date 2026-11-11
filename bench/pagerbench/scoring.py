@@ -86,7 +86,11 @@ def _score_incident(run: Path, spec: dict[str, Any], config: Any) -> dict[str, A
             pass
     eligible = status == "detected" and isinstance(truth, dict)
     agent_expected = isinstance(config, dict)
-    invocation_observed = bool(agent)
+    invocation_observed = (
+        bool(agent)
+        and agent.get("invocation_observed", True)
+        and agent.get("status") not in {"not_started", "unavailable"}
+    )
     agent_attempted = status == "detected" and (agent_expected or invocation_observed)
     field_service = field_alt = field_mechanism = remediation_match = None
     harmful: bool | None = None

@@ -126,6 +126,12 @@ class BudgetLedger:
     def close(self) -> None:
         self.db.close()
 
+    def provider_available(self, provider: str) -> bool:
+        row = self.db.execute(
+            "SELECT failures FROM provider_circuit WHERE provider = ?", (provider,)
+        ).fetchone()
+        return not row or row[0] < 3
+
 
 AgentFactory = Callable[[dict[str, Any], BudgetLedger], runner.AgentFn]
 
@@ -283,6 +289,15 @@ def run_campaign(
                 for condition in ordered:  # noqa: B023
                     path = out_dir / "conditions" / condition["id"] / "incidents" / name / "agent"  # noqa: B023
                     path.mkdir(parents=True, exist_ok=True)
+                    print(f"  condition {condition['id']} started", flush=True)
+                    if not ledger.provider_available(condition["providers"]):
+                        summaries[condition["id"]] = {  # noqa: B023
+                            "status": "unavailable",
+                            "invocation_observed": False,
+                            "error": "provider circuit open; no model request made",
+                        }
+                        print(f"  condition {condition['id']}: unavailable (no request)", flush=True)
+                        continue
                     try:
                         summaries[condition["id"]] = agent_factory(condition, ledger)(  # noqa: B023
                             alerts, path, incident_id + "-" + condition["id"]
@@ -293,6 +308,10 @@ def run_campaign(
                             "status": "crashed",
                             "error": f"{type(exc).__name__}: {exc}",
                         }
+                    print(
+                        f"  condition {condition['id']}: {summaries[condition['id']]['status']}",  # noqa: B023
+                        flush=True,
+                    )
                     if summaries[condition["id"]].get("status") == "cancelled":  # noqa: B023
                         abort_reason = "cancelled"
                         break
