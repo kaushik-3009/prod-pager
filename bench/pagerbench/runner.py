@@ -130,7 +130,7 @@ def run_incident(
 ) -> IncidentResult:
     fault: Fault = BY_ID[spec.fault_id]
     d = out_dir / "incidents" / f"{spec.index:03d}-{spec.fault_id}"
-    d.mkdir(parents=True, exist_ok=True)
+    d.mkdir(parents=True, exist_ok=False)
     (d / "spec.json").write_text(json.dumps(asdict(spec), indent=2, default=str))
     (d / "ground_truth.json").write_text(json.dumps(fault.truth.to_json(), indent=2))
     res = IncidentResult()
@@ -273,7 +273,7 @@ def run(
     agent_config: dict[str, Any] | None = None,
 ) -> list[tuple[IncidentSpec, IncidentResult]]:
     specs = plan(fault_ids, reps, seed)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=False)
     manifest(
         out_dir,
         specs,

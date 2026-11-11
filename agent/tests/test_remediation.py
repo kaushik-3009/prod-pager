@@ -1,0 +1,223 @@
+import sqlite3
+
+import pytest
+
+from pagerops.actions import Actions
+
+
+class Adapter:
+    def __init__(self):
+        self.calls = 0
+
+    def check(self, action):
+        pass
+
+    def apply(self, action):
+        self.calls += 1
+
+
+def proposal(store):
+    return store.propose("incident", "orders", ["E1"], {"E1"}, 42, 41, "v1.0.0", {})
+
+
+def test_approval_and_at_most_once(tmp_path):
+    store = Actions(tmp_path / "actions.db")
+    action = proposal(store)
+    adapter = Adapter()
+    with pytest.raises(ValueError):
+        store.execute(action, adapter, execute=True)
+    store.decide(action, "operator", True)
+    assert store.execute(action, adapter).startswith("dry-run")
+    assert adapter.calls == 0
+    store.execute(action, adapter, execute=True)
+    assert adapter.calls == 1
+    with pytest.raises(ValueError):
+        store.execute(action, adapter, execute=True)
+    with sqlite3.connect(store.path) as db:
+        assert [row[0] for row in db.execute("select event from action_log order by seq")] == [
+            "proposed",
+            "approved",
+            "executing",
+            "executed",
+        ]
+
+
+def test_interrupted_execution_is_not_retried(tmp_path):
+    store = Actions(tmp_path / "actions.db")
+    action = proposal(store)
+    store.decide(action, "operator", True)
+
+    class Crash(Adapter):
+        def apply(self, action):
+            raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        store.execute(action, Crash(), execute=True)
+    assert store.get(action)["status"] == "executing"
+    with pytest.raises(ValueError):
+        store.execute(action, Adapter(), execute=True)
+
+
+def test_invalid_evidence_and_rejection(tmp_path):
+    store = Actions(tmp_path / "actions.db")
+    with pytest.raises(ValueError):
+        store.propose("incident", "orders", ["E2"], {"E1"}, 42, 41, "v1.0.0", {})
+    action = proposal(store)
+    store.decide(action, "operator", False)
+    with pytest.raises(ValueError):
+        store.execute(action, Adapter(), execute=True)
+
+
+def test_tampered_payload_and_approval_are_rejected(tmp_path):
+    store = Actions(tmp_path / "actions.db")
+    action = proposal(store)
+    store.decide(action, "operator", True)
+    with sqlite3.connect(store.path) as db:
+        db.execute("update actions set payload=replace(payload, 'orders', 'payments')")
+    with pytest.raises(ValueError):
+        store.execute(action, Adapter(), execute=True)
+
+
+def test_expired_approval_rejected(tmp_path, monkeypatch):
+    store = Actions(tmp_path / "actions.db")
+    action = proposal(store)
+    store.decide(action, "operator", True, ttl=1)
+    monkeypatch.setattr("pagerops.actions.time.time", lambda: 10**12)
+    with pytest.raises(ValueError):
+        store.execute(action, Adapter(), execute=True)
+
+
+def test_concurrent_claim_executes_only_once(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier, Lock
+
+    store = Actions(tmp_path / "actions.db")
+    action = proposal(store)
+    store.decide(action, "operator", True)
+    barrier = Barrier(2)
+    lock = Lock()
+    calls = []
+
+    class ConcurrentAdapter:
+        def check(self, action):
+            barrier.wait(timeout=5)
+
+        def apply(self, action):
+            with lock:
+                calls.append(action["id"])
+
+    def run():
+        try:
+            store.execute(action, ConcurrentAdapter(), execute=True)
+            return True
+        except ValueError:
+            return False
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: run(), range(2)))
+    assert sorted(results) == [False, True]
+    assert calls == [action]
+
+
+def test_stale_precondition_never_claims_action(tmp_path):
+    store = Actions(tmp_path / "actions.db")
+    action = proposal(store)
+    store.decide(action, "operator", True)
+
+    class Stale(Adapter):
+        def check(self, action):
+            raise ValueError("deploy precondition changed")
+
+    with pytest.raises(ValueError, match="precondition"):
+        store.execute(action, Stale(), execute=True)
+    assert store.get(action)["status"] == "approved"
+
+
+def test_web_auth_origin_and_replay(tmp_path):
+    import http.client
+    import json
+    from threading import Thread
+
+    from pagerops.web import make_server
+
+    store = Actions(tmp_path / "web.db")
+    action = proposal(store)
+    server = make_server(store, Adapter(), "test-token-secret-value-long-enough", port=0)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    port = server.server_port
+    host = f"127.0.0.1:{port}"
+
+    def request(method, path, headers=None, body=None):
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        conn.request(method, path, body=body, headers=headers or {})
+        response = conn.getresponse()
+        result = response.status, response.read()
+        conn.close()
+        return result
+
+    try:
+        assert request("GET", "/api/actions")[0] == 403
+        auth = {"Authorization": "Bearer test-token-secret-value-long-enough"}
+        assert request("GET", "/api/actions", auth)[0] == 200
+        assert request("GET", "/api/actions", {**auth, "Host": "evil.test"})[0] == 403
+        headers = {**auth, "Content-Type": "application/json"}
+        path = f"/api/actions/{action}/approve"
+        data = json.dumps({"principal": "automated demo operator"})
+        assert request("POST", path, headers, data)[0] == 403
+        headers["Origin"] = f"http://{host}"
+        assert request("POST", path, headers, data)[0] == 200
+        assert request("POST", path, headers, data)[0] == 400
+        assert store.get(action)["principal"] == "automated demo operator"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+def test_action_files_require_private_permissions(tmp_path):
+    from pagerops.web import token_file
+
+    path = tmp_path / "journal.db"
+    Actions(path)
+    token = tmp_path / "web-token"
+    token_file(token)
+    assert path.stat().st_mode & 0o777 == 0o600
+    assert (tmp_path / "journal.db.key").stat().st_mode & 0o777 == 0o600
+    assert token.stat().st_mode & 0o777 == 0o600
+    path.chmod(0o644)
+    with pytest.raises(ValueError, match="private regular file"):
+        Actions(path)
+    path.chmod(0o600)
+    token.chmod(0o644)
+    with pytest.raises(ValueError, match="private regular file"):
+        token_file(token)
+    tmp_path.chmod(0o755)
+    with pytest.raises(ValueError, match="private directory"):
+        Actions(path)
+
+
+def test_report_proposal_rejects_missing_citations_and_unsupported_actions(tmp_path):
+    import json
+    from pathlib import Path
+
+    from pagerops.proposal import read_report
+
+    fixture = Path(__file__).parent / "fixtures" / "morph-flag-expected.json"
+    report = json.loads(fixture.read_text())["report"]
+    report_path = tmp_path / "report.json"
+    transcript = tmp_path / "transcript.jsonl"
+    run = tmp_path / "run.json"
+    run.write_text(json.dumps({"incident_id": "test", "status": "complete"}))
+    report_path.write_text(json.dumps(report))
+    transcript.write_text("")
+    with pytest.raises(ValueError, match="cited evidence"):
+        read_report(report_path, transcript, run, False)
+    transcript.write_text(
+        "\n".join(json.dumps({"kind": "tool", "evidence_id": f"E{i}"}) for i in range(1, 100))
+    )
+    with pytest.raises(ValueError, match="only rollback"):
+        read_report(report_path, transcript, run, False)
+    run.write_text(json.dumps({"incident_id": "test", "status": "budget_exhausted"}))
+    with pytest.raises(ValueError, match="budget exhaustion"):
+        read_report(report_path, transcript, run, False)

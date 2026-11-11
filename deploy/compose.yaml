@@ -27,7 +27,7 @@ services:
     image: postgres:17.6-alpine
     mem_limit: 256m
     cpus: 0.5  # small DB instance; at 1.0 the DB-saturation faults stayed under SLO burn (sweep2)
-    cpuset: "2,3"
+    cpuset: "${PAGER_DB_CPUSET:-}"
     environment:
       POSTGRES_USER: shop
       POSTGRES_PASSWORD: shop
@@ -193,7 +193,8 @@ services:
     mem_limit: 160m
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
-      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_DISABLE_LOGIN_FORM: "true"
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_PLUGINS_PREINSTALL_DISABLED: "true"

@@ -18,6 +18,8 @@ from __future__ import annotations
 import json
 import os
 import time
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import httpx
@@ -29,6 +31,18 @@ KEY_ENV = "OPENROUTER_API_KEY"
 
 _FINISH_TO_STOP = {"tool_calls": "tool_use", "stop": "end_turn", "length": "max_tokens"}
 _RETRY_STATUS = {408, 429, 500, 502, 503, 504}
+
+
+def _retry_after(value: str | None) -> float:
+    if not value:
+        return 0.0
+    try:
+        return max(0.0, float(value))
+    except ValueError:
+        try:
+            return max(0.0, (parsedate_to_datetime(value) - datetime.now(UTC)).total_seconds())
+        except (TypeError, ValueError, OverflowError):
+            return 0.0
 
 
 class OpenRouterError(RuntimeError):
@@ -143,6 +157,8 @@ class OpenRouterModel:
             raise OpenRouterError(f"{KEY_ENV} is not set")
         self.name, self.effort, self.providers, self.max_tokens = model, effort, providers, max_tokens
         self.max_attempts, self.backoff_s = max_attempts, backoff_s
+        if max_attempts < 1 or backoff_s < 0:
+            raise ValueError("invalid retry settings")
         self.http = http or httpx.Client(timeout=180)
         self._headers = {
             "Authorization": f"Bearer {key}",
@@ -173,6 +189,7 @@ class OpenRouterModel:
         body = self.request_body(system, messages, tools)
         last = ""
         for attempt in range(self.max_attempts):
+            retry_after = 0.0
             try:
                 r = self.http.post(f"{BASE_URL}/chat/completions", headers=self._headers, json=body)
             except httpx.TransportError as e:
@@ -192,8 +209,12 @@ class OpenRouterModel:
                             return response
                 elif r.status_code in _RETRY_STATUS:
                     last = f"HTTP {r.status_code}: {r.text[:300]}"
+                    retry_after = _retry_after(r.headers.get("Retry-After"))
                 else:
                     raise OpenRouterError(f"HTTP {r.status_code}: {r.text[:300]}")
             if attempt + 1 < self.max_attempts:
-                time.sleep(self.backoff_s * (2**attempt))
+                delay = max(self.backoff_s * (2**attempt), retry_after)
+                if delay > 60:
+                    raise OpenRouterError(f"retry delay exceeds 60 seconds; last: {last}")
+                time.sleep(delay)
         raise OpenRouterError(f"gave up after {self.max_attempts} attempts; last: {last}")

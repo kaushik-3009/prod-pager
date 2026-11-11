@@ -9,7 +9,12 @@ agent reads to answer "what changed?".
 from __future__ import annotations
 
 import json
+import threading
+import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
+from functools import wraps
 from typing import Any
 
 import psycopg
@@ -21,6 +26,49 @@ BASELINE_VERSION = "v1.0.0"
 STATE_FILE = sh.RUNTIME / "state.json"
 PG_DSN = "postgresql://shop:shop@localhost:5432/shop"
 SEED_ORDERS = 2_000_000  # deploy/postgres/02-seed.sql; reset deletes orders above this id
+CONTROL_LOCK_KEY = 8143192501
+_local_lock = threading.RLock()
+_lock_state = threading.local()
+
+
+@contextmanager
+def control_lock() -> Iterator[None]:
+    """Serialize cooperative lab deploy writers across processes and threads.
+
+    Reentrant in one thread so an approved executor can validate and apply its
+    exact snapshot while holding the same lock as ordinary deploy operations.
+    This is not an authorization boundary against a hostile Docker operator.
+    """
+    with _local_lock:
+        if getattr(_lock_state, "held", False):
+            yield
+            return
+        with psycopg.connect(
+            PG_DSN, application_name="pager-control-lock", connect_timeout=5, autocommit=True
+        ) as conn:
+            until = time.monotonic() + 10
+            while True:
+                row = conn.execute("SELECT pg_try_advisory_lock(%s)", (CONTROL_LOCK_KEY,)).fetchone()
+                if row and row[0]:
+                    break
+                if time.monotonic() >= until:
+                    raise TimeoutError("another lab deployment holds the control lock")
+                time.sleep(0.1)
+            _lock_state.held = True
+            try:
+                yield
+            finally:
+                _lock_state.held = False
+                conn.execute("SELECT pg_advisory_unlock(%s)", (CONTROL_LOCK_KEY,))
+
+
+def _serialized[**P, R](fn: Callable[P, R]) -> Callable[P, R]:
+    @wraps(fn)
+    def call(*args: P.args, **kwargs: P.kwargs) -> R:
+        with control_lock():
+            return fn(*args, **kwargs)
+
+    return call
 
 
 @dataclass
@@ -75,6 +123,7 @@ def _ledger(service: str, version: str, previous: str, env: dict[str, str], acto
         )
 
 
+@_serialized
 def deploy(
     service: str,
     *,
@@ -99,6 +148,7 @@ def deploy(
     _ledger(service, st.version, previous, st.env, actor, message)
 
 
+@_serialized
 def rollback(service: str, *, actor: str = "oncall", message: str = "") -> None:
     """Roll back to the state before the most recent ledger entry for service."""
     with psycopg.connect(PG_DSN, application_name="deploy-bot", connect_timeout=5) as c:
@@ -124,6 +174,7 @@ def rollback(service: str, *, actor: str = "oncall", message: str = "") -> None:
     )
 
 
+@_serialized
 def set_infra(service: str, *, nofile: int | None) -> None:
     """Change container-level settings (not recorded as a deploy)."""
     state = load_state()
@@ -132,6 +183,7 @@ def set_infra(service: str, *, nofile: int | None) -> None:
     apply([service])
 
 
+@_serialized
 def set_flag(name: str, enabled: bool, actor: str) -> None:
     with psycopg.connect(PG_DSN, application_name="flag-console", connect_timeout=5) as c:
         n = c.execute(
@@ -145,6 +197,7 @@ def set_flag(name: str, enabled: bool, actor: str) -> None:
         )
 
 
+@_serialized
 def reset_baseline() -> None:
     """Restore every app service to baseline state, flags off, recent ledger cleared."""
     save_state({s: ServiceState() for s in APP_SERVICES})

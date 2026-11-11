@@ -39,7 +39,7 @@ def audit(incident, expected_providers=None):
         valid = validated is not None
         if error:
             failures.append(f"report validation: {error}")
-    calls = [e for e in events if e.get("kind") == "llm"]
+    calls = [e for e in events if e.get("kind") == "llm" and not e.get("replayed")]
     if not calls:
         failures.append("no recorded LLM responses")
     costs, providers, attempts = [], [], []

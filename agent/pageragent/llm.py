@@ -33,7 +33,7 @@ class AnthropicModel:
         import anthropic  # deferred: replay tests must not need credentials
 
         self.name, self.effort, self.max_tokens = model, effort, max_tokens
-        self.client = anthropic.Anthropic(max_retries=3)
+        self.client = anthropic.Anthropic(max_retries=0)
 
     def create(
         self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]

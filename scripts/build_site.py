@@ -1,0 +1,417 @@
+#!/usr/bin/env python3
+"""Build a self-contained Pages bundle with local documentation and evidence."""
+
+from __future__ import annotations
+
+import argparse
+import html
+import os
+import re
+import shutil
+import subprocess
+import tarfile
+from html.parser import HTMLParser
+from pathlib import Path, PurePosixPath
+from urllib.parse import unquote, urlsplit
+
+from markdown_it import MarkdownIt
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "dist" / "site"
+EVIDENCE_NAMES = {
+    "m1-docker-stats-under-load.txt",
+    "m1-k6-20rps-3m.json",
+    "m2-detect-n4-35bbfe4.manifest.json",
+    "m2-detect-n4-35bbfe4.results.jsonl",
+    "m2-detect-n4-35bbfe4.summary.md",
+    "m3-cloud-20261110.summary.json",
+    "m3-cloud-20261110.tar.gz",
+    "m3-cloud-checks.log",
+    "m3-cloud-grafana.png",
+    "m3-fdlimit-n4-93aaac0.results.jsonl",
+    "m3-fdlimit-n4-93aaac0.summary.md",
+    "m3-heavy-n4-ebe9017.pgconns.log",
+    "m3-heavy-n4-ebe9017.results.jsonl",
+    "m3-heavy-n4-ebe9017.summary.md",
+    "m3-regress-26x1-e3fc5a0.manifest.json",
+    "m3-regress-26x1-e3fc5a0.results.jsonl",
+    "m3-regress-26x1-e3fc5a0.summary.md",
+}
+SECRET_PATTERNS = [
+    re.compile(rb"sk-or-v1-[0-9a-fA-F]{32,}"),
+    re.compile(rb"\bsk-[A-Za-z0-9_-]{24,}"),
+    re.compile(rb"\bBearer\s+[A-Za-z0-9._~+/=-]{24,}", re.I),
+    re.compile(
+        rb"(?i)(?:OPENROUTER|ANTHROPIC|API)[_-]?KEY\s*[:=]\s*[\"']?(?!your_|replace_|<|\$|\{)[A-Za-z0-9_-]{20,}"
+    ),
+]
+
+
+def tracked_paths() -> list[Path]:
+    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True, stdout=subprocess.PIPE).stdout
+    return [ROOT / item.decode() for item in out.split(b"\0") if item]
+
+
+def is_site_markdown(path: Path) -> bool:
+    rel = path.relative_to(ROOT).as_posix()
+    return (
+        rel == "README.md"
+        or rel in {"CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md"}
+        or rel.startswith(("docs/", "runbooks/", "evidence/"))
+    ) and path.suffix.lower() == ".md"
+
+
+def markdown_sources() -> list[Path]:
+    paths = [ROOT / "README.md"]
+    paths.extend(ROOT.glob("CHANGELOG.md"))
+    paths.extend(ROOT.glob("CONTRIBUTING.md"))
+    paths.extend(ROOT.glob("SECURITY.md"))
+    for folder in (ROOT / "docs", ROOT / "runbooks", ROOT / "evidence"):
+        if folder.exists():
+            paths.extend(folder.rglob("*.md"))
+    return sorted({p for p in paths if p.is_file() and is_site_markdown(p)})
+
+
+def html_target(rel: str) -> str:
+    p = PurePosixPath(rel)
+    return str(p.with_suffix(".html"))
+
+
+def check_secrets(paths: list[Path]) -> tuple[bool, int]:
+    """Scan bundle inputs and archive members; never print matched content."""
+    scanned = 0
+    for path in paths:
+        if path.suffix.lower() == ".png":
+            continue
+        if path.name.endswith(".tar.gz"):
+            try:
+                with tarfile.open(path, "r:gz") as archive:
+                    for member in archive.getmembers():
+                        if not member.isfile() or member.size > 16 * 1024 * 1024:
+                            continue
+                        stream = archive.extractfile(member)
+                        if stream and has_secret(stream.read()):
+                            return False, scanned + 1
+                        scanned += 1
+            except (OSError, tarfile.TarError):
+                return False, scanned
+        else:
+            try:
+                data = path.read_bytes()
+            except OSError:
+                return False, scanned
+            if has_secret(data):
+                return False, scanned + 1
+            scanned += 1
+    return True, scanned
+
+
+def has_secret(data: bytes) -> bool:
+    return any(pattern.search(data) for pattern in SECRET_PATTERNS)
+
+
+def github_slug(text: str) -> str:
+    value = re.sub(r"<[^>]*>", "", text).lower()
+    value = re.sub(r"[^\w\- ]", "", value, flags=re.UNICODE)
+    return re.sub(r"\s+", "-", value.strip())
+
+
+def rewrite_target(target: str, source_rel: str) -> str:
+    target = target.strip().replace("\\", "/")
+    parsed = urlsplit(target)
+    if parsed.scheme:
+        return target if parsed.scheme.lower() in {"http", "https", "mailto", "tel"} else "#"
+    if parsed.netloc or target.startswith(("#", "//")):
+        return target
+    if not parsed.path:
+        return target
+    base = PurePosixPath(source_rel).parent
+    resolved = PurePosixPath(base, unquote(parsed.path))
+    parts: list[str] = []
+    for part in resolved.parts:
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if parts:
+                parts.pop()
+            continue
+        parts.append(part)
+    dest = PurePosixPath(*parts)
+    original = ROOT / str(dest)
+    if original.is_dir():
+        dest = dest / "index.html"
+    elif dest.suffix.lower() == ".md":
+        dest = dest.with_suffix(".html")
+    new_path = dest.as_posix()
+    rel_from_page = Path(source_rel).parent
+    try:
+        relative = Path(*Path(new_path).parts)
+        # Paths in rendered output preserve the repository-root tree.
+        new_path = os.path.relpath(relative.as_posix(), rel_from_page.as_posix() or ".")
+    except ValueError:
+        pass
+    if parsed.path.startswith("/"):
+        new_path = "/" + dest.as_posix()
+    return new_path + (("#" + parsed.fragment) if parsed.fragment else "")
+
+
+def make_markdown_renderer() -> MarkdownIt:
+    renderer = MarkdownIt("commonmark", {"html": False}).enable("table")
+    default_link_open = renderer.renderer.rules.get("link_open")
+    default_image = renderer.renderer.rules.get("image")
+    default_heading_open = renderer.renderer.rules.get("heading_open")
+
+    def link_open(tokens, idx, options, env):
+        token = tokens[idx]
+        href = token.attrGet("href")
+        if href is not None:
+            token.attrSet("href", rewrite_target(href, env["source_rel"]))
+        if default_link_open:
+            return default_link_open(tokens, idx, options, env)
+        return renderer.renderer.renderToken(tokens, idx, options, env)
+
+    def image(tokens, idx, options, env):
+        token = tokens[idx]
+        src = token.attrGet("src")
+        if src is not None:
+            token.attrSet("src", rewrite_target(src, env["source_rel"]))
+        if default_image:
+            return default_image(tokens, idx, options, env)
+        return renderer.renderer.renderToken(tokens, idx, options, env)
+
+    def heading_open(tokens, idx, options, env):
+        token = tokens[idx]
+        title = tokens[idx + 1].content if idx + 1 < len(tokens) else ""
+        slug = github_slug(re.sub(r"[`*_]", "", title))
+        counts = env.setdefault("heading_counts", {})
+        count = counts.get(slug, 0)
+        counts[slug] = count + 1
+        token.attrSet("id", slug if count == 0 else f"{slug}-{count}")
+        alias = re.match(r"^(E\d+)\.\s+", title)
+        prefix = f'<span id="{alias.group(1).lower()}"></span>' if alias else ""
+        if default_heading_open:
+            return prefix + default_heading_open(tokens, idx, options, env)
+        return prefix + renderer.renderer.renderToken(tokens, idx, options, env)
+
+    renderer.renderer.rules["link_open"] = link_open
+    renderer.renderer.rules["image"] = image
+    renderer.renderer.rules["heading_open"] = heading_open
+    return renderer
+
+
+MARKDOWN = make_markdown_renderer()
+
+
+def render_markdown(text: str, source_rel: str) -> str:
+    return MARKDOWN.render(text, {"source_rel": source_rel, "heading_counts": {}})
+
+
+def wrap_document(title: str, content: str, css_href: str, home_href: str, license_href: str) -> str:
+    safe_title = html.escape(title)
+    safe_css = html.escape(css_href, quote=True)
+    safe_home = html.escape(home_href, quote=True)
+    safe_license = html.escape(license_href, quote=True)
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1114">
+  <title>{safe_title} · Pager</title>
+  <link rel="stylesheet" href="{safe_css}">
+</head>
+<body class="document-page">
+  <header class="doc-top">
+    <a href="{safe_home}" class="doc-brand">← Pager release</a>
+    <span>Bundled documentation · MIT</span>
+  </header>
+  <main class="markdown-body">{content}</main>
+  <footer class="doc-bottom">
+    <a href="{safe_home}">Return to incident demo</a>
+    <a href="{safe_license}">License</a>
+  </footer>
+</body>
+</html>"""
+
+
+class Links(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.refs: list[str] = []
+        self.ids: set[str] = set()
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        data = dict(attrs)
+        if data.get("id"):
+            self.ids.add(data["id"] or "")
+        if tag == "a" and data.get("name"):
+            self.ids.add(data["name"] or "")
+        for key in ("href", "src"):
+            val = data.get(key)
+            if val:
+                self.refs.append(val)
+
+
+def link_check(root: Path) -> int:
+    pages: dict[Path, Links] = {}
+    for file in root.rglob("*.html"):
+        parser = Links()
+        parser.feed(file.read_text(encoding="utf-8"))
+        pages[file] = parser
+    errors: list[str] = []
+    for page, parsed in pages.items():
+        for ref in parsed.refs:
+            url = urlsplit(html.unescape(ref))
+            if url.scheme or url.netloc or ref.startswith("//"):
+                continue
+            path_text = unquote(url.path)
+            target = page if not path_text else (page.parent / path_text).resolve()
+            try:
+                target.relative_to(root.resolve())
+            except ValueError:
+                errors.append(f"{page.relative_to(root)}: path escapes bundle ({ref})")
+                continue
+            if target.is_dir():
+                target = target / "index.html"
+            if not target.exists():
+                errors.append(f"{page.relative_to(root)}: missing {ref}")
+                continue
+            if url.fragment and target.suffix.lower() in {".html", ".htm"}:
+                anchors = pages.get(target)
+                if anchors is None:
+                    anchors = Links()
+                    anchors.feed(target.read_text(encoding="utf-8"))
+                    pages[target] = anchors
+                if unquote(url.fragment) not in anchors.ids:
+                    errors.append(f"{page.relative_to(root)}: missing anchor {ref}")
+    if errors:
+        for error in errors[:30]:
+            print(f"link check: {error}")
+        print(f"link check failed: {len(errors)} broken local reference(s)")
+        return len(errors)
+    print(f"link check: passed ({len(pages)} HTML pages, local files and fragments resolved)")
+    return 0
+
+
+def source_rewrite_site(html_text: str) -> str:
+    replacements = {
+        "../docs/M3_REPORT.md": "./docs/M3_REPORT.html",
+        (
+            "../docs/EVIDENCE.md#e11-live-openrouter-investigations-in-the-cloud-2026-11-10"
+        ): "./docs/EVIDENCE.html#e11-live-openrouter-investigations-in-the-cloud-2026-11-10",
+        "../docs/EVIDENCE.md": "./docs/EVIDENCE.html",
+        "../docs/DESIGN.md": "./docs/DESIGN.html",
+        "../docs/RELEASE.md": "./docs/RELEASE.html",
+        "../docs/ADR/0015-cloud-provider-validation.md": "./docs/ADR/0015-cloud-provider-validation.html",
+        "../docs/presentation.html": "./docs/presentation.html",
+        "../README.md": "./README.html",
+        "../LICENSE": "./LICENSE",
+        "../PROVENANCE.html": "./PROVENANCE.html",
+    }
+    for old, new in replacements.items():
+        html_text = html_text.replace(f'href="{old}"', f'href="{new}"')
+    html_text = re.sub(r'href="\.\./evidence/([^\"]+)"', r'href="./evidence/\1"', html_text)
+    return html_text
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--output", type=Path, default=OUT, help="bundle output directory (default: dist/site)"
+    )
+    args = parser.parse_args()
+    out = args.output.resolve()
+    if out == ROOT or ROOT not in out.parents:
+        parser.error("output must be a subdirectory of this repository")
+
+    tracked = tracked_paths()
+    evidence = sorted(p for p in tracked if p.parent == ROOT / "evidence" and p.name in EVIDENCE_NAMES)
+    markdown = markdown_sources()
+    required = [
+        ROOT / "site/index.html",
+        ROOT / "site/styles.css",
+        ROOT / "site/docs.css",
+        ROOT / "site/app.js",
+        ROOT / "site/data/incidents.json",
+        ROOT / "LICENSE",
+        ROOT / "docs/presentation.html",
+    ]
+    inputs = [p for p in [*required, *markdown, *evidence] if p.is_file()]
+    secrets_ok, scanned = check_secrets(inputs)
+    if not secrets_ok:
+        print("secret scan: FAILED; a credential-like value was found; no match value is printed")
+        return 2
+    print(
+        f"secret scan: passed ({scanned} source/evidence records checked; "
+        "credential values are never printed)"
+    )
+
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    shutil.copy2(ROOT / "site/styles.css", out / "styles.css")
+    shutil.copy2(ROOT / "site/docs.css", out / "docs.css")
+    shutil.copy2(ROOT / "site/app.js", out / "app.js")
+    (out / "data").mkdir()
+    shutil.copy2(ROOT / "site/data/incidents.json", out / "data/incidents.json")
+    index = source_rewrite_site((ROOT / "site/index.html").read_text(encoding="utf-8"))
+    (out / "index.html").write_text(index, encoding="utf-8")
+    (out / "docs").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ROOT / "docs/presentation.html", out / "docs" / "presentation.html")
+    shutil.copy2(ROOT / "LICENSE", out / "LICENSE")
+    (out / "evidence").mkdir()
+    for path in evidence:
+        shutil.copy2(path, out / "evidence" / path.name)
+
+    # Render actual Markdown pages with raw HTML escaped, local links rewritten and headings anchored.
+    md_map = {
+        path.relative_to(ROOT).as_posix(): html_target(path.relative_to(ROOT).as_posix()) for path in markdown
+    }
+    for path in markdown:
+        rel = path.relative_to(ROOT).as_posix()
+        target_rel = md_map[rel]
+        target = out / target_rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        content = render_markdown(path.read_text(encoding="utf-8"), rel)
+        page_dir = target.parent.relative_to(out).as_posix() or "."
+        css_href = os.path.relpath("docs.css", page_dir)
+        home_href = os.path.relpath("index.html", page_dir)
+        license_href = os.path.relpath("LICENSE", page_dir)
+        title = path.stem.replace("_", " ").replace("-", " ").title()
+        target.write_text(wrap_document(title, content, css_href, home_href, license_href), encoding="utf-8")
+    # Presentation keeps its inline styling but evidence links become bundle-relative.
+    presentation = out / "docs" / "presentation.html"
+    ptxt = presentation.read_text(encoding="utf-8").replace(
+        'href="EVIDENCE.md#e11"', 'href="EVIDENCE.html#e11"'
+    )
+    presentation.write_text(ptxt, encoding="utf-8")
+    provenance = "\n".join(
+        [
+            "<h1>Bundle provenance</h1>",
+            "<p>This static release bundle is generated from repository files by "
+            "<code>scripts/build_site.py</code>. Incident records are a curated "
+            "summary of M3 evidence entry E11 and the committed cloud archive "
+            "dated 2026-11-10.</p>",
+            "<p>Markdown reports are rendered with raw HTML escaped. Local links "
+            "and fragments are checked during the build. Referenced evidence "
+            "files are copied only after a credential-pattern scan. No live data "
+            "or new model results are generated by this build.</p>",
+            "<p>Repository access is private at the time this bundle was prepared. "
+            "The code destination requires repository access; included reports "
+            "and artifacts are usable from this bundle without it.</p>",
+            '<p>Licensed under the MIT License. See <a href="./LICENSE">LICENSE</a>.</p>',
+        ]
+    )
+    (out / "PROVENANCE.html").write_text(
+        wrap_document("Bundle provenance", provenance, "./docs.css", "./index.html", "./LICENSE"),
+        encoding="utf-8",
+    )
+    errors = link_check(out)
+    if errors:
+        return 3
+    print(f"bundle: built {out.relative_to(ROOT)} ({sum(1 for _ in out.rglob('*') if _.is_file())} files)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

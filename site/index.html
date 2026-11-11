@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1114">
+  <meta name="description" content="Pager is a read-only incident investigation agent, tested against a breakable microservice system with evidence-linked reports.">
+  <title>Pager — incident response with receipts</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Pager home"><span class="brand-mark" aria-hidden="true">P</span> pager<span class="brand-dot">.</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#system">System</a>
+      <a href="#demo">Incident demo</a>
+      <a href="#evidence">Evidence</a>
+      <a class="nav-cta" href="https://github.com/kaushik-3009/prod-pager">Private repository · access required <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="pulse" aria-hidden="true"></span> Read-only incident investigation · M3</p>
+        <h1 id="hero-title">When production<br>pages, <em>show your work.</em></h1>
+        <p class="hero-lede">Pager connects alerts to metrics, logs, traces and operational history, then returns an incident report a human can inspect. Here are the actual outcomes—including the misses.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#demo">Explore real incidents <span aria-hidden="true">↓</span></a>
+          <a class="button button-quiet" href="../docs/M3_REPORT.md">Read the M3 report <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="hero-note"><span class="note-icon" aria-hidden="true">↳</span> The agent investigates. A human stays in control.</div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="art-card art-alert"><span class="tiny-label">CRITICAL ALERT</span><strong>ErrorBudgetBurnFast</strong><small>orders · availability</small><span class="alert-dot"></span></div>
+        <div class="art-card art-agent"><span class="agent-icon">P</span><div><strong>Pager agent</strong><small>read-only investigation</small></div><span class="agent-state">●</span></div>
+        <div class="art-card art-report"><span class="report-kicker">REPORT · 07:56 UTC</span><strong>Provider certificate expired</strong><div class="report-lines"><i></i><i></i><i></i></div><div class="evidence-pill">E6 · E14 · E16 <span>cited evidence</span></div></div>
+        <div class="art-connector connector-a"></div><div class="art-connector connector-b"></div>
+        <span class="art-caption caption-a">signal</span><span class="art-caption caption-b">evidence</span>
+      </div>
+      <div class="hero-bottom"><span>BUILT FOR THE MOMENT BETWEEN PAGE AND DECISION</span><span>Independent · Reproducible · Inspectable</span></div>
+    </section>
+
+    <section class="proof-strip" aria-label="Project snapshot">
+      <div><strong>7</strong><span>services in a breakable lab</span></div>
+      <div><strong>14</strong><span>read-only investigation tools</span></div>
+      <div><strong>26</strong><span>injectable fault mechanisms</span></div>
+      <div class="proof-caveat">Counts describe the repository implementation, not production performance.</div>
+    </section>
+
+    <section class="section system-section" id="system" aria-labelledby="system-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">01 / The system</p><h2 id="system-title">A controlled lab for<br>messy incidents.</h2></div>
+        <p>Pager pairs a fault-injectable service shop with an investigator that has to build its case from operational signals. The benchmark keeps the expected cause outside the agent's reach.</p>
+      </div>
+      <div class="architecture" role="img" aria-label="Faults affect the microservice lab. Metrics, logs, traces and alerts are read by Pager, which produces a cited report. Benchmark ground truth is isolated from the agent.">
+        <div class="arch-node fault-node"><span class="node-index">01</span><div class="node-icon">⌁</div><strong>Fault injection</strong><small>Reversible, labeled failure</small><span class="node-chip">benchmark only</span></div>
+        <div class="arch-link"><span>changes system state</span><i></i></div>
+        <div class="arch-node lab-node"><span class="node-index">02</span><div class="service-grid"><i>GW</i><i>AU</i><i>OR</i><i>IN</i><i>PY</i><i>WK</i></div><strong>Microservice lab</strong><small>Go services · Postgres · Redis</small></div>
+        <div class="arch-link"><span>telemetry + page</span><i></i></div>
+        <div class="arch-node agent-node"><span class="node-index">03</span><div class="node-icon agent-node-icon">P</div><strong>Pager investigator</strong><small>Prometheus · Loki · Tempo</small><span class="node-chip safe-chip">read only</span></div>
+        <div class="arch-link report-link"><span>cited findings</span><i></i></div>
+        <div class="arch-node report-node"><span class="node-index">04</span><div class="report-mini"><b>Incident report</b><i></i><i></i><i></i><small>E1 · E6 · E14</small></div><strong>Human review</strong><small>Hypothesis · evidence · limits</small></div>
+        <div class="truth-boundary"><span class="boundary-line"></span><span class="truth-lock" aria-hidden="true">◇</span><span><strong>Ground truth stays separate</strong><small>Used only after the run for evaluation</small></span><span class="truth-tag">POST-HOC</span></div>
+      </div>
+      <div class="system-foot"><span><i class="legend-dot green"></i> Observable path available to the agent</span><span><i class="legend-dot amber"></i> Evaluation record, isolated during investigation</span><a href="../docs/DESIGN.md">Architecture and design notes ↗</a></div>
+    </section>
+
+    <section class="section demo-section" id="demo" aria-labelledby="demo-title">
+      <div class="section-heading demo-heading">
+        <div><p class="eyebrow">02 / Recorded investigations</p><h2 id="demo-title">Pick a page.<br>Follow the evidence.</h2></div>
+        <p>These are prerecorded M3 cloud runs, not a live model call. Each case preserves what the agent saw and what happened after the run.</p>
+      </div>
+      <div class="demo-shell" id="incident-demo" aria-live="polite" aria-busy="true">
+        <aside class="case-rail" aria-label="Choose an incident">
+          <div class="rail-head"><span>INCIDENT LIBRARY</span><span class="case-count" id="case-count">—</span></div>
+          <div class="case-list" id="case-list"><p class="loading">Loading recorded cases…</p></div>
+          <div class="rail-foot"><span class="offline-dot"></span> Prerecorded evidence · no API calls</div>
+        </aside>
+        <article class="case-view" id="case-view" aria-label="Selected incident report"></article>
+      </div>
+      <p class="demo-caption"><span aria-hidden="true">ⓘ</span> Provider-reported cost is the sum of parsed successful responses. Failed requests and retries can make total billing uncertain; do not treat these as invoice totals.</p>
+    </section>
+
+    <section class="section evidence-section" id="evidence" aria-labelledby="evidence-title">
+      <div class="section-heading evidence-heading">
+        <div><p class="eyebrow">03 / Evidence, with context</p><h2 id="evidence-title">Small samples.<br>Clear limits.</h2></div>
+        <p>Three valid Morph reports were replayed offline. Two matched strict service and mechanism truth; one named the wrong mechanism. A fourth incident never paged. Four Darkbloom runs crashed without reports.</p>
+      </div>
+      <div class="evidence-cards">
+        <article class="evidence-card"><span class="card-number">01</span><div><strong>Reports are inspectable</strong><p>Report citations are checked against evidence captured during that investigation. A citation makes a claim traceable, not automatically correct.</p><a href="../docs/M3_REPORT.md">How the replay was measured ↗</a></div></article>
+        <article class="evidence-card"><span class="card-number">02</span><div><strong>Detection and diagnosis differ</strong><p>The missing-index case did not page in 360 seconds. It is preserved as a detection miss; the agent had no chance to investigate it.</p><a href="../docs/EVIDENCE.md#e11-live-openrouter-investigations-in-the-cloud-2026-11-10">Read evidence entry E11 ↗</a></div></article>
+        <article class="evidence-card"><span class="card-number">03</span><div><strong>Budget safeguards in the current build</strong><p>The M3 cloud runs used 31 calls against the then-configured limit of 30 because that graph forced a final response. The current baseline uses a shared deadline and cancellation guard; this historical finding describes M3 behavior, not the current runner.</p><a href="../docs/ADR/0015-cloud-provider-validation.md">Provider validation decision ↗</a></div></article>
+      </div>
+      <div class="evaluation-note"><span class="eval-symbol">≠</span><p><strong>Post-hoc evaluation only.</strong> Ground-truth labels shown in the incident explorer are drawn from the benchmark record after each run. They were never in the agent's investigation tools.</p></div>
+      <div class="source-links"><span>PRIMARY SOURCES</span><a href="../evidence/m3-cloud-20261110.summary.json">Machine-readable summary ↗</a><a href="../evidence/m3-cloud-20261110.tar.gz">Full run archive ↗</a><a href="../evidence/m3-cloud-grafana.png">Grafana snapshot ↗</a><a href="../evidence/m3-cloud-checks.log">M3 check log ↗</a><a href="../docs/EVIDENCE.md">Evidence log ↗</a><a href="../docs/presentation.html">Slide deck ↗</a><a href="../PROVENANCE.html">Bundle provenance ↗</a></div>
+    </section>
+
+    <section class="release-status" aria-labelledby="release-title">
+      <div>
+        <p class="eyebrow">CURRENT BUILD · RELEASE CONTEXT</p>
+        <h2 id="release-title">More guardrails.<br>Still a work in progress.</h2>
+        <p>M4 scoring tools and a single-prompt baseline are available. M5 adds a local operator approval page for lab actions. This recorded demo has no deploy, approval, or remediation controls.</p>
+      </div>
+      <div class="release-facts">
+        <div><b>M4 · scorer available</b><span>Evaluation tooling exists; the 100+ incident benchmark exit remains open.</span></div>
+        <div><b>M5 · local approval</b><span>Approval UI runs on loopback for the local lab; write actions still require an operator decision.</span></div>
+        <div><b>Recorded demo · no controls</b><span>No credentials, model calls, or live system actions.</span></div>
+      </div>
+      <a class="release-doc-link" href="../docs/RELEASE.md">Release notes and checks ↗</a>
+    </section>
+
+    <section class="closing-cta" aria-labelledby="closing-title">
+      <div><p class="eyebrow">MILESTONE 3 · READ-ONLY INVESTIGATION</p><h2 id="closing-title">A report is a starting point,<br>not an automatic fix.</h2><p>Pager proposes. A human decides what changes.</p></div>
+      <div class="closing-links"><a class="button button-primary" href="https://github.com/kaushik-3009/prod-pager">Source access required <span aria-hidden="true">↗</span></a><a class="text-link" href="../README.md">Project README ↗</a></div>
+    </section>
+  </main>
+  <footer class="footer"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">P</span> pager<span class="brand-dot">.</span></a><span>Built to make incident reasoning easier to challenge.</span><span>Evidence bundled with this release</span></footer>
+</body>
+</html>
