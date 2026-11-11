@@ -13,8 +13,8 @@ Cloud setup: [docs/CLOUD.md](docs/CLOUD.md).
 | M1 system under test, observability, SLO alerts | done |
 | M2 26 injectable faults, runner, detection measurement | done |
 | M3 read-only agent producing an incident report | report/replay exit met with Morph; provider stability and diagnostic quality remain open (E11) |
-| M4 scoring, baselines, ≥100 incidents | not started |
-| M5 approval-gated remediation, durability demo | not started |
+| M4 scoring, baselines, ≥100 incidents | scorer and paired campaign implemented; live release evaluation in progress |
+| M5 approval-gated remediation, durability demo | local guarded rollback and operator UI implemented; live recovery gate pending |
 | M6 improvement loop | not started |
 
 Every number lives in [docs/EVIDENCE.md](docs/EVIDENCE.md) with its command,
@@ -39,9 +39,9 @@ attempt, including failed and undetected incidents, to its raw evidence.
   pydantic report schema and replayable transcripts.
 - `runbooks/`, `docs/` (DESIGN, EVIDENCE, 14 ADRs, handoff), `evidence/`.
 
-## Quickstart (Docker/OrbStack, Go ≥1.23, k6, Python 3.12)
+## Quickstart (Docker/OrbStack, Go 1.27.4, k6, Python 3.12, uv 0.13.5)
 ```
-python3 -m venv .venv && .venv/bin/pip install -e .
+scripts/bootstrap.sh     # frozen project + development dependencies
 make up                  # build + start (~330 MiB idle); `make up-ui` adds Grafana :3000
 make smoke               # request flow, metrics, cross-service trace, log correlation
 make faults              # list the 26 faults and their ground truth
@@ -52,9 +52,9 @@ Checks are separate targets: `make test-unit` (Go, Python, promtool rule tests),
 `make test-agent` (no network, no Docker), `make test-integration`, `make lint`,
 `make typecheck`.
 
-The agent needs `OPENROUTER_API_KEY` (first model to test: `z-ai/glm-5.3-flash` via Relace, Morph as backup, ADR-0014) or `ANTHROPIC_API_KEY`. With one set:
+Live investigations use `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY`. The paired release evaluation pins GLM-5.3-flash/Morph and Claude Haiku 5.5/Anthropic through OpenRouter. A single-model example:
 ```
-.venv/bin/python -m pagerbench run --faults flag-new-pricing --agent llm --backend openrouter
+.venv/bin/python -m pagerbench run --faults flag-new-pricing --agent llm --backend openrouter --providers morph
 ```
 
 The target machine is an 8 GB laptop, so the stack is sized small. Run one
@@ -62,3 +62,15 @@ long job at a time and `make down` afterwards.
 
 Ports (localhost only): gateway 8080, Prometheus 9090, Alertmanager 9093,
 Loki 3100, Tempo 3200, alert sink 8099.
+
+## Release workflows
+
+- `make score RUNS="runs/example"`: deterministic offline scorecard.
+- `make bench`: paid, paired 100-case portable campaign; see `pagerbench bench --help` for budgets and pilots.
+- `make site-up` / `make site-down`: credential-free, non-root static demo on loopback port 8088.
+- `pagerops --help`: separate local operator approval and rollback path; the investigator stays read-only.
+
+The live campaign is a release gate, not a completed accuracy claim. See
+[release status](docs/RELEASE_STATUS.md) for measured, pending and externally
+blocked work. Public hosting requires deployment permissions; repository
+visibility has not been changed.

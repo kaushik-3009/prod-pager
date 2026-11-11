@@ -79,3 +79,49 @@ def test_cancellation_stops_remaining_conditions_and_faults(tmp_path, monkeypatc
     assert sum(row["agent_status"] == "cancelled" for row in card["incidents"]) == 1
     assert sum(row["agent_status"] == "not_started" for row in card["incidents"]) == 5
     assert sum(row["status"] == "unrun" for row in card["incidents"]) == 6
+
+
+def _reserve_in_process(path, output):
+    ledger = campaign.BudgetLedger(path, 0.01)
+    try:
+        ledger.reserve(0.01)
+        output.put("reserved")
+    except RuntimeError:
+        output.put("rejected")
+    finally:
+        ledger.close()
+
+
+def test_concurrent_processes_cannot_overreserve(tmp_path):
+    import multiprocessing
+
+    path = tmp_path / "budget.sqlite"
+    campaign.BudgetLedger(path, 0.01).close()
+    ctx = multiprocessing.get_context("spawn")
+    output = ctx.Queue()
+    workers = [ctx.Process(target=_reserve_in_process, args=(path, output)) for _ in range(2)]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join(10)
+        assert worker.exitcode == 0
+    assert sorted(output.get(timeout=2) for _ in workers) == ["rejected", "reserved"]
+
+
+def test_parallel_workers_record_unavailable_without_calls(tmp_path):
+    path = tmp_path / "budget.sqlite"
+    ledger = campaign.BudgetLedger(path, 1)
+    for provider in ("morph", "anthropic"):
+        for _ in range(3):
+            ledger.observe(True, provider)
+    ledger.close()
+    results, cancelled = campaign._parallel_wave(
+        [campaign.CONDITIONS[0], campaign.CONDITIONS[3]], [], "id", tmp_path, "000-fault", path, 1
+    )
+    assert not cancelled
+    assert len(results) == 2
+    assert all(result["status"] == "unavailable" for result in results.values())
+    assert all(
+        result["campaign_timing"]["finished_at"] >= result["campaign_timing"]["started_at"]
+        for result in results.values()
+    )

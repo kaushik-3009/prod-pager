@@ -7,7 +7,7 @@ configuration and certificates under ignored `runtime/`.
 
 ## Tools and environment
 
-Use Go **1.27.3**, matching `sut/go.mod`. The setup script installs it at
+Use Go **1.27.4**, matching `sut/go.mod`. The setup script installs it at
 `/workspace/.tools/go`; do not substitute a floating Go version. It also sets
 up Python 3.12, uv, golangci-lint and caches. Export the tool and cache paths in
 the shell used for builds and runs:

@@ -5,9 +5,12 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import multiprocessing
 import random
 import shutil
+import signal
 import sqlite3
+import time
 from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
@@ -187,6 +190,101 @@ def _safe_factory(condition: dict[str, Any], ledger: BudgetLedger) -> runner.Age
     return _claude_agent(cfg, model_transform=wrap)
 
 
+def _condition_worker(
+    condition: dict[str, Any],
+    alerts: list[dict[str, Any]],
+    path: Path,
+    incident_id: str,
+    ledger_path: Path,
+    budget_usd: float,
+) -> None:
+    """One condition per spawned process; no inherited SQLite connection."""
+    started = time.time()
+    result: dict[str, Any]
+    ledger = BudgetLedger(ledger_path, budget_usd)
+    try:
+        if not ledger.provider_available(condition["providers"]):
+            result = {
+                "status": "unavailable",
+                "invocation_observed": False,
+                "error": "provider circuit open; no model request made",
+            }
+        else:
+            result = _safe_factory(condition, ledger)(alerts, path, incident_id)
+    except BaseException as exc:  # noqa: BLE001 - preserve interrupted worker outcomes
+        result = {
+            "status": "cancelled" if isinstance(exc, KeyboardInterrupt) else "crashed",
+            "error": f"{type(exc).__name__}: {exc}",
+        }
+    finally:
+        ledger.close()
+    result["campaign_timing"] = {"started_at": started, "finished_at": time.time()}
+    temporary = path / "campaign_worker.tmp"
+    temporary.write_text(json.dumps(result))
+    temporary.replace(path / "campaign_worker.json")
+
+
+def _parallel_wave(
+    wave: list[dict[str, Any]],
+    alerts: list[dict[str, Any]],
+    incident_id: str,
+    out_dir: Path,
+    name: str,
+    ledger_path: Path,
+    budget_usd: float,
+) -> tuple[dict[str, dict[str, Any]], bool]:
+    ctx = multiprocessing.get_context("spawn")
+    workers: list[tuple[dict[str, Any], Path, Any]] = []
+    cancelled = False
+    try:
+        for condition in wave:
+            path = out_dir / "conditions" / condition["id"] / "incidents" / name / "agent"
+            path.mkdir(parents=True, exist_ok=True)
+            process = ctx.Process(
+                target=_condition_worker,
+                args=(condition, alerts, path, incident_id + "-" + condition["id"], ledger_path, budget_usd),
+            )
+            process.start()
+            workers.append((condition, path, process))
+        while any(process.is_alive() for _, _, process in workers):
+            for _, path, process in workers:
+                process.join(0.1)
+                result_path = path / "campaign_worker.json"
+                if result_path.exists() and json.loads(result_path.read_text()).get("status") == "cancelled":
+                    cancelled = True
+            if cancelled:
+                break
+    except KeyboardInterrupt:
+        cancelled = True
+    except BaseException:
+        cancelled = True
+        raise
+    finally:
+        if cancelled:
+            for _, _, process in workers:
+                if process.is_alive():
+                    process.terminate()
+        for _, _, process in workers:
+            process.join(5 if cancelled else None)
+            if process.is_alive():
+                process.kill()
+                process.join()
+    summaries: dict[str, dict[str, Any]] = {}
+    for condition, path, process in workers:
+        result_path = path / "campaign_worker.json"
+        summaries[condition["id"]] = (
+            json.loads(result_path.read_text())
+            if result_path.exists()
+            else {
+                "status": "cancelled" if cancelled else "crashed",
+                "billing_uncertain": True,
+                "error": f"worker exited without result (exit code {process.exitcode})",
+            }
+        )
+    cancelled = cancelled or any(result.get("status") == "cancelled" for result in summaries.values())
+    return summaries, cancelled
+
+
 def run_campaign(
     fault_ids: list[str],
     *,
@@ -200,11 +298,16 @@ def run_campaign(
     hold_s: float = 20,
     detect_timeout_s: float = 360,
     agent_factory: AgentFactory | None = None,
+    parallel_conditions: int = 1,
 ) -> dict[str, Any]:
     if not fault_ids or len(set(fault_ids)) != len(fault_ids) or any(f not in BY_ID for f in fault_ids):
         raise ValueError("fault IDs must be nonempty, known and unique")
     if reps < 1 or max_llm_calls < 1 or not 60 <= deadline_s <= 180:
         raise ValueError("reps/calls must be positive and deadline must be 60-180 seconds")
+    if not 1 <= parallel_conditions <= 6:
+        raise ValueError("parallel_conditions must be between 1 and 6")
+    if parallel_conditions > 1 and agent_factory is not None:
+        raise ValueError("custom agent factories require serial conditions")
     if agent_factory is None:
         agent_factory = _safe_factory
     specs = runner.plan(fault_ids, reps, seed)
@@ -221,6 +324,7 @@ def run_campaign(
             for t in build_tools(runbooks=condition["runbooks"])
         ]
         condition.update(
+            observer_concurrency=parallel_conditions,
             max_request_bytes=65536,
             max_request_cost_usd=bound,
             max_cost_usd=max_llm_calls * bound,
@@ -238,6 +342,7 @@ def run_campaign(
         "deadline_s": deadline_s,
         "hold_s": hold_s,
         "detect_timeout_s": detect_timeout_s,
+        "parallel_conditions": parallel_conditions,
     }
     if resume:
         saved = json.loads((out_dir / "campaign.json").read_text())
@@ -251,8 +356,8 @@ def run_campaign(
                     "args": args,
                     "conditions": conditions,
                     "exclusions": EXCLUSIONS,
-                    "comparison_limitations": "Conditions observe the same ongoing fault sequentially; "
-                    "live observations vary over time. "
+                    "comparison_limitations": "Conditions observe the same ongoing fault; "
+                    "live observations and control-plane overhead vary with time and concurrent workers. "
                     "Order is rotated, and comparisons are paired by physical incident.",
                 },
                 indent=2,
@@ -286,6 +391,27 @@ def run_campaign(
 
             def paired(alerts: list[dict[str, Any]], _out: Path, incident_id: str) -> dict[str, Any]:
                 nonlocal abort_reason
+                if parallel_conditions > 1:
+                    for offset in range(0, len(ordered), parallel_conditions):  # noqa: B023
+                        wave_results, cancelled = _parallel_wave(
+                            ordered[offset : offset + parallel_conditions],  # noqa: B023
+                            alerts,
+                            incident_id,
+                            out_dir,
+                            name,  # noqa: B023
+                            out_dir / "budget.sqlite",
+                            budget_usd,
+                        )
+                        for summary in wave_results.values():
+                            summary["campaign_concurrency"] = {
+                                "limit": parallel_conditions,
+                                "wave": offset // parallel_conditions,
+                            }
+                        summaries.update(wave_results)  # noqa: B023
+                        if cancelled:
+                            abort_reason = "cancelled"
+                            break
+                    return {"status": "paired", "condition_order": [c["id"] for c in ordered]}  # noqa: B023
                 for condition in ordered:  # noqa: B023
                     path = out_dir / "conditions" / condition["id"] / "incidents" / name / "agent"  # noqa: B023
                     path.mkdir(parents=True, exist_ok=True)
@@ -298,6 +424,7 @@ def run_campaign(
                         }
                         print(f"  condition {condition['id']}: unavailable (no request)", flush=True)
                         continue
+                    started = time.time()
                     try:
                         summaries[condition["id"]] = agent_factory(condition, ledger)(  # noqa: B023
                             alerts, path, incident_id + "-" + condition["id"]
@@ -308,6 +435,11 @@ def run_campaign(
                             "status": "crashed",
                             "error": f"{type(exc).__name__}: {exc}",
                         }
+                    summaries[condition["id"]]["campaign_timing"] = {  # noqa: B023
+                        "started_at": started,
+                        "finished_at": time.time(),
+                    }
+                    summaries[condition["id"]]["campaign_concurrency"] = {"limit": 1}  # noqa: B023
                     print(
                         f"  condition {condition['id']}: {summaries[condition['id']]['status']}",  # noqa: B023
                         flush=True,
@@ -317,6 +449,12 @@ def run_campaign(
                         break
                 return {"status": "paired", "condition_order": [c["id"] for c in ordered]}  # noqa: B023
 
+            previous_sigterm = signal.getsignal(signal.SIGTERM)
+
+            def cancel_on_term(_signum: int, _frame: Any) -> None:
+                raise KeyboardInterrupt
+
+            signal.signal(signal.SIGTERM, cancel_on_term)
             try:
                 result = runner.run_incident(
                     spec, physics, hold_s=hold_s, detect_timeout_s=detect_timeout_s, agent=paired
@@ -328,6 +466,8 @@ def run_campaign(
                 result_row = (
                     json.loads(result_path.read_text()) if result_path.exists() else {"status": "error"}
                 )
+            finally:
+                signal.signal(signal.SIGTERM, previous_sigterm)
 
             for condition in conditions:
                 dest = out_dir / "conditions" / condition["id"] / "incidents" / name

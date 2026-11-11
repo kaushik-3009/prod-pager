@@ -1,7 +1,7 @@
 # Contributing
 
 Read `AGENTS.md`, `docs/handoff.md` and `docs/DESIGN.md` before changes.
-Install Python 3.12, Go 1.27.3, uv 0.13.5, Docker with Compose, and
+Install Python 3.12, Go 1.27.4, uv 0.13.5, Docker with Compose, and
 golangci-lint 2.15.0. Run `scripts/bootstrap.sh` to install the locked Python
 runtime and development dependencies. `uv lock` updates the lock when
 requirements change; review the full diff and run `uv sync --frozen --extra dev`.
