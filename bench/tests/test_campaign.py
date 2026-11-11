@@ -165,3 +165,26 @@ def test_open_provider_circuit_stays_latched_after_inflight_success(tmp_path):
     assert not ledger.provider_available("morph")
     assert ledger.provider_available("anthropic")
     ledger.close()
+
+
+def test_model_visible_tool_schema_hashes_include_submit_report():
+    import hashlib
+
+    from pageragent import graph
+    from pageragent.llm import ScriptedModel
+    from pageragent.prompts import SYSTEM
+    from pageragent.registry import build_tools
+
+    inv = graph.Investigator(ScriptedModel([]), build_tools(), SYSTEM, graph.Budget(), graph.Transcript(None))
+    report = [definition for definition in inv.tool_defs if definition["name"] == graph.REPORT_TOOL]
+    assert len(report) == 1
+
+    def digest(definitions):
+        return hashlib.sha256(json.dumps(definitions, sort_keys=True).encode()).hexdigest()
+
+    agent = campaign._tool_metadata(campaign.CONDITIONS[0])
+    baseline = campaign._tool_metadata(campaign.CONDITIONS[1])
+    assert agent["tool_schema_sha256"] == digest(inv.tool_defs)
+    assert baseline["tool_schema_sha256"] == digest(report)
+    assert agent["tool_schema_sha256"] != baseline["tool_schema_sha256"]
+    assert agent["evidence_tool_registry_sha256"] == baseline["evidence_tool_registry_sha256"]

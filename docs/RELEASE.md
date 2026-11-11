@@ -9,3 +9,18 @@
 - Review the changelog and version, ensure secrets and generated runs are absent,
   and document any migration or compatibility considerations.
 - Tag and publish only after owner review; retain links to relevant check outputs.
+
+## Portfolio artifact and hosting
+
+The site workflow always builds and validates the bundle and uploads the
+`portfolio-site` artifact to the workflow run. Download it from the run's
+Artifacts section with an account that can access the private repository.
+An artifact is not a public deployment. GitHub Pages configuration has returned
+HTTP 403 for the current repository/account, so public hosting is unverified.
+After confirming that the hosting account and repository support Pages, enable
+Pages using GitHub Actions as the source and set the repository variable
+`PAGES_ENABLED` to `true`; the workflow then runs its standard Pages deployment.
+
+For local OCI serving, run `make site-up` and open `http://localhost:8088`;
+`make site-down` stops the separate server. The source repository remains
+private.

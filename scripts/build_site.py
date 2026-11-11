@@ -19,6 +19,7 @@ from markdown_it import MarkdownIt
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist" / "site"
 EVIDENCE_NAMES = {
+    "release-checks-20261111.tar.gz",
     "m1-docker-stats-under-load.txt",
     "m1-k6-20rps-3m.json",
     "m2-detect-n4-35bbfe4.manifest.json",

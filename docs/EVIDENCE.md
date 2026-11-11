@@ -354,3 +354,46 @@ not scored as an M4 benchmark.
 
 The narrow M3 report/replay exit is met with the three Morph reports. Provider
 stability, general diagnostic accuracy, M4 scale and remediation remain open.
+
+## E12. Release guardrails, reproducibility and security checks (2026-11-11)
+
+**Scope:** release-candidate code through `bf5873274e2251e1f7361db287557c42b2c55a24`.
+This entry is about engineering checks, not model quality or completed M4/M5/M6
+exits. The reporting-only extension at `e5b129a` subsequently passed 121 Python
+tests; its receipt is included separately. Per-check source scopes and exact commands are in
+[RELEASE_VALIDATION.md](RELEASE_VALIDATION.md); retained outputs are in
+[`evidence/release-checks-20261111.tar.gz`](../evidence/release-checks-20261111.tar.gz).
+
+**Machine/config:** managed Linux x86_64, five available CPUs, approximately
+33 GiB host memory; local Docker 29.9.2, Go 1.27.4, Python 3.12, uv 0.13.5.
+Cloud Compose proxy exclusions are described in CLOUD.md. Container resource
+limits remain specified, but this nested daemon does not enforce all cgroup
+controls. These are synthetic lab checks, not a production capacity result.
+
+- `make test-unit` on the explicitly documented dirty pre-release tree passed
+  Go, 116 Python tests and promtool. The later `.venv/bin/pytest -q` on code
+  committed as `bf58732` passed **120 tests**; the extra checks exercise a
+  nested deadline, worker timeout and a latched provider circuit.
+- GitHub CI and integration passed at PR head `cdb69ec`; receipts link the
+  actual run IDs. These precede the later container-base and guard changes.
+- Local `pagerbench reset` then `make test-integration` passed on the supported
+  Alpine 3.24 image built from `b7dfd20`-equivalent code. It verified request
+  flow, telemetry, an eight-service trace, correlated logs, and inventory
+  stop/page/restart/resolution. This is one functional check, not a latency
+  distribution. Raw timings remain in the receipt.
+- `govulncheck@v1.9.0` on Go 1.27.4 reported zero reachable vulnerabilities and
+  two uncalled findings in required modules. The preceding CI failure identified
+  a newer standard-library advisory; the toolchain was patched instead of
+  suppressing it. Python dependency auditing and secret scanning passed in the
+  referenced CI. These are point-in-time checks, not a security guarantee.
+- The local static portfolio was built, link-checked and browser-checked. Public
+  hosting remains unverified: GitHub Pages management and repository creation
+  returned integration-permission errors. No private repository visibility was
+  changed, and no public URL or TLS deployment is claimed.
+
+The investigator remains read-only; the separate `pagerops` package is the
+writable local operator boundary. Request recovery, call ceilings, citations,
+HMAC approval integrity, stale/expired actions and concurrency have offline
+coverage. Live remediation and the larger matched campaign still require their
+own evidence. Cost reservations depend on documented provider-price bounds;
+failed requests can be billable and are never silently treated as free.

@@ -312,6 +312,29 @@ def _parallel_wave(
     return summaries, cancelled
 
 
+def _tool_metadata(condition: dict[str, Any]) -> dict[str, str]:
+    from pageragent import baseline, graph
+    from pageragent.llm import ScriptedModel
+    from pageragent.prompts import SYSTEM
+    from pageragent.registry import build_tools
+
+    tools = build_tools(runbooks=condition["runbooks"])
+    registry = [{"name": t.name, "description": t.description, "input_schema": t.input_schema} for t in tools]
+    investigator = graph.Investigator(
+        ScriptedModel([]), tools, SYSTEM, graph.Budget(), graph.Transcript(None)
+    )
+    definitions = investigator.tool_defs
+    if condition["strategy"] == "single_prompt":
+        definitions = [definition for definition in definitions if definition["name"] == graph.REPORT_TOOL]
+    return {
+        "tool_schema_sha256": hashlib.sha256(json.dumps(definitions, sort_keys=True).encode()).hexdigest(),
+        "evidence_tool_registry_sha256": hashlib.sha256(
+            json.dumps(registry, sort_keys=True).encode()
+        ).hexdigest(),
+        "baseline_source_sha256": hashlib.sha256(Path(baseline.__file__).read_bytes()).hexdigest(),
+    }
+
+
 def run_campaign(
     fault_ids: list[str],
     *,
@@ -342,14 +365,9 @@ def run_campaign(
         {**c, "max_llm_calls": max_llm_calls, "deadline_s": deadline_s} for c in CONDITIONS
     ]
     from pageragent.prompts import SYSTEM
-    from pageragent.registry import build_tools
 
     for condition in conditions:
         bound = 0.01 if condition["model"] == "z-ai/glm-5.3-flash" else 0.015
-        schema = [
-            {"name": t.name, "description": t.description, "input_schema": t.input_schema}
-            for t in build_tools(runbooks=condition["runbooks"])
-        ]
         condition.update(
             observer_concurrency=parallel_conditions,
             max_request_bytes=65536,
@@ -357,7 +375,7 @@ def run_campaign(
             max_cost_usd=max_llm_calls * bound,
             http_attempts_per_call=1,
             prompt_sha256=hashlib.sha256(SYSTEM.encode()).hexdigest(),
-            tool_schema_sha256=hashlib.sha256(json.dumps(schema, sort_keys=True).encode()).hexdigest(),
+            **_tool_metadata(condition),
             price_policy="conditional upper bounds from advertised rates and bounded local request envelope",
         )
     args = {

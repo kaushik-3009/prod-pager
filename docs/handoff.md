@@ -1,179 +1,221 @@
 # Handoff
 
-Updated 2026-11-10 for an agent continuing this project. Read this, then
-`AGENTS.md`, then `docs/DESIGN.md` (the plan) and `docs/EVIDENCE.md` (every
-number we may claim). See E11 and M3_REPORT.md for the latest measured results.
+Updated 2026-11-11. Start with this file, then read `AGENTS.md`,
+`docs/DESIGN.md`, `docs/EVIDENCE.md`, and the [release completion ledger](RELEASE_STATUS.md).
+E11 and the original [M3 report](M3_REPORT.md) preserve the 2026-11-10
+investigation results; do not rewrite them to reflect later code changes.
 
 ## What Pager is
-An AI on-call agent. When a production alert fires it investigates with
-read-only observability tools and writes a structured incident report. In M5 it
-proposes remediations that a human approves. It is evaluated against a
-breakable microservice system (the SUT) with 26 injectable faults that each
-have ground truth. The whole repo is a portfolio project, so rigor of evidence
-matters more than feature count.
 
-## Status
+Pager is a research and portfolio lab: a fault-injectable microservice system,
+a read-only incident investigator, offline scoring and baselines, and a separate
+local operator tool for reviewing possible rollbacks. It is not a production
+SRE service, and the agent cannot execute remediation. The intended public
+surface is the static, prerecorded portfolio demo.
+
+## Current status
+
 | Milestone | State |
 |---|---|
-| M1 SUT + observability + SLO alerts | done (E1–E6) |
-| M2 fault library + runner + detection | done (E7–E10) |
-| M3 read-only agent → report | report/replay exit met with Morph (E11); limits below |
-| M4 scorer, baselines, ≥100 incidents | not started |
-| M5 approval-gated actions, durability demo | not started |
-| M6 improvement loop | not started |
+| M1 system under test, observability, SLO alerts | Done; E1–E6 |
+| M2 fault library, runner, detection measurement | Done; E7–E10 |
+| M3 read-only investigation report and replay | Narrow exit met; E11 remains the historical live-model record |
+| M4 scorer, baseline, and ablation | Tools implemented; a one-fault serial pilot is recorded locally; the 100-case evaluation is pending |
+| M5 operator-reviewed rollback | Proposal, local approval interface, journal and guarded executor implemented; end-to-end fault-to-recovery demonstration is pending |
+| M6 improvement loop | Pending after a measured evaluation and separately labeled follow-up |
 
-## Current result and next work
+The [release completion ledger](RELEASE_STATUS.md) has the current detailed
+acceptance state. Keep these limitations visible:
 
-M3's narrow report/replay exit is met: Morph produced valid cited reports for
-feature-flag, queue-poison and certificate-expiry incidents. Two reports reached
-the investigative budget and used a forced final call; only the certificate
-case completed normally. The queue report named the wrong mechanism. Full
-outcomes, commands, tokens and parsed-response costs are in
-[E11](EVIDENCE.md#e11-live-openrouter-investigations-in-the-cloud-2026-11-10) and
-[M3_REPORT.md](M3_REPORT.md), with a blog narrative and presentation link.
+- The current M4 profile is 20 portable faults × 5 repetitions = 100 physical
+  incidents across six conditions = 600 planned condition records. Six
+  condition records attached to one injected incident are paired observations,
+  not six independent faults. This is narrower than the older DESIGN §9 plan of
+  25+ faults × 4 seeds per configuration; report the revised scope explicitly.
+  The six exclusions and their exact reasons are listed in ADR-0016.
+- The two-observer live pilot is running against the TLS certificate fault. It
+  detected the page at 32 seconds and the two investigators are still running.
+  Keep completion pending until both results and their artifacts are reviewed.
+  Do not inject physical faults concurrently.
+- The live M5 rollback recovery flow has not been demonstrated. The public site
+  contains no approval, deployment, or remediation controls.
+- GitHub Pages and repository creation returned 403 in the release setup. The
+  bundle is locally buildable and its deployment workflow exists, but no public
+  URL or TLS-hosted portfolio is claimed.
+- The recorded GitHub CI, including security, and integration workflows passed
+  at PR head `cdb69ec`; receipts are in [E12](EVIDENCE.md#e12-release-guardrails-reproducibility-and-security-checks-2026-11-11).
+  A later local integration run passed after reset using the base Alpine 3.24
+  image built from `b7dfd20`-equivalent code. These results do not replace fresh
+  receipts for a later release commit. Paid provider checks remain manual.
 
-The original missing-index fault did not page within 360 seconds on the cloud
-host. It remains an undetected result, with no agent call. The certificate case
-was an additional contingency, not a replacement hidden from the record.
-Darkbloom's three original investigations and one labeled flag retry all
-crashed: one malformed HTTP 200 JSON response, then upstream 429 limits. The
-client now handles malformed JSON with bounded retries and records successful
-HTTP attempt counts. A live full Darkbloom investigation remains unverified.
-All provider smoke checks (Relace, Morph, Darkbloom) passed; the first Relace
-attempt was rate-limited and retained. Never substitute smoke success for an
-investigation result.
+## Implemented investigation guardrails
 
-Keep these controls in future runs:
-- Use [CLOUD.md](CLOUD.md) for cloud Compose routing and tool paths. k6's obsolete
-  `--no-summary` flag has been removed. `PAGER_COMPOSE_FILE` preserves the selected
-  cloud base across resets and deployment overrides. Keep Grafana opt-in.
-- Use `.venv/bin/python scripts/openrouter_smoke.py --provider morph --out runs/smoke-morph.json`
-  for one request; repeat separately with `darkbloom` or `relace`. Existing output
-  is refused. Credentials belong in secure environment settings, not files.
-- `scripts/run_matched_agent.py` preserves recorded load/noise/seed/offset values
-  when testing another pinned provider. It records failures and does not
-  silently rerun incidents. `scripts/audit_agent_run.py` checks reports,
-  citations, provider identity, missing planned incidents and cost metadata.
-- A default investigation can make 30 normal calls plus one forced-final call.
-  It has no hard dollar cap. The full design I7 guarantee is not implemented.
-  Costs are parsed successful-response costs, not an assured invoice total;
-  failed/unparsed requests and legacy retry counts can leave billing unknown.
-- Do not rank providers from this sample, turn budget-exhausted reports into
-  ordinary completions, or infer accuracy from the report-validity count.
-  Strict field matches are not an M4 score; I7 treats budget exhaustion as incorrect.
+The current implementation has materially changed since E11. Its code and tests
+now provide:
 
-Next: stabilize provider access and total-call/dollar guardrails, then implement
-M4's scorer, baseline and ablations before the larger matched benchmark. Keep
-every incident and its actual provider/usage data. General diagnostic quality,
-remediation quality and M4 scale remain open. Do not manufacture replay data;
-the committed Morph fixture is a real transcript with its original forced report.
+- A hard total model-call cap that includes finalization. The M3 fixture with 31
+  calls against a 30-call setting remains historical evidence of the old graph.
+- A whole-investigation deadline and cancellation propagation. Canceled campaign
+  workers are stopped and completed condition outcomes are retained. The
+  campaign worker watchdog, latched provider circuits and nested-deadline fixes
+  passed the 120-test run recorded in E12.
+- A committed request journal and cached responses for recovery. Unknown request
+  attempts fail closed, and resumed runs must keep the original run identity.
+- A maximum local serialized request size, completion-token limits, per-request
+  and total spend reservations, partial-charge retention, and per-provider
+  circuits. Cost bounds depend on advertised prices and a bounded local request
+  envelope; provider billing is not independently guaranteed. Never present a
+  reservation as an invoice ceiling.
+- Deterministic offline scoring for report schema, citation validity, strict and
+  alternative service match, mechanism, remediation correctness, and harmful
+  actions. Crashes, invalid citations and exhausted deadlines remain failures;
+  unattempted or invalid incidents do not inflate agent denominators.
+- A single-prompt baseline with a fixed evidence bundle, one request, the same
+  schema/citation checks, and immutable resume behavior. The no-runbook condition
+  keeps resource limits fixed while changing the tool condition.
 
-## Layout
-```
-sut/         Go. One binary, 7 roles (gateway, auth, orders, inventory,
-             payments, worker, notifications) + fake providers
-deploy/      compose.yaml (mem limits on everything), prometheus rules + promtool
-             tests, alertmanager, loki, tempo, blackbox edge probe, postgres init
-bench/       pagerbench: fault catalogue (faults/catalog.py), runner, stack
-             reset, deploys/flags ledger, noise, CLI
-agent/       pageragent: graph.py (loop), tools/ (14 read-only), schema.py,
-             prompts.py, llm.py, registry.py, tests/
-runbooks/    12 generic per-alert runbooks (must stay free of fault-specific
-             terms; a test and grep check this)
-docs/        DESIGN.md, EVIDENCE.md, ADR/0001–0013, this file
-evidence/    committed raw outputs referenced from EVIDENCE.md
-runs/        local run artifacts (git-ignored)
-```
+The M3 outcome and cost caveats remain exactly as recorded in E11. The new
+controls do not retroactively change that evidence.
+
+## M4 pilot: exact recorded outcomes
+
+The local run is `runs/m4-pilot-20261111/`. Its campaign manifest records
+commit `e98875a38e99456521cc58c4d618cfffd231c7b0` with a dirty working tree,
+started `2026-11-11T07:44:52Z`, Linux x86_64, one `flag-new-pricing` physical
+incident, campaign seed 73, physical seed 1201798311, high load at 28 rps,
+20-second hold, and 360-second detection timeout. A 120-second investigation
+deadline and a $1 campaign budget were configured. The six conditions ran
+serially against the same fault. Their order was rotated, but observations
+change over time; this is a pilot, not an accuracy benchmark or a provider
+ranking.
+
+| Condition | Agent outcome | Strict RCA / remediation | Agent elapsed | Tool calls | Parsed response cost (USD) |
+|---|---|---|---:|---:|---:|
+| GLM tool agent | Complete; cited report valid | Correct / correct | 107.3 s | 23 | 0.00568436220 |
+| GLM single prompt | Complete; cited report valid | Correct / incorrect remediation | 55.6 s | 9 | 0.00051050439 |
+| GLM without runbooks | `deadline_exceeded`; no report | Incorrect / no report | 120.0 s | 26 | 0.00510843564 observed; billing uncertain |
+| Claude tool agent | Complete; cited report valid | Correct / correct | 43.5 s | 24 | 0.01603572300 |
+| Claude single prompt | Failed citation validation; no report | Incorrect / no report | 9.6 s | 9 | 0.00157637700 |
+| Claude without runbooks | Complete; cited report valid | Correct / correct | 43.9 s | 22 | 0.01441053900 |
+
+All six conditions saw the same detected incident with 68.1-second detection
+latency. In the Claude single-prompt transcript, narrative sentences were put
+in `evidence_refs`; the citation validator rejected them because they were not
+evidence IDs. The GLM no-runbook run reached its 120-second deadline. Its
+scorecard retains measured successful-response costs but marks billing
+uncertain. Other costs are sums of parsed successful-response usage, not
+confirmed invoice totals. Do not sum them into a billed-cost claim.
+
+The scorecard (`runs/m4-pilot-20261111/scorecard.json`) records four strict RCA
+matches and three correct remediations out of the six attempted conditions;
+failed/deadline outcomes are scored as incorrect. With one shared physical
+incident, these counts do not support statistical comparisons. The artifacts
+are currently in git-ignored `runs/`, not a committed EVIDENCE entry. Promote a
+sanitized manifest, scorecard and failure analysis into `evidence/` and add a
+new evidence entry before using this pilot as an external claim. Leave E11
+unchanged.
+
+## Operator boundary (M5)
+
+`pagerops` is a distinct local operator tool, not an investigator tool. Its
+proposal builder checks the source report and transcript citations, records
+hashes of the report/transcript/run, and binds the proposal to the exact current
+and previous deployment/configuration. The local executor checks the Docker
+context, Compose project, deployment ledger and target container before it can
+roll back the local lab.
+
+The approval journal and HMAC key require private user-owned files and record
+the OS identity. Stale, changed, expired or already-decided approvals are
+rejected; ambiguous writes require explicit operator reconciliation against
+observed lab state. Execution is dry-run by default. `--execute` is an explicit
+opt-in for approved local lab writes. The loopback approval page and its token
+are a local single-user boundary, not production authentication or a remotely
+hosted control plane. No live rollback/recovery demo has been run for release.
+See [ADR-0016](ADR/0016-guarded-campaign-and-operator-boundary.md).
 
 ## Commands
-| Task | Command |
-|---|---|
-| Python env | `.venv/bin/pip install -e .` (Python 3.12+; the venv is not committed) |
-| Start / stop stack | `make up` / `make down` (`make nuke` also deletes volumes) |
-| Unit tests (Go, Python, promtool) | `make test-unit` |
-| Agent tests only | `make test-agent` |
-| Lint, typecheck | `make lint`, `make typecheck` |
-| Integration | `make test-integration` |
-| List faults | `make faults` |
-| Detection run | `make detect FAULTS=all REPS=1 SEED=1` or `python -m pagerbench run ...` |
-| Summarize a run | `python -m pagerbench summarize runs/<dir>` |
 
-Run checks separately and quote their real output. Go ≥1.23, Docker (OrbStack),
-k6 and golangci-lint are required on the host.
+Use the frozen environment for repeatable setup:
 
-## Hard constraints
-- **The laptop has 8 GB RAM.** The user asked to keep OrbStack and memory use
-  minimal. Do not add services casually, keep `mem_limit` on every container,
-  keep Grafana opt-in (`make up-ui`), run `make down` after runs, run long jobs
-  one at a time.
-- **Never invent numbers.** Users, uptime, throughput, latency, accuracy, cost:
-  every figure needs a `docs/EVIDENCE.md` entry (date, sha, hardware, command,
-  input size, raw result, limitations). Work that needs missing infrastructure
-  gets a local reproducible harness and a PENDING mark.
-- **Process:** milestones end to end in order; small commits; ADR for each
-  significant tradeoff; per-milestone report with what changed, test and
-  benchmark output, limitations, evidence-backed resume bullets and the next
-  most valuable measurement.
-- **Invariants (DESIGN §6):** I1 agent tools are read-only; I2 cited evidence
-  ids must exist; I3 the agent never sees ground truth (tested: it cannot import
-  `pagerbench`; the DB role `pager_ro` is read-only); I7 budgets; I8 resume from
-  checkpoints.
-- **ADR-0011:** when a fault does not page, change the fault or the system,
-  never the alert thresholds.
+```bash
+scripts/bootstrap.sh                 # uv sync --frozen --extra dev
+make test-unit                       # Go, Python and Prometheus rule checks
+make lint                            # golangci-lint, Ruff and config validation
+make typecheck                       # go vet and mypy --strict
+make test-integration                # requires the local stack
+make score RUNS='runs/a runs/b'      # offline; no model calls
+make site                            # build and validate dist/site; no model calls
+```
 
-## Evidence so far (details in docs/EVIDENCE.md)
-- E1–E6: M1 memory, baseline load, trace/log correlation, alert path, rule tests.
-- E7: detect-n4, 104 incidents, 95/100 valid paged.
-- E8: gateway-fd-limit 4/4 after the edge probe (ADR-0012).
-- E9: 26-fault regression at `e3fc5a0`, 26/26 valid, 25/26 detected.
-- E10: db-heavy-query recalibrated to 14 sessions, 4/4 detected.
-- E11: live Morph/Darkbloom attempts, failures, costs and offline replay.
+The default `make bench` campaign makes paid provider calls for up to 100
+physical incidents and six conditions, with a default $10 campaign reservation.
+It is intentionally not a routine check. Obtain the run budget and machine
+availability before invoking it. For a small explicitly approved pilot, the
+CLI supports `pagerbench bench --faults flag-new-pricing --reps 1 --out runs/m4-small-pilot`;
+choose a fresh output path, and keep every failure. Offline rescoring uses
+`pagerbench score <run-dir> --out <new-scorecard.json>`; existing artifacts are
+never overwritten.
 
-## Known issues and traps
-- **db-connection-hog is marginal** (E7 1/3, E9 1/1 at 235 s via the slow
-  alert). Recalibrate the fault if it matters for M4.
-- **Postgres headroom is tight:** db-heavy-query peaks at 40 of 45
-  connections (E10). A decoy deploy needs a connection too; noise is
-  best-effort so it will not error a run.
-- **provider-slow's first alert is EdgeAvailabilityBurnSlow**, not in its
-  expected list. Consider adding it to `faults/catalog.py` (the alert is
-  legitimate, ADR-0012).
-- **Tempo** can be OOM-killed replaying its WAL after an abrupt VM restart. Fix:
-  remove the `pager_tempodata` volume and restart. Restart policies are set.
-  Tempo search drops leading zeros of 128-bit trace ids; the tools re-pad to 32.
-- **OrbStack can be stopped from outside.** Another Claude Code session in
-  `~/Desktop/Projects/apply-agent` ran `compose down` and then stopped OrbStack
-  several times and killed three sweeps. Check `docker ps` before trusting a
-  long run, and ask the user to pause that session for runs over ~15 minutes.
-- **Reset** must delete `{job="edge-probe"}` series and clear firing alerts;
-  `stack.reset_alerting` does this. A reset timeout usually means a leaked alert.
-- A full 26-fault sweep takes ~1.5 h at n=1; the 104-incident run took ~5.7 h.
-- `mypy --strict` is the typecheck. A stale `.mypy_cache` once gave a false
-  error; `rm -rf .mypy_cache` first.
-- Committed alert thresholds are time-compressed 12× (ADR-0006), so "5 m" windows
-  in rules mean 30 s of wall time, etc.
+For the local approval interface, `pagerops serve --port 8766` binds to
+127.0.0.1. Review a proposal before deciding; the separate `serve --execute`
+flag enables approved lab writes. Do not point this tool at remote Docker
+contexts, arbitrary Compose files, or production services.
 
-## Agent design in one paragraph
-LangGraph StateGraph with a SQLite checkpointer. Nodes: llm, tools, nudge,
-force, finish. Each tool result becomes evidence `E1..En`, printed in the
-result. The report is the `submit_report` tool, validated by pydantic
-(`schema.py`); mechanism and action type are closed enums so scoring is exact
-match. Citations are verified against real evidence ids (3 attempts, then
-status `failed`). Budgets (30 LLM calls, token caps) force a final best-guess
-call and status `budget_exhausted`. Tool output is capped at 6,000 chars. Model
-backends: Anthropic (`claude-opus-5-5`, effort medium, prompt caching, server-side
-fallback) and OpenRouter (`z-ai/glm-5.3-flash`, ADR-0014).
-See ADR-0007 and ADR-0013.
+CI details are in `.github/workflows/ci.yml`, `integration.yml`,
+`live-smoke.yml`, and `pages.yml`. The live smoke workflow requires manual
+selection of one provider and makes one paid request. Pages builds `dist/site`;
+building the bundle locally does not publish it.
 
-## Open decisions for the user
-- Provider quota and spend ceiling for M4 (100 incidents × 3 configs × 2 models); current cloud OpenRouter key is configured securely.
-- Whether a sibling "project A" durable-workflow engine exists (DESIGN §13);
-  otherwise keep LangGraph.
-- Demo video for M5 (acceptance is `make bench` plus a recorded demo).
+## Repository map
 
-## Next after M3
-M4: scorer (exact-match mechanism and service, action tolerance per ADR-0010),
-scorecard, single-prompt baseline, no-runbook ablation (`--no-runbooks` exists),
-a second model, `make bench` over ≥100 incidents with confidence intervals. Use
-the existing `results.jsonl` structure and extend it. Keep the detection stage
-and the agent stage separable so a run can be re-scored without re-injecting.
+```text
+sut/         Go microservices and role implementations
+deploy/      Compose, observability, database seed, and local site container
+bench/       Fault catalog, runner, campaign, deterministic scorer
+agent/       Read-only investigator, request journal, baseline, pagerops
+runbooks/    Generic per-alert guidance; keep fault-specific hints out
+scripts/     Setup, provider smoke/audit and static-site build
+site/        Static portfolio and sanitized prerecorded incident data
+docs/        Design, evidence, reports, release status, ADRs and handoff
+evidence/    Committed evidence only; promote validated pilot artifacts here
+runs/        Local run artifacts; git-ignored
+```
+
+## Hard constraints and known limitations
+
+- Keep agent tools read-only and benchmark ground truth inaccessible during
+  investigation (DESIGN I1/I3). Evaluate against truth only after a run.
+- Preserve valid, undetected, invalid, crashed and unrun incidents. Do not rerun
+  or overwrite a failed attempt to make a result look clean.
+- Keep alerts and fault calibration separate (ADR-0011); change fault severity
+  or system configuration rather than tuning page thresholds.
+- The host-sensitive fault exclusions and six E11-era provider outcomes are
+  listed in the evidence log. Do not infer general diagnostic accuracy,
+  provider reliability, cost billing, or remediation quality from the small
+  samples here.
+- Live provider checks are paid. Credentials stay in secret-managed environment
+  variables; never write them to `.env`, logs, evidence or run artifacts.
+- The lab is sized for an 8 GB laptop. Keep container memory limits, Grafana
+  opt-in, avoid simultaneous long jobs, and `make down` after lab work.
+- Several detections depend on host calibration. In particular, E7 records the
+  `db-connection-hog` misses and E10 notes Postgres reached 40/45 connections.
+  Use `docs/EVIDENCE.md` for exact context and limitations.
+
+## Next work, in order
+
+1. Retain E12's CI, security and Alpine 3.24 integration receipts. Recheck the
+   exact release commit before claiming its gates are green; keep the paid
+   provider smoke separately labeled.
+2. Promote the 2026-11-11 pilot artifacts into committed, sanitized evidence;
+   document exact commands, hardware/runtime, cost uncertainty and failure
+   outcomes without modifying E11.
+3. Wait for the running two-observer TLS pilot to finish, then review and retain
+   both condition results, timings and request ledgers. Do not overlap physical
+   fault injection.
+4. Run the predeclared 100-case profile only after the evidence, budget, host and
+   CI gates are ready. Record exclusions, order and cancellation outcomes.
+5. After M4 evaluation, categorize measured failure modes and run targeted
+   improvements as a separately labeled matched follow-up (M6).
+6. Record a complete local approval/recovery demonstration for M5. Public
+   hosting remains blocked until account access permits Pages/repository
+   configuration; do not claim a live public URL in the meantime.
