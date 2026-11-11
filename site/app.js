@@ -147,27 +147,76 @@
     return value ? yes : no;
   }
 
-  function render(cohort) {
+  function statusSummary(counts) {
+    if (!counts || typeof counts !== 'object') return null;
+    return Object.entries(counts).map(([status, count]) => `${status.replaceAll('_', ' ')} × ${count}`).join(' · ');
+  }
+
+  function renderFormal(formal) {
+    const panel = document.getElementById('formal-evaluation');
+    if (!panel || !formal) return;
+    if (formal.status === 'results_available') {
+      const eyebrow = panel.querySelector('.eyebrow');
+      const heading = panel.querySelector('h3');
+      const detail = panel.querySelector('p:last-child');
+      const count = panel.querySelector('.formal-count strong');
+      const countLabel = panel.querySelector('.formal-count span');
+      if (eyebrow) eyebrow.textContent = 'FORMAL COHORT · SCORED';
+      if (heading) heading.textContent = `${formal.plannedPhysicalIncidents} planned physical attempts · results available`;
+      if (detail) detail.textContent = `${formal.physicalIncidentsCompleted} injected physical incidents and ${formal.conditionRecordsCompleted} persisted condition records are in the selected campaign data. The six conditions are paired observations; they are not independent faults. Review per-condition outcomes above.`;
+      if (count) count.textContent = String(formal.physicalIncidentsCompleted);
+      if (countLabel) countLabel.textContent = 'injected cases scored';
+    }
+  }
+
+  function render(cohort, provenance = {}) {
     results.replaceChildren();
     results.setAttribute('aria-busy', 'false');
 
     const summary = append(results, 'div', 'evaluation-summary');
     metric(summary, 'Physical incidents', cohort.plannedPhysicalIncidents ? `${cohort.physicalIncidents}/${cohort.plannedPhysicalIncidents}` : cohort.physicalIncidents, cohort.physicalLabel || 'one injected case in this cohort');
-    metric(summary, 'Strict RCA', `${cohort.strictRca.k}/${cohort.strictRca.n}`, 'correct service and fault mechanism');
-    metric(summary, 'Remediation', `${cohort.remediation.k}/${cohort.remediation.n}`, 'correct prescribed action');
-    metric(summary, 'Valid cited reports', `${cohort.reportSummary.valid}/${cohort.conditionRecords}`, `${cohort.reportSummary.invalid} invalid submission · ${cohort.reportSummary.deadlineExceeded} deadline${cohort.reportSummary.crashed ? ` · ${cohort.reportSummary.crashed} crashed` : ''}${cohort.reportSummary.budgetExhausted ? ` · ${cohort.reportSummary.budgetExhausted} budget exhausted` : ''}`);
+    metric(summary, 'Strict RCA', cohort.strictRca ? `${cohort.strictRca.k}/${cohort.strictRca.n}` : 'See conditions', cohort.strictRca ? 'correct service and fault mechanism' : 'no pooled score across conditions');
+    metric(summary, 'Remediation', cohort.remediation ? `${cohort.remediation.k}/${cohort.remediation.n}` : 'See conditions', cohort.remediation ? 'correct prescribed action' : 'no pooled score across conditions');
+    const reportDenominator = cohort.reportSummary.denominator || cohort.conditionRecords;
+    const reportDetails = `${cohort.reportSummary.invalid} failed/invalid · ${cohort.reportSummary.deadlineExceeded} deadline${cohort.reportSummary.crashed ? ` · ${cohort.reportSummary.crashed} crashed` : ''}${cohort.reportSummary.budgetExhausted ? ` · ${cohort.reportSummary.budgetExhausted} budget exhausted` : ''}`;
+    metric(summary, 'Valid cited reports', `${cohort.reportSummary.valid}/${reportDenominator}`, reportDetails);
 
     const meta = append(results, 'div', 'evaluation-meta');
-    const detection = cohort.detection.status === 'detected'
-      ? `Alert detected after ${cohort.detection.latencySeconds.toFixed(1)} s`
-      : 'Alert not detected';
-    append(meta, 'span', '', `${cohort.fault} · ${detection}${cohort.status === 'aborted' ? ` · ABORTED after first physical case` : ''}`);
+    let detection;
+    if (cohort.detectionSummary) {
+      const stats = cohort.detectionSummary.latencySeconds;
+      detection = `${cohort.detectionSummary.detectedPhysicalAttempts}/${cohort.detectionSummary.plannedPhysicalAttempts} planned attempts detected (${cohort.detectionSummary.actualInjectedPhysicalIncidents} injected)`;
+      if (stats.n) detection += ` · detection latency median ${stats.median}s, p90 ${stats.p90}s (n=${stats.n})`;
+    } else {
+      detection = cohort.detection.status === 'detected'
+        ? `Alert detected after ${cohort.detection.latencySeconds.toFixed(1)} s`
+        : 'Alert not detected';
+    }
+    append(meta, 'span', '', `${cohort.fault} · ${detection}${cohort.status === 'aborted' ? ` · ABORTED${cohort.abortReason ? ` (${cohort.abortReason})` : ''}` : ''}`);
     append(meta, 'span', '', `Started ${new Date(cohort.startedAt).toISOString().replace('T', ' ').slice(0, 16)} UTC`);
     append(meta, 'span', 'source-sha', `Source ${cohort.source.gitSha.slice(0, 12)} · ${cohort.source.dirty ? 'working tree dirty' : 'clean'}`);
+    if (cohort.physicalStatusCounts) append(meta, 'span', '', `Physical scorecard statuses: ${statusSummary(cohort.physicalStatusCounts)}`);
+    if (cohort.physicalResultStatusCounts) append(meta, 'span', '', `Recorded physical results: ${statusSummary(cohort.physicalResultStatusCounts)}`);
+    if (cohort.statusSummary) append(meta, 'span', '', `Condition statuses: ${statusSummary(cohort.statusSummary)}`);
+    if (cohort.plannedConditionRecords) append(meta, 'span', '', `Scorecard rows ${cohort.conditionRecords}/${cohort.plannedConditionRecords} · observed invocations ${cohort.observedInvocations}`);
+    const proposedArchiveHref = cohort.archiveUrl || (provenance.archive ? `./${provenance.archive}` : null);
+    let archiveHref = null;
+    if (proposedArchiveHref) {
+      try {
+        const parsedArchive = new URL(proposedArchiveHref, window.location.href);
+        if (parsedArchive.protocol === 'https:' || parsedArchive.origin === window.location.origin) archiveHref = proposedArchiveHref;
+      } catch {
+        archiveHref = null;
+      }
+    }
+    if (archiveHref) {
+      const archiveLink = append(meta, 'a', 'evaluation-archive-link', 'Archived run evidence ↗');
+      archiveLink.href = archiveHref;
+    }
 
     const heading = append(results, 'div', 'evaluation-table-heading');
-    append(heading, 'h3', '', cohort.status === 'aborted' ? 'First physical case · six observer outcomes' : 'Six paired condition records');
-    append(heading, 'p', '', cohort.status === 'aborted' ? 'One detected fault; next injection cancelled before starting. The remaining 98 physical cases and their observer rows are unrun.' : 'Outcomes shown per condition; denominators remain the six observations of this single physical case.');
+    append(heading, 'h3', '', cohort.conditionHeading || (cohort.status === 'aborted' ? 'First physical case · six observer outcomes' : 'Six paired condition records'));
+    append(heading, 'p', '', cohort.conditionDescription || (cohort.status === 'aborted' ? 'One detected fault; next injection cancelled before starting. The remaining 98 physical cases and their observer rows are unrun.' : 'Outcomes shown per condition; denominators remain the six observations of this single physical case.'));
 
     const tableWrap = append(results, 'div', 'evaluation-table-wrap');
     const table = append(tableWrap, 'table', 'evaluation-table');
@@ -178,7 +227,7 @@
     cohort.conditions.forEach((condition) => {
       const row = append(tbody, 'tr');
       append(row, 'th', 'condition-name', condition.label);
-      append(row, 'td', `agent-status status-${condition.status}`, condition.status.replaceAll('_', ' '));
+      append(row, 'td', `agent-status status-${condition.status}`, statusSummary(condition.statusCounts) || condition.status.replaceAll('_', ' '));
       append(row, 'td', outcomeClass(condition.reportValid), outcomeText(condition.reportValid, 'Valid cited report', 'No valid cited report'));
       append(row, 'td', outcomeClass(condition.strictRca), outcomeText(condition.strictRca, 'Correct', 'Incorrect'));
       append(row, 'td', outcomeClass(condition.remediationCorrect), outcomeText(condition.remediationCorrect, 'Correct', 'Incorrect'));
@@ -199,9 +248,27 @@
       append(ledger, 'p', 'ledger-caveat', 'The campaign ended early. Per-condition parsed costs are incomplete for some observers and do not establish billed totals.');
     } else {
       metric(ledgerGrid, 'Measured requests', cohort.requestLedger.measuredRequests, `${cohort.requestLedger.unknownRequests} unknown request${cohort.requestLedger.unknownRequests === 1 ? '' : 's'}`);
-      metric(ledgerGrid, 'Measured charges / reservations', money(cohort.requestLedger.parsedMeasuredUsd), 'parsed from provider responses');
+      metric(ledgerGrid, 'Parsed measured charges', money(cohort.requestLedger.parsedMeasuredUsd), 'provider-reported response usage');
       metric(ledgerGrid, 'Unknown request reservation', money(cohort.requestLedger.unknownReservationUsd), 'retained reservation, not confirmed spend');
-      append(ledger, 'p', 'ledger-caveat', `Parsed response cost and ledger reservations do not establish a billed total. ${cohort.requestLedger.unknownRequests} request outcomes remain unknown; these figures are not an invoice.`);
+      if (cohort.requestLedger.reservedRequests > 0) metric(ledgerGrid, 'Open reservations', `${cohort.requestLedger.reservedRequests} · ${money(cohort.requestLedger.reservedUsd)}`, 'not yet settled');
+      if (cohort.requestLedger.boundExceededRequests > 0) {
+        metric(ledgerGrid, 'Price-bound failures', `${cohort.requestLedger.boundExceededRequests} · ${money(cohort.requestLedger.boundExceededChargeUsd)}`, `actual known cost; aggregate request bounds were ${money(cohort.requestLedger.boundExceededBoundUsd)}`);
+        const warning = append(ledger, 'p', 'run-abort-note', `The price-bound assumption failed for ${cohort.requestLedger.boundExceededRequests} request(s); the displayed charge is actual known usage, not the reservation.`);
+        warning.setAttribute('role', 'note');
+      }
+      if (cohort.requestLedger.ledgerStates) {
+        const states = Object.entries(cohort.requestLedger.ledgerStates)
+          .map(([state, values]) => `${state}: ${values.requests} · ${money(values.chargeUsd)}`)
+          .join(' | ');
+        append(ledger, 'p', 'ledger-caveat', `Ledger states: ${states}`);
+      }
+      const unknownNote = cohort.requestLedger.unknownRequests === 0
+        ? 'No unknown request outcomes were recorded.'
+        : `${cohort.requestLedger.unknownRequests} request outcomes remain unknown.`;
+      append(ledger, 'p', 'ledger-caveat', `Parsed response cost and ledger reservations do not establish a billed total. ${unknownNote} These figures are not an invoice.`);
+    }
+    if (cohort.abortReason) {
+      append(results, 'p', 'run-abort-note', `Campaign ended with status: ${cohort.abortReason}. Planned but unrun physical attempts and condition records remain in the denominators above.`);
     }
     if (cohort.runSummary) {
       const runNote = append(results, 'p', 'run-abort-note', '');
@@ -216,6 +283,7 @@
     })
     .then((data) => {
       if (!Array.isArray(data.cohorts) || !data.cohorts.length) throw new Error('No scored cohorts are available.');
+      renderFormal(data.formalEvaluation);
       select.replaceChildren();
       data.cohorts.forEach((cohort) => {
         const option = element('option', '', cohort.label);
@@ -226,7 +294,7 @@
         const selected = data.cohorts.find((cohort) => cohort.id === select.value);
         if (selected) render(selected);
       });
-      render(data.cohorts[0]);
+      render(data.cohorts[0], data.provenance || {});
     })
     .catch(() => {
       results.replaceChildren(element('p', 'loading', 'Recorded pilot data could not be loaded. Use the evidence links below to inspect the source records.'));

@@ -71,3 +71,5 @@
   .hero-art{display:none}
   .hero-bottom{position:relative;left:auto;right:auto;bottom:auto;margin-top:30px}
 }
+.evaluation-archive-link{color:#bde4cf;text-decoration:underline;text-underline-offset:3px}
+.evaluation-meta>span{overflow-wrap:anywhere}
