@@ -1,0 +1,91 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.5'
+      - run: uv sync --frozen --extra dev
+      - run: .venv/bin/pytest -q
+  go:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sut
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: sut/go.mod
+          cache-dependency-path: sut/go.sum
+      - run: go test -count=1 ./...
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+  promtool:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test-rules
+      - run: make check-config
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.5'
+      - run: uv sync --frozen --extra dev
+      - run: .venv/bin/ruff check bench agent scripts
+      - run: .venv/bin/ruff format --check bench agent scripts
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: sut/go.mod
+          cache-dependency-path: sut/go.sum
+      - uses: golangci/golangci-lint-action@v7
+        with:
+          version: v2.15.0
+          working-directory: sut
+  types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.5'
+      - run: uv sync --frozen --extra dev
+      - run: .venv/bin/mypy
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: sut/go.mod
+          cache-dependency-path: sut/go.sum
+      - run: cd sut && go vet ./...
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.5'
+      - run: uv export --frozen --extra dev --no-emit-project --no-hashes -o /tmp/requirements.txt
+      - run: uvx --from pip-audit==2.9.0 pip-audit --no-deps -r /tmp/requirements.txt
+      - run: docker run --rm --memory 256m -v "$PWD:/src" ghcr.io/gitleaks/gitleaks:v8.28.0 git /src --redact --exit-code 1
