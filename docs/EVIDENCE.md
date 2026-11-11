@@ -405,7 +405,8 @@ Raw artifacts, including all condition transcripts, invalid submissions and
 request ledgers, are in [m4-pilots-20261111.tar.gz](../evidence/m4-pilots-20261111.tar.gz).
 The [machine-readable summary](../evidence/m4-pilots-20261111.summary.json)
 retains source/configuration scopes and every condition. Checkpoint databases
-are omitted; response transcripts and actual outcomes are retained. Hardware
+are omitted; immutable single-prompt request bundles, response transcripts and
+actual outcomes are retained. Hardware
 and cloud routing are as in E12. Neither pilot is pooled into the formal run.
 
 Commands (with the CLOUD.md tool paths and `PAGER_COMPOSE_FILE`):

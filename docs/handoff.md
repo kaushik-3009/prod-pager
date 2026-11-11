@@ -20,7 +20,7 @@ surface is the static, prerecorded portfolio demo.
 | M1 system under test, observability, SLO alerts | Done; E1–E6 |
 | M2 fault library, runner, detection measurement | Done; E7–E10 |
 | M3 read-only investigation report and replay | Narrow exit met; E11 remains the historical live-model record |
-| M4 scorer, baseline, and ablation | Tools implemented; a one-fault serial pilot is recorded locally; the 100-case evaluation is pending |
+| M4 scorer, baseline, and ablation | Tools implemented; historical pilots are archived in E13; the formal 100-case cohort is active |
 | M5 operator-reviewed rollback | Proposal, local approval interface, journal and guarded executor implemented; end-to-end fault-to-recovery demonstration is pending |
 | M6 improvement loop | Pending after a measured evaluation and separately labeled follow-up |
 
@@ -33,20 +33,17 @@ acceptance state. Keep these limitations visible:
   not six independent faults. This is narrower than the older DESIGN §9 plan of
   25+ faults × 4 seeds per configuration; report the revised scope explicitly.
   The six exclusions and their exact reasons are listed in ADR-0016.
-- The two-observer live pilot is running against the TLS certificate fault. It
-  detected the page at 32 seconds and the two investigators are still running.
-  Keep completion pending until both results and their artifacts are reviewed.
-  Do not inject physical faults concurrently.
+- The formal P2 cohort is active; its latest checkpoint and interpretation
+  limits are recorded below. Keep M4 completion pending until the cohort and
+  its scorecard, ledgers, and artifacts are reviewed.
 - The live M5 rollback recovery flow has not been demonstrated. The public site
   contains no approval, deployment, or remediation controls.
 - GitHub Pages and repository creation returned 403 in the release setup. The
   bundle is locally buildable and its deployment workflow exists, but no public
   URL or TLS-hosted portfolio is claimed.
-- The recorded GitHub CI, including security, and integration workflows passed
-  at PR head `cdb69ec`; receipts are in [E12](EVIDENCE.md#e12-release-guardrails-reproducibility-and-security-checks-2026-11-11).
-  A later local integration run passed after reset using the base Alpine 3.24
-  image built from `b7dfd20`-equivalent code. These results do not replace fresh
-  receipts for a later release commit. Paid provider checks remain manual.
+- GitHub CI, including security, and integration passed for committed head
+  `134e41e`. The older receipts in E12 refer to an earlier head. The active P2
+  run started from source `49debac`. Paid provider checks remain manual.
 
 ## Implemented investigation guardrails
 
@@ -77,9 +74,11 @@ now provide:
 The M3 outcome and cost caveats remain exactly as recorded in E11. The new
 controls do not retroactively change that evidence.
 
-## M4 pilot: exact recorded outcomes
+## Historical M4 pilot: exact recorded outcomes
 
-The local run is `runs/m4-pilot-20261111/`. Its campaign manifest records
+The archived run is `runs/m4-pilot-20261111/`, retained in
+[E13](EVIDENCE.md#e13-serial-and-paired-process-engineering-pilots-2026-11-11). Its
+campaign manifest records
 commit `e98875a38e99456521cc58c4d618cfffd231c7b0` with a dirty working tree,
 started `2026-11-11T07:44:52Z`, Linux x86_64, one `flag-new-pricing` physical
 incident, campaign seed 73, physical seed 1201798311, high load at 28 rps,
@@ -106,14 +105,11 @@ scorecard retains measured successful-response costs but marks billing
 uncertain. Other costs are sums of parsed successful-response usage, not
 confirmed invoice totals. Do not sum them into a billed-cost claim.
 
-The scorecard (`runs/m4-pilot-20261111/scorecard.json`) records four strict RCA
-matches and three correct remediations out of the six attempted conditions;
+The scorecard records four strict RCA matches and three correct remediations
+out of the six attempted conditions;
 failed/deadline outcomes are scored as incorrect. With one shared physical
 incident, these counts do not support statistical comparisons. The artifacts
-are currently in git-ignored `runs/`, not a committed EVIDENCE entry. Promote a
-sanitized manifest, scorecard and failure analysis into `evidence/` and add a
-new evidence entry before using this pilot as an external claim. Leave E11
-unchanged.
+are archived in E13. Leave E11 unchanged.
 
 ## Operator boundary (M5)
 
@@ -201,59 +197,33 @@ runs/        Local run artifacts; git-ignored
   `db-connection-hog` misses and E10 notes Postgres reached 40/45 connections.
   Use `docs/EVIDENCE.md` for exact context and limitations.
 
-## Next work, in order
+## Active continuation — 2026-11-11
 
-1. Retain E12's CI, security and Alpine 3.24 integration receipts. Recheck the
-   exact release commit before claiming its gates are green; keep the paid
-   provider smoke separately labeled.
-2. Promote the 2026-11-11 pilot artifacts into committed, sanitized evidence;
-   document exact commands, hardware/runtime, cost uncertainty and failure
-   outcomes without modifying E11.
-3. Wait for the running two-observer TLS pilot to finish, then review and retain
-   both condition results, timings and request ledgers. Do not overlap physical
-   fault injection.
-4. Run the predeclared 100-case profile only after the evidence, budget, host and
-   CI gates are ready. Record exclusions, order and cancellation outcomes.
-5. After M4 evaluation, categorize measured failure modes and run targeted
-   improvements as a separately labeled matched follow-up (M6).
-6. Record a complete local approval/recovery demonstration for M5. Public
-   hosting remains blocked until account access permits Pages/repository
-   configuration; do not claim a live public URL in the meantime.
+E13/E13a archive the earlier pilots and the explicitly aborted six-observer
+scale cohort. Read those entries and Amendment A in `M4_PROTOCOL.md` before
+interpreting their results. The aborted cohort retains one injected case, one
+attempt cancelled before injection, and 98 unrun cases; preserve that record.
+E12a records the static image patch and mobile clipping fix.
 
-## Active continuation — 2026-11-11 08:38 UTC
+The formal P2 cohort `runs/m4-release100-p2-20261111` is **active**. At 11:21
+UTC it had 24 of 100 physical attempts and 144 observer results, from source
+`49debac`. These are interim counts, not final evaluation results. The six
+condition records per physical case are paired observations; do not describe
+600 records as 600 independent faults or claim final accuracy, provider
+ranking, or cost conclusions before completion and review. Runtime continuation
+details belong in `runtime/continuation.md`; do not rely on transient process or
+session identifiers in this handoff.
 
-The E13 pilots and the explicitly aborted six-observer scale cohort are now
-committed. Read E13/E13a and M4_PROTOCOL.md Amendment A before interpreting any
-scale results. The original cohort retains one injected case, one attempt
-cancelled before injection and 98 unrun cases; do not replace those outcomes.
-The static image patch and actual mobile clipping fix are recorded in E12a.
-The recorded evaluation UI, BLOG.md and PORTFOLIO.md are pushed through
-`56e0003`. CI and integration passed at `49debac`; later commits have their own
-check status. Public hosting remains unverified and source visibility unchanged.
+After P2 completes, preserve all planned rows and request ledgers, review the
+scorecard, and publish only measured outcomes and their failure taxonomy. Then
+run and document the automated local operator recovery demonstration
+(`scripts/demo_rollback.py`, `M5_DEMO.md`); do not describe it as a human
+approval click. M6 changes and a matched follow-up depend on reviewed M4
+results. `scripts/compare_scorecards.py` provides offline paired analysis with
+exploratory fault-ID cluster intervals; it does not establish physical
+equivalence or complete M6 evaluation.
 
-A separately labeled 100-attempt cohort is **actively running**:
-`runs/m4-release100-p2-20261111`, log `/tmp/pager-m4-release100-p2.log`.
-It started at clean `49debac`, uses the original 100 deterministic specs and six
-conditions in waves of two, and has a $10 reservation ceiling, 30 total calls
-and 120-second condition deadline. The first physical case completed without
-429s but retained wrong diagnoses, deadlines, invalid citations and exhaustion.
-That is one case, not a completed benchmark. The parent process is PID 700922
-and the exec polling session is 49285 in this chat. Verify process identity
-before any signal; do not start another physical fault, reset or stack shutdown
-while this run is active. No inference/fault/SUT source edits are authorized as
-part of the ongoing measurement; writing/static packaging can proceed.
-
-Next work remains: finish and archive this cohort with every planned row,
-write its actual report and failure taxonomy, then run the explicit automated
-operator recovery demo (`scripts/demo_rollback.py`, M5_DEMO.md). The demo must
-not be presented as an actual human click. Only after baseline evaluation is
-finished should measured failure categories drive M6 changes and a separately
-labeled matched follow-up. The new `scripts/compare_scorecards.py` performs
-purely offline paired analysis with exploratory fault-ID cluster intervals;
-it does not establish physical equivalence or a completed M6 result.
-
-The actual static server on localhost:8088 is healthy and runs image
-`40d065afed415d42e77dd0c12f9df76c57675f41ba7c6c30ea9383dd6328bf22`;
-it is the recorded build with pending full results, not a live incident console.
-Its same-database Trivy scan had zero HIGH/CRITICAL findings. Do not publish the
-cloud environment or change the private source repository's visibility.
+The portfolio is a static prerecorded bundle, not a live incident console.
+Public hosting remains unverified, and the source repository is private; retain
+the source-access limitation and do not publish the cloud environment. M5's actual
+operator recovery demonstration and M6 remain pending.
