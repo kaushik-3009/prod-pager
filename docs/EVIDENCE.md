@@ -397,3 +397,107 @@ HMAC approval integrity, stale/expired actions and concurrency have offline
 coverage. Live remediation and the larger matched campaign still require their
 own evidence. Cost reservations depend on documented provider-price bounds;
 failed requests can be billable and are never silently treated as free.
+
+## E13. Serial and paired-process engineering pilots (2026-11-11)
+
+**Scope:** two distinct one-physical-incident cohorts, not an accuracy benchmark.
+Raw artifacts, including all condition transcripts, invalid submissions and
+request ledgers, are in [m4-pilots-20261111.tar.gz](../evidence/m4-pilots-20261111.tar.gz).
+The [machine-readable summary](../evidence/m4-pilots-20261111.summary.json)
+retains source/configuration scopes and every condition. Checkpoint databases
+are omitted; response transcripts and actual outcomes are retained. Hardware
+and cloud routing are as in E12. Neither pilot is pooled into the formal run.
+
+Commands (with the CLOUD.md tool paths and `PAGER_COMPOSE_FILE`):
+
+```bash
+.venv/bin/python -u -m pagerbench bench --faults flag-new-pricing --reps 1 --seed 73 --budget-usd 1 --out runs/m4-pilot-20261111
+.venv/bin/python -u -m pagerbench bench --faults provider-cert-expired --reps 1 --seed 74 --budget-usd 1 --parallel-conditions 2 --out runs/m4-parallel-pilot-20261111
+```
+
+The serial pilot records `e98875a` with a dirty working tree containing release
+workflow/documentation work, and the earlier Go 1.27.3 SUT build. The paired
+pilot records `bf58732` with documentation work pending; it uses the Go 1.27.4 /
+Alpine 3.24 image. The pure offline reporting extension at `e5b129a` was added
+while the paired pilot ran; inference prompts, tools and budgets were unchanged.
+Both pilots use the six declared model/strategy conditions, 30 total calls,
+120-second investigation deadline, 4096 maximum output tokens, bounded request
+size and a $1 reservation limit. Their original schema-hash metadata covered
+the evidence registry and omitted the report tool; `a000398` corrects that
+metadata for the subsequent formal run. Original pilot manifests are preserved.
+
+| Cohort | Physical detection | Complete cited reports | Invalid report outcomes | Deadline outcomes | Strict RCA / six conditions | Remediation / six conditions |
+|---|---|---|---|---|---|---|
+| Serial flag | Detected in 68.1 s | 4 | 1 | 1 | 4/6 | 3/6 |
+| Two-observer certificate | Detected in 32.0 s | 3 | 2 | 1 | 3/6 | 3/6 |
+
+All incomplete outcomes stay incorrect in RCA scoring. The flag single-prompt
+Claude submission put prose into evidence-ID fields; citation validation
+rejected it. The paired baseline failures and the GLM no-runbook deadlines are
+retained, not repaired or relabeled as valid reports. There was no campaign
+abort in either pilot. A successful process path does not imply successful
+model diagnosis or six-observer performance.
+
+The serial request ledger contains 58 measured requests and one unknown request:
+$0.04332594123 parsed charges and a retained $0.01 reservation. The paired ledger
+contains 61 measured requests and one unknown request: $0.0437065992 parsed
+charges and a retained $0.01 reservation. These are distinct from assured billed
+totals. Costs, tokens, report fields and any uncertainty remain available per
+condition; failed/deadline requests must not be treated as free.
+
+The pilots establish engineering observations on two selected faults, with
+source, fault, order and concurrency differences. They support no model ranking
+or general success-rate claim. The formal 100-attempt run has its own
+[prospective protocol](M4_PROTOCOL.md), clean source manifest and future evidence
+entry; starting that run does not establish its completion.
+
+### E13a. Aborted six-observer scale cohort and provider recheck
+
+The prospective scale command in M4_PROTOCOL.md started at clean
+`a000398e9b0d7a7e1a890956a6246c60177c286d`, 2026-11-11 08:17:29 UTC.
+Its [complete retained archive](../evidence/m4-aborted-p6-20261111.tar.gz)
+contains the 100-case plan, all 600 planned scorecard rows, actual artifacts and
+request ledger. One queue-poison physical incident was injected and detected
+in 44.0 seconds. All three Morph conditions crashed on upstream HTTP 429.
+Claude's no-runbook condition completed; its single-prompt condition failed
+validation and its tool agent exhausted the budget. These results are retained
+as failures where appropriate; they are not replaced with later observations.
+
+After all six first-case rows were persisted, the operator sent SIGTERM to the
+owned campaign process. It stopped gracefully: the second physical attempt was
+cancelled **before injection**, six condition rows were not started, and the
+remaining 98 physical cases were unrun. The scorecard records `cancelled`;
+`make` reported the underlying exit 130. No campaign children remained.
+The ledger retained $0.037734 measured response charges and $0.03 in unknown
+request reservations. This is not a completed 100-case benchmark or an assured
+invoice total.
+
+A fresh one-attempt, 1024-output-token `record_value` tool check subsequently
+succeeded for Morph and Relace; Darkbloom returned 429. The upstream response
+says the GLM endpoint is temporarily rate-limited and does not establish why.
+Six concurrent observers are a plausible contributor, not a proven cause.
+Amendment A prospectively declares a new two-observer cohort and requires both
+cohorts to be reported without pooling away failures. Neither smoke success nor
+starting the amended run establishes successful investigation or M4 completion.
+
+### E12a. Static deployment image security patch (2026-11-11)
+
+The digest-pinned Nginx static image was exported with `docker save` and scanned
+without a Docker socket using checksum-verified official Trivy 0.76.2:
+`trivy image --input /tmp/pager-portfolio-image.tar --scanners vuln --severity HIGH,CRITICAL --format json`.
+The original scan found **12 package findings** (one critical, eleven high;
+ten distinct CVEs). These establish package presence, not exploitability.
+A separate candidate upgrades packages using Alpine's signed repositories and
+an optional BuildKit CA secret, without disabling TLS verification. It passed
+`nginx -t` with network disabled and scanned with **zero HIGH/CRITICAL findings**
+using the same database (updated 2026-11-10T19:01:23Z). This does not claim zero
+vulnerabilities at other severities or future dates.
+
+Before/after machine-readable receipts, exact affected installed package
+versions, verified tool checksum and both image IDs are in
+[static-image-security-20261111.tar.gz](../evidence/static-image-security-20261111.tar.gz).
+The candidate was built from the preceding static bundle; the lab SUT and live
+investigator were untouched. Final UI deployment needs a fresh build and scan.
+The base image is digest pinned, but `apk upgrade` intentionally selects current
+signed security updates: Docker build cache can retain an older layer. Use a
+fresh no-cache build, retain its resulting image ID and rescan before deployment.

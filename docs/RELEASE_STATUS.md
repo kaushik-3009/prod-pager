@@ -15,8 +15,8 @@ This is not a production SRE service or an autonomous remediation product.
 | No-runbook ablation | Implemented | Same resource ceilings, explicitly different tool condition. |
 | Two live models | Tool-call checks passed | GLM-5.3-flash/Morph and Claude Haiku 5.5/Anthropic; investigation outcomes are measured separately. |
 | Paired live pilot | Serial pilot completed | Six condition records retained, including invalid citations and a deadline; not an accuracy benchmark. |
-| Parallel-condition pilot | Completed; raw archive pending | Two observers on one TLS fault; three complete, two failed reports, one deadline; no runner failure. |
-| 100-case evaluation | Pending | [Prospective protocol](M4_PROTOCOL.md): portable 20-fault profile × five repetitions, six concurrent observers, explicit exclusions and temporal limitations. |
+| Parallel-condition pilot | Recorded in E13 | Two observers on one TLS fault; three complete, two failed reports, one deadline; no runner failure. |
+| 100-case evaluation | Revised cohort pending | [Prospective protocol](M4_PROTOCOL.md): portable 20-fault profile × five repetitions, two concurrent observers under Amendment A; initial six-observer cohort retained after upstream 429 failures. |
 | Improvement loop | Pending after evaluation | Classify measured failures, make targeted changes, then run a separately labeled matched follow-up. |
 | Approval proposal | Implemented and tested | Validates source report/citations and binds exact previous deploy/config and source hashes. |
 | Approval authentication | Local operator boundary | Private token and HMAC files; OS identity recorded; not multi-user or production authentication. |
@@ -26,7 +26,7 @@ This is not a production SRE service or an autonomous remediation product.
 | Security checks | Passed at recorded source scopes | Python audit and CI secret scan passed; reachable x/net and Go standard-library findings patched. Go 1.27.4 scan has no reachable findings; see E12. |
 | CI | Passed at `cdb69ec`; later checks running | Independent Python, Go, rule, lint, type and security jobs; integration is a separate check; paid checks are manual-only. |
 | Public demo | Built and browser-checked | Real recorded cases, clear failure states, citations, safe Markdown and mobile layouts; no paid or write controls. |
-| Static deployment package | Verified locally | Digest-pinned non-root Nginx, read-only filesystem, private loopback port, security headers, healthy local probe. |
+| Static deployment package | Patched candidate verified; final UI rebuild pending | Digest-pinned non-root Nginx, read-only filesystem, private loopback port, security headers, healthy local probe. Same-database scan improved from 12 HIGH/CRITICAL findings to 0; see E12a. |
 | Public hosting and TLS | External permission blocker | GitHub returns 403 for Pages management and repository creation. No private source visibility was changed. No public URL or TLS deployment is claimed. |
 | License and collaboration | Implemented | MIT license, contribution/security guidance and release checklist. |
 | Source delivery | Pushed; draft PR open | `codex/release-candidate`, pull request #1. Final integration/tag wait for gates. |

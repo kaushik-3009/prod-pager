@@ -1,4 +1,10 @@
+# syntax=docker/dockerfile:1
 FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+# Patch distribution packages against Alpine's signed repositories. A build
+# behind a TLS-inspecting proxy can provide a combined trust bundle as a secret.
+USER root
+RUN --mount=type=secret,id=site_ca,target=/etc/ssl/cert.pem,required=false \
+    apk upgrade --no-cache
 COPY --chown=101:101 . /usr/share/nginx/html/
 COPY <<'NGINX' /etc/nginx/conf.d/default.conf
 server {

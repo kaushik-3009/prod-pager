@@ -19,6 +19,10 @@ from markdown_it import MarkdownIt
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist" / "site"
 EVIDENCE_NAMES = {
+    "static-image-security-20261111.tar.gz",
+    "m4-aborted-p6-20261111.tar.gz",
+    "m4-pilots-20261111.tar.gz",
+    "m4-pilots-20261111.summary.json",
     "release-checks-20261111.tar.gz",
     "m1-docker-stats-under-load.txt",
     "m1-k6-20rps-3m.json",
@@ -39,6 +43,7 @@ EVIDENCE_NAMES = {
     "m3-regress-26x1-e3fc5a0.summary.md",
 }
 SECRET_PATTERNS = [
+    re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----"),
     re.compile(rb"sk-or-v1-[0-9a-fA-F]{32,}"),
     re.compile(rb"\bsk-[A-Za-z0-9_-]{24,}"),
     re.compile(rb"\bBearer\s+[A-Za-z0-9._~+/=-]{24,}", re.I),
@@ -88,8 +93,10 @@ def check_secrets(paths: list[Path]) -> tuple[bool, int]:
             try:
                 with tarfile.open(path, "r:gz") as archive:
                     for member in archive.getmembers():
-                        if not member.isfile() or member.size > 16 * 1024 * 1024:
+                        if not member.isfile():
                             continue
+                        if member.size > 16 * 1024 * 1024:
+                            return False, scanned
                         stream = archive.extractfile(member)
                         if stream and has_secret(stream.read()):
                             return False, scanned + 1
@@ -108,7 +115,10 @@ def check_secrets(paths: list[Path]) -> tuple[bool, int]:
 
 
 def has_secret(data: bytes) -> bool:
-    return any(pattern.search(data) for pattern in SECRET_PATTERNS)
+    values = (os.environ.get(name, "") for name in ("OPENROUTER_API_KEY", "ANTHROPIC_API_KEY"))
+    return any(pattern.search(data) for pattern in SECRET_PATTERNS) or any(
+        len(value) >= 16 and value.encode() in data for value in values
+    )
 
 
 def github_slug(text: str) -> str:
@@ -312,6 +322,11 @@ def source_rewrite_site(html_text: str) -> str:
     for old, new in replacements.items():
         html_text = html_text.replace(f'href="{old}"', f'href="{new}"')
     html_text = re.sub(r'href="\.\./evidence/([^\"]+)"', r'href="./evidence/\1"', html_text)
+    html_text = re.sub(
+        r'href="\.\./([^"#]+)\.md(#[^"]*)?"',
+        lambda match: f'href="./{match[1]}.html{match[2] or ""}"',
+        html_text,
+    )
     return html_text
 
 
@@ -334,6 +349,7 @@ def main() -> int:
         ROOT / "site/docs.css",
         ROOT / "site/app.js",
         ROOT / "site/data/incidents.json",
+        ROOT / "site/data/evaluation.json",
         ROOT / "LICENSE",
         ROOT / "docs/presentation.html",
     ]
@@ -355,6 +371,7 @@ def main() -> int:
     shutil.copy2(ROOT / "site/app.js", out / "app.js")
     (out / "data").mkdir()
     shutil.copy2(ROOT / "site/data/incidents.json", out / "data/incidents.json")
+    shutil.copy2(ROOT / "site/data/evaluation.json", out / "data/evaluation.json")
     index = source_rewrite_site((ROOT / "site/index.html").read_text(encoding="utf-8"))
     (out / "index.html").write_text(index, encoding="utf-8")
     (out / "docs").mkdir(parents=True, exist_ok=True)

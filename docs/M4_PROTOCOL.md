@@ -67,3 +67,33 @@ Any improvement changes are made after this run, with a separate source/hash
 and a labeled matched follow-up. No alert threshold or benchmark truth is tuned
 to improve results. An aborted run retains planned-but-unrun cases and the exact
 stop reason; it does not establish the 100-attempt exit.
+
+## Amendment A — lower observer concurrency (2026-11-11, before the new cohort)
+
+The six-observer cohort at clean source `a000398` was explicitly stopped after
+its first detected physical incident produced three Morph HTTP 429 failures.
+All six condition outcomes are retained, together with a second physical attempt
+cancelled before injection and 98 unrun cases. Its scorecard records
+`abort_reason: cancelled`; this was an operator decision, not a hidden automatic
+retry or a completed 100-case experiment. The provider message identifies
+upstream rate limiting without establishing its cause. Concurrency is a
+plausible contributor, not a proven diagnosis. The original prospective protocol
+and cohort are retained above and in the source history.
+
+A new, separately labeled cohort uses **two** concurrent observers; all other
+experiment settings, fault plans and model conditions remain unchanged. The
+same deterministic seeds support case matching, but failed observations in the
+first cohort are never replaced or pooled away. The two-observer engineering
+pilot establishes that this process path ran; it does not promise rate-limit
+immunity. The new run must retain any further provider failures and stop reasons.
+After stopping, fresh one-request tool checks succeeded for Morph and Relace;
+Darkbloom returned HTTP 429. Smoke checks are not diagnosis results.
+
+```bash
+export PYTHONUNBUFFERED=1
+make bench BENCH_ARGS='--faults portable --reps 5 --seed 20261111 --budget-usd 10 --max-llm-calls 30 --deadline-s 120 --parallel-conditions 2 --out runs/m4-release100-p2-20261111'
+```
+
+Do not describe results from this revised cohort as the original six-observer
+protocol. Report both cohorts and this adaptation, including the possibility
+that upstream conditions changed between them.

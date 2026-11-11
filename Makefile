@@ -78,7 +78,8 @@ site: ## build and validate the static portfolio; no model calls
 	$(PY) scripts/build_site.py
 
 site-image: site ## build the credential-free, non-root static website image
-	docker build -t pager-portfolio:$${SITE_TAG:-dev} -f deploy/site.Dockerfile dist/site
+	args=(); if [[ -n "$${SITE_BUILD_SECRET:-}" ]]; then args+=(--secret "id=site_ca,src=$${SITE_BUILD_SECRET}"); fi; \
+	docker build "$${args[@]}" -t pager-portfolio:$${SITE_TAG:-dev} -f deploy/site.Dockerfile dist/site
 
 site-up: site-image ## serve the portfolio privately on localhost:8088
 	docker compose -f deploy/site.compose.yaml up -d --wait
