@@ -523,25 +523,30 @@ def test_request_journal_replays_completed_and_rejects_changed_request(tmp_path:
 
 
 def test_deadline_interrupts_model_and_blocks_retry(tmp_path: Path) -> None:
-    import time
+    import signal
+
+    entered = False
 
     class SlowModel(ScriptedModel):
         def create(
             self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
         ) -> dict[str, Any]:
-            time.sleep(1)
-            return super().create(system, messages, tools)
+            nonlocal entered
+            entered = True
+            signal.raise_signal(signal.SIGALRM)
+            raise AssertionError("deadline signal did not interrupt request")
 
     cp = tmp_path / "deadline.sqlite"
-    state = run(investigator(SlowModel([])), "deadline", "alert", checkpoint_path=cp, deadline_s=0.05)
+    state = run(investigator(SlowModel([])), "deadline", "alert", checkpoint_path=cp, deadline_s=30)
     assert state["status"] == "deadline_exceeded"
+    assert entered
     fresh = ScriptedModel([])
     again = run(investigator(fresh), "deadline", "alert", checkpoint_path=cp)
     assert again["status"] == "failed" and fresh.calls == 0
 
 
 def test_single_request_deadline_propagates(tmp_path: Path) -> None:
-    import time
+    import signal
 
     from pageragent.graph import InvestigationInterrupted
 
@@ -549,12 +554,12 @@ def test_single_request_deadline_propagates(tmp_path: Path) -> None:
         def create(
             self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
         ) -> dict[str, Any]:
-            time.sleep(1)
-            raise AssertionError("deadline did not interrupt request")
+            signal.raise_signal(signal.SIGALRM)
+            raise AssertionError("deadline signal did not interrupt request")
 
     state = initial_state("single-deadline", "alert")
     with pytest.raises(InvestigationInterrupted) as caught:
-        run_single(investigator(SlowModel([])), state, state["messages"], tmp_path / "cp", deadline_s=0.05)
+        run_single(investigator(SlowModel([])), state, state["messages"], tmp_path / "cp", deadline_s=30)
     assert caught.value.status == "deadline_exceeded"
     with pytest.raises(RequestInterrupted, match="outcome unknown"):
         run_single(investigator(ScriptedModel([])), state, state["messages"], tmp_path / "cp")
