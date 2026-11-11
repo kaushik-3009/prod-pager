@@ -221,3 +221,62 @@ def test_report_proposal_rejects_missing_citations_and_unsupported_actions(tmp_p
     run.write_text(json.dumps({"incident_id": "test", "status": "budget_exhausted"}))
     with pytest.raises(ValueError, match="budget exhaustion"):
         read_report(report_path, transcript, run, False)
+
+
+def test_proposal_version_constraints_are_bound_to_ledger(tmp_path, monkeypatch):
+    import json
+    from contextlib import nullcontext
+    from pathlib import Path
+
+    from pagerops.proposal import propose_from_report
+
+    report = json.loads((Path(__file__).parent / "fixtures" / "morph-flag-expected.json").read_text())[
+        "report"
+    ]
+    report["remediation"].update(action_type="rollback", target="orders", params={"to_version": "v1.0.0"})
+    report_path, transcript, run = (tmp_path / "report.json", tmp_path / "transcript", tmp_path / "run.json")
+    transcript.write_text(
+        "\n".join(json.dumps({"kind": "tool", "evidence_id": f"E{i}"}) for i in range(1, 100))
+    )
+    run.write_text(json.dumps({"incident_id": "test", "status": "complete"}))
+
+    class Connection:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def execute(self, *args):
+            return self
+
+        def fetchall(self):
+            return [(42, "v1.4.0", {}), (41, "v1.0.0", {})]
+
+    monkeypatch.setattr("pagerops.proposal.deploys.control_lock", nullcontext)
+    monkeypatch.setattr("pagerops.proposal.psycopg.connect", lambda *args, **kwargs: Connection())
+    store = Actions(tmp_path / "actions.db")
+
+    def propose(params):
+        report["remediation"]["params"] = params
+        report_path.write_text(json.dumps(report))
+        return propose_from_report(store, Adapter(), report_path, transcript, run)
+
+    for params in (
+        {},
+        {"to_version": "v1.0.0"},
+        {"from_version": "v1.4.0", "to_version": "v1.0.0"},
+        {"from": "v1.4.0", "to": "v1.0.0"},
+    ):
+        action = propose(params)
+        payload = json.loads(store.get(action)["payload"])
+        assert json.loads(payload["provenance"]["report_version_constraints"]) == params
+        assert payload["previous_version"] == "v1.0.0"
+    for params in (
+        {"from_version": "v1.3.0"},
+        {"to_version": "v1.1.0"},
+        {"to": "v1.0.0", "to_version": "v1.0.0"},
+        {"unexpected": "x"},
+    ):
+        with pytest.raises(ValueError):
+            propose(params)

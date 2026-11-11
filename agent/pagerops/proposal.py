@@ -44,20 +44,33 @@ def read_report(
     if validated is None:
         raise ValueError(f"invalid report: {error}")
     remediation = validated["remediation"]
-    if (
-        remediation["action_type"] != "rollback"
-        or remediation["target"] not in SERVICES
-        or remediation["params"]
-    ):
-        raise ValueError("only rollback of a lab app service without parameters is supported")
+    if remediation["action_type"] != "rollback" or remediation["target"] not in SERVICES:
+        raise ValueError("only rollback of a lab app service is supported")
+    params = remediation["params"]
+    if set(params) - {"from", "from_version", "to", "to_version"}:
+        raise ValueError("unsupported rollback parameter")
+    if {"from", "from_version"} <= set(params) or {"to", "to_version"} <= set(params):
+        raise ValueError("duplicate rollback version constraint")
     provenance = {
         "report_sha256": hashlib.sha256(report_bytes).hexdigest(),
         "transcript_sha256": hashlib.sha256(transcript_bytes).hexdigest(),
         "run_sha256": hashlib.sha256(run_bytes).hexdigest(),
         "run_status": str(status),
+        "report_version_constraints": json.dumps(params, sort_keys=True, separators=(",", ":")),
         "budget_exhaustion_acknowledged": str(status == "budget_exhausted").lower(),
     }
     return validated, run, set(evidence), provenance
+
+
+def validate_versions(params: dict[str, str], current: str, previous: str) -> None:
+    for key, expected in (
+        ("from", current),
+        ("from_version", current),
+        ("to", previous),
+        ("to_version", previous),
+    ):
+        if key in params and params[key] != expected:
+            raise ValueError(f"rollback {key} does not match the deployment ledger")
 
 
 def propose_from_report(
@@ -79,6 +92,7 @@ def propose_from_report(
             ).fetchall()
         if len(rows) != 2:
             raise ValueError("rollback requires two deployment records")
+        validate_versions(remediation["params"], rows[0][1], rows[1][1])
         snapshot = {
             "target": target,
             "deploy_id": rows[0][0],

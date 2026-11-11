@@ -5,7 +5,11 @@ provider. It resets the lab, injects the `orders-bad-deploy-pricing` fault,
 waits for a critical alert, and runs the investigator while the fault is active.
 It does not manufacture a report or force a rollback recommendation. If the
 investigation does not produce a valid cited rollback proposal for `orders`, the
-demonstration stops and records the outcome.
+demonstration stops and records the outcome. Rollback parameters may contain
+`from_version`/`to_version` (or `from`/`to`) only when they match the current
+and previous ledger versions. Duplicate aliases and other parameters are
+rejected. The supplied constraints and report hash are retained in the signed
+proposal; execution uses the approved ledger snapshot.
 
 Run it only after other campaigns and lab jobs have stopped. Follow `CLOUD.md`
 for the Compose file, k6, and credentials. The selected provider may incur API
