@@ -20,7 +20,7 @@ surface is the static, prerecorded portfolio demo.
 | M1 system under test, observability, SLO alerts | Done; E1–E6 |
 | M2 fault library, runner, detection measurement | Done; E7–E10 |
 | M3 read-only investigation report and replay | Narrow exit met; E11 remains the historical live-model record |
-| M4 scorer, baseline, and ablation | Tools implemented; historical pilots are archived in E13; the formal 100-case cohort is active |
+| M4 scorer, baseline, and ablation | Tools implemented; historical pilots are in E13; P2 funding-stopped at a partial checkpoint in E14; 100-attempt exit pending |
 | M5 operator-reviewed rollback | Proposal, local approval interface, journal and guarded executor implemented; end-to-end fault-to-recovery demonstration is pending |
 | M6 improvement loop | Pending after a measured evaluation and separately labeled follow-up |
 
@@ -33,17 +33,18 @@ acceptance state. Keep these limitations visible:
   not six independent faults. This is narrower than the older DESIGN §9 plan of
   25+ faults × 4 seeds per configuration; report the revised scope explicitly.
   The six exclusions and their exact reasons are listed in ADR-0016.
-- The formal P2 cohort is active; its latest checkpoint and interpretation
-  limits are recorded below. Keep M4 completion pending until the cohort and
-  its scorecard, ledgers, and artifacts are reviewed.
+- P2 stopped before the planned 100 physical attempts. Its outcomes, provider
+  failures, funding limitation and safe continuation boundary are recorded in
+  the [M4 interim report](M4_REPORT.md) and [E14](EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11).
+  The M4 completion gate remains pending.
 - The live M5 rollback recovery flow has not been demonstrated. The public site
   contains no approval, deployment, or remediation controls.
 - GitHub Pages and repository creation returned 403 in the release setup. The
   bundle is locally buildable and its deployment workflow exists, but no public
   URL or TLS-hosted portfolio is claimed.
-- GitHub CI, including security, and integration passed for committed head
-  `134e41e`. The older receipts in E12 refer to an earlier head. The active P2
-  run started from source `49debac`. Paid provider checks remain manual.
+- GitHub CI, including security, and integration passed at `abf5859`. Newer
+  changes require fresh checks. P2 launched from clean source `49debac`; paid
+  provider checks remain manual.
 
 ## Implemented investigation guardrails
 
@@ -197,7 +198,7 @@ runs/        Local run artifacts; git-ignored
   `db-connection-hog` misses and E10 notes Postgres reached 40/45 connections.
   Use `docs/EVIDENCE.md` for exact context and limitations.
 
-## Active continuation — 2026-11-11
+## Current continuation — 2026-11-11
 
 E13/E13a archive the earlier pilots and the explicitly aborted six-observer
 scale cohort. Read those entries and Amendment A in `M4_PROTOCOL.md` before
@@ -205,25 +206,30 @@ interpreting their results. The aborted cohort retains one injected case, one
 attempt cancelled before injection, and 98 unrun cases; preserve that record.
 E12a records the static image patch and mobile clipping fix.
 
-The formal P2 cohort `runs/m4-release100-p2-20261111` is **active**. At 11:21
-UTC it had 24 of 100 physical attempts and 144 observer results, from source
-`49debac`. These are interim counts, not final evaluation results. The six
-condition records per physical case are paired observations; do not describe
-600 records as 600 independent faults or claim final accuracy, provider
-ranking, or cost conclusions before completion and review. Runtime continuation
-details belong in `runtime/continuation.md`; do not rely on transient process or
-session identifiers in this handoff.
+P2 stopped after five HTTP 402 responses in case 076 because provider account
+credits were unavailable. The campaign's local $10 reservation had headroom;
+account billing totals and key identifiers are not part of the release record.
+The snapshot retains 77 injected attempts, 74 detected and three undetected
+`db-connection-hog` faults, one index 077 attempt cancelled before injection,
+and 22 unrun cases. Five case-076 HTTP 402 responses and two Anthropic HTTP 429
+responses in case 052 remain recorded; their causes are not generalized. The
+74 detected incidents produced 444 observed invocations across six paired
+conditions. This is not a completed 100-attempt evaluation. See the
+[interim report](M4_REPORT.md) and [E14](EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11).
 
-After P2 completes, preserve all planned rows and request ledgers, review the
-scorecard, and publish only measured outcomes and their failure taxonomy. Then
-run and document the automated local operator recovery demonstration
+A top-up was requested asynchronously. Resume only the same original run after
+funding and the environment are verified; it may continue only at indices
+078–099. Never retry index 077 or earlier unknown request outcomes. Preserve
+the funding-stop snapshot, and publish no full-campaign conclusion until all
+planned outcomes and ledgers are reviewed.
+
+Next, complete any permitted continuation and review its failure taxonomy.
+Then run and document the automated local operator recovery demo
 (`scripts/demo_rollback.py`, `M5_DEMO.md`); do not describe it as a human
-approval click. M6 changes and a matched follow-up depend on reviewed M4
-results. `scripts/compare_scorecards.py` provides offline paired analysis with
-exploratory fault-ID cluster intervals; it does not establish physical
-equivalence or complete M6 evaluation.
+approval click. M5's actual demo and M6's matched follow-up remain pending.
+GitHub Pages and repository creation still return 403; the source repository
+is private. Do not publish the cloud environment.
 
 The portfolio is a static prerecorded bundle, not a live incident console.
 Public hosting remains unverified, and the source repository is private; retain
-the source-access limitation and do not publish the cloud environment. M5's actual
-operator recovery demonstration and M6 remain pending.
+the source-access limitation and do not publish the cloud environment.

@@ -18,7 +18,9 @@ from markdown_it import MarkdownIt
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist" / "site"
+MAX_ARCHIVE_MEMBER_BYTES = 32 * 1024 * 1024
 EVIDENCE_NAMES = {
+    "m4-funding-stop-20261111.tar.gz",
     "static-image-security-20261111.tar.gz",
     "m4-aborted-p6-20261111.tar.gz",
     "m4-pilots-20261111.tar.gz",
@@ -95,7 +97,7 @@ def check_secrets(paths: list[Path]) -> tuple[bool, int]:
                     for member in archive.getmembers():
                         if not member.isfile():
                             continue
-                        if member.size > 16 * 1024 * 1024:
+                        if member.size > MAX_ARCHIVE_MEMBER_BYTES:
                             return False, scanned
                         stream = archive.extractfile(member)
                         if stream and has_secret(stream.read()):

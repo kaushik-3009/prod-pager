@@ -514,3 +514,100 @@ unverified. Chromium checked all three recorded evaluation cohorts on that
 running server with no page errors. At 390 px viewport width all six M3 reports
 fit within their 348 px panels after correcting a min-content grid overflow;
 page-level width alone had failed to reveal the clipped nested panels.
+
+### E14. Two-observer campaign checkpoint: funding stop (2026-11-11)
+
+**Partial, not the 100-attempt exit.** The amended cohort began at 08:29:51 UTC
+from clean `49debac6be322608c1f9900305ac857c4f2268bd`. Its immutable
+[funding-stop archive](../evidence/m4-funding-stop-20261111.tar.gz) and
+[interim report](M4_REPORT.md) retain the plan, all 600 scorecard rows, observed
+transcripts, reports, first contexts, immutable single-prompt inputs and request
+ledger. The archive SHA-256 is
+`dc1430557b2b56fa0609554ab07092be96d642c6ea461b405129e493c77167ce`.
+
+The manifest records Linux 6.18.57, x86_64 and glibc 2.41. The controller receipt
+records the same running machine at checkpoint time: five logical/affinity CPUs
+and `MemTotal: 34906004 kB`. The CPU model was not captured at launch. The
+actual cloud Compose configuration is retained as `controller/cloud-base.json`;
+this is not a validation of the original 8 GB laptop resource profile. A
+checkpoint checkout at `abf5859` includes later operator, documentation,
+packaging and offline-analysis work. Its investigation, benchmark, SUT, alert,
+load and runbook paths have no differences from the launch source; the
+controller receipt lists the checked paths. Do not call the whole later
+checkout the original commit.
+
+The exact launch settings were:
+
+```bash
+export PAGER_COMPOSE_FILE="$PWD/runtime/cloud-base.json"
+export PYTHONUNBUFFERED=1
+make bench BENCH_ARGS='--faults portable --reps 5 --seed 20261111 --budget-usd 10 --max-llm-calls 30 --deadline-s 120 --parallel-conditions 2 --out runs/m4-release100-p2-20261111'
+```
+
+Twenty portable fault types × five repetitions planned 100 physical attempts
+and six paired conditions each. Each condition had a 120-second deadline,
+30 total model calls, 4096 output tokens and a 64 KiB request envelope. The
+per-request/per-investigation reservation assumptions differ by model:
+GLM $0.01/$0.30 and Haiku $0.015/$0.45. Equal call and time ceilings are not
+equal dollar budgets. These controls depend on advertised prices and are not
+assured invoice ceilings. Amendment A, exclusions and timing limitations remain
+in [the prospective protocol](M4_PROTOCOL.md).
+
+At case 076, five conditions returned HTTP 402 for insufficient available
+account credits. This was external to the local $10 campaign reservation;
+provider routes shared that account funding. No output limit, model or route
+was changed to repair a measured condition. The operator sent SIGTERM to the
+identity-verified campaign parent. Cleanup completed, no revert error was
+recorded, the scorecard says `abort_reason: cancelled`, and `make` reported exit
+130. The exact signal timestamp was not separately captured; the controller
+stop receipt was written at 17:26:55 UTC. Case 077 was cancelled during
+pre-injection preparation, with `injected_at: null`, `status: error` and all six
+conditions not started.
+
+The snapshot contains 77 injected attempts: 74 detected and three undetected
+(`db-connection-hog`, indices 043, 045 and 067). Together with the one
+pre-injection cancellation and 22 unrun attempts, these account for the entire
+100-attempt plan. The 74 detected attempts produced 444 observed condition
+invocations: 225 complete, 97 budget-exhausted, 23 deadline-exceeded, 92 failed
+and seven crashed. Two crashes were upstream Anthropic 429s in case 052; five
+were the 402 outcomes in case 076. Successful parsed responses occurred between
+the 429s, consistent with the observed circuit reset. These are counts of
+terminal invocations, not all underlying HTTP requests or independent faults.
+Per-condition RCA, report-validity, action-proposal and coverage counts are in
+the interim report. A potentially harmful proposal is a scorer classification;
+the read-only investigator executed no remediation.
+
+The ledger retains 4,945 measured response entries totaling $3.72502289511 and
+30 unknown entries retaining $0.325 in reservations. Those reservations are not
+confirmed charges, and parsed response amounts are not an account invoice.
+Account billing totals are deliberately outside this evidence. The report
+separates cost-state coverage and billing uncertainty rather than treating
+missing or failed requests as free.
+
+`archive-manifest.json` records original and archived SHA-256 values. Fifteen
+shareable files replace only key-management URL identifiers; original local
+primary artifacts remain unchanged. Actual checkpoint/request databases and
+SQLite sidecars are omitted; `budget.sqlite` and the immutable baseline JSON
+request bundles are retained. One legitimate raw transcript exceeds 16 MiB;
+the site scanner retains and checks it under a bounded 32 MiB member limit.
+The archive contains 4,859 members, including controller configuration, log,
+paused container image IDs and derived failure analysis. The separate
+`supplemental/worker-container-stderr.log` capture supports the report's bounded
+logging-gap observation; it was never included in investigator inputs. The
+archive does not contain operator signing keys or API credentials.
+
+Analysis was offline:
+
+```bash
+.venv/bin/python scripts/analyze_campaign.py runs/m4-release100-p2-20261111 \
+  --out runtime/m4-funding-stop-analysis.json
+```
+
+Observation categories overlap and can include corrected submissions. The
+incomplete, uneven fault-family sample, shared live observations, one host,
+provider availability and conditional price assumptions prevent a general model
+ranking or production accuracy claim. This checkpoint does not complete M4,
+M5 recovery or M6 improvement validation. Any funded same-identity continuation
+must preserve this snapshot, verify the frozen environment and skip every
+existing physical folder, including the cancelled attempt. Unknown requests and
+failed cases are never retried to replace their results.

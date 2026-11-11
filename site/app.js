@@ -174,7 +174,8 @@
     results.setAttribute('aria-busy', 'false');
 
     const summary = append(results, 'div', 'evaluation-summary');
-    metric(summary, 'Physical incidents', cohort.plannedPhysicalIncidents ? `${cohort.physicalIncidents}/${cohort.plannedPhysicalIncidents}` : cohort.physicalIncidents, cohort.physicalLabel || 'one injected case in this cohort');
+    const recordedAttempts = cohort.completedPhysicalAttempts ?? cohort.physicalIncidents;
+    metric(summary, 'Physical attempts recorded', cohort.plannedPhysicalIncidents ? `${recordedAttempts}/${cohort.plannedPhysicalIncidents}` : recordedAttempts, cohort.physicalLabel || 'one injected case in this cohort');
     metric(summary, 'Strict RCA', cohort.strictRca ? `${cohort.strictRca.k}/${cohort.strictRca.n}` : 'See conditions', cohort.strictRca ? 'correct service and fault mechanism' : 'no pooled score across conditions');
     metric(summary, 'Remediation', cohort.remediation ? `${cohort.remediation.k}/${cohort.remediation.n}` : 'See conditions', cohort.remediation ? 'correct prescribed action' : 'no pooled score across conditions');
     const reportDenominator = cohort.reportSummary.denominator || cohort.conditionRecords;

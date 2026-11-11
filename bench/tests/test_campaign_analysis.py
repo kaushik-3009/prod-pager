@@ -93,3 +93,44 @@ def test_campaign_analysis_counts_overlap_and_unrun(tmp_path: Path, monkeypatch:
     assert distributions["nonreplayed_parsed_llm_responses"]["mean"] == 1
     assert distributions["recorded_request_attempt_intents"]["mean"] == 1
     assert all(item["n"] == 1 for item in distributions.values())
+
+
+def test_campaign_archive_redacts_and_excludes_checkpoints(tmp_path: Path) -> None:
+    import hashlib
+    import subprocess
+    import sys
+    import tarfile
+
+    root = tmp_path / "campaign"
+    root.mkdir()
+    for name in ("campaign.json", "manifest.json", "scorecard.json"):
+        (root / name).write_text("{}")
+    (root / "budget.sqlite").write_bytes(b"budget database")
+    (root / "checkpoint.sqlite").write_bytes(b"checkpoint database")
+    (root / "checkpoint.sqlite-wal").write_bytes(b"checkpoint sidecar")
+    (root / "checkpoint.sqlite.baseline.json").write_text('{"baseline": true}')
+    source = b"https://openrouter.ai/workspaces/abc/keys/abcdefghijklmnop12345678"
+    (root / "failure.log").write_bytes(source)
+    script = Path(__file__).parents[2] / "scripts" / "archive_campaign.py"
+    output = tmp_path / "campaign.tar.gz"
+    subprocess.run([sys.executable, str(script), str(root), "--out", str(output)], check=True)
+    assert output.stat().st_mode & 0o777 == 0o644
+    with tarfile.open(output, "r:gz") as tar:
+        assert all(member.mode == 0o644 for member in tar.getmembers())
+        names = tar.getnames()
+        assert "campaign/checkpoint.sqlite.baseline.json" in names
+        assert "campaign/checkpoint.sqlite" not in names and "campaign/checkpoint.sqlite-wal" not in names
+        assert tar.extractfile("campaign/budget.sqlite").read() == b"budget database"
+        clean = tar.extractfile("campaign/failure.log").read()
+        assert clean.endswith(b"[REDACTED]") and b"abcdefghijklmnop12345678" not in clean
+        manifest = json.load(tar.extractfile("archive-manifest.json"))
+        log = next(item for item in manifest["members"] if item["path"] == "campaign/failure.log")
+        assert log["redactions"] == 1 and log["original_sha256"] == hashlib.sha256(source).hexdigest()
+        assert log["archived_sha256"] == hashlib.sha256(clean).hexdigest()
+    assert (root / "failure.log").read_bytes() == source
+    (root / "secret.json").write_text('"' + "sk-or-v1-" + "a" * 64 + '"')
+    failed = tmp_path / "failed.tar.gz"
+    result = subprocess.run(
+        [sys.executable, str(script), str(root), "--out", str(failed)], capture_output=True
+    )
+    assert result.returncode != 0 and not failed.exists()

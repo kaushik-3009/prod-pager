@@ -18,7 +18,9 @@ Six rows from one physical incident are paired observations, not six independent
 
 The first scale cohort followed the predeclared 100-incident plan with six observers per physical case. Its first queue-poison incident paged in 44 seconds, but all three Morph conditions encountered upstream HTTP 429 errors. The other observers produced one complete cited report, one invalid submission and one budget-exhausted run. After those six outcomes were saved, the operator stopped the campaign. The next injection was cancelled before it began; 98 physical cases and their condition records remained unrun.
 
-A later one-request smoke check succeeded for Morph and Relace, while Darkbloom returned 429. That does not prove why the earlier requests failed; six-observer concurrency is a plausible contributor, not an established cause. The aborted cohort remains in the evidence archive. A prospectively amended two-observer cohort is underway, reported separately, and has no results in this write-up. The [protocol](M4_PROTOCOL.md) explains the amendment and the distinction between its planned 100 physical incidents and 600 paired condition records.
+A later one-request smoke check succeeded for Morph and Relace, while Darkbloom returned 429. That does not prove why the earlier requests failed; six-observer concurrency is a plausible contributor, not an established cause. The original aborted cohort remains separate in the archive.
+
+The prospectively amended two-observer P2 cohort also stopped before its planned 100 physical attempts. It retained 77 injected attempts, 74 detections and three `db-connection-hog` misses, plus one cancelled pre-injection attempt and 22 unrun cases. Six conditions yielded 444 observed invocations across the 74 detected incidents; those are paired observations, not 444 independent faults. Five HTTP 402 responses occurred in case 076 and two Anthropic HTTP 429 responses in case 052. The campaign's local $10 reservation still had headroom, but account credits were unavailable. Account billing totals and key identifiers are not part of the evidence. A top-up was requested asynchronously; the same run can resume only after funding and environment checks, for indices 078–099. It must not retry index 077 or earlier unknown request outcomes. See the [interim M4 report](M4_REPORT.md) and [E14](EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11); the [protocol](M4_PROTOCOL.md) explains the 100 physical attempts and 600 planned paired condition records.
 
 ## Keep the write boundary with the operator
 
@@ -32,4 +34,4 @@ Browser testing found a different kind of release defect: at a 390-pixel viewpor
 
 ## What remains to be measured
 
-The revised two-observer 100-case cohort is in progress. Its outcomes will be published after the run is complete and scored, including failed, invalid, deadline and unrun records. Until then, Pager has engineering pilots and an aborted scale cohort—not a completed 100-case evaluation. The live operator recovery demo and the later improvement loop remain separate work.
+The amended P2 cohort is funding-stopped and incomplete. The 100-case evaluation exit remains pending until any permitted continuation is complete and reviewed. M5's actual local operator recovery recording and the M6 matched follow-up also remain pending.

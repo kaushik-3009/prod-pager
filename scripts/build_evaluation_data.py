@@ -196,10 +196,18 @@ def build_cohort(run_root: Path, cohort_id: str, label: str, archive_url: str) -
         invalid_submissions = sum(row.get("agent_status") == "failed" for row in rows)
         parsed_costs = [row.get("parsed_response_cost_usd") for row in rows]
         parsed_costs = [cost for cost in parsed_costs if isinstance(cost, (int, float))]
+        strategy = str(config.get("strategy", ""))
+        if strategy == "tool_agent" and config.get("runbooks") is False:
+            strategy_label = "without runbooks"
+        else:
+            strategy_label = {
+                "tool_agent": "tool agent",
+                "single_prompt": "single prompt",
+            }.get(strategy, strategy.replace("_", " "))
         conditions.append(
             {
                 "id": condition_id,
-                "label": f"{config.get('model', condition_id)} · {config.get('strategy', '')}".strip(" ·"),
+                "label": f"{config.get('model', condition_id)} · {strategy_label}".strip(" ·"),
                 "status": (next(iter(statuses)) if len(statuses) == 1 else "mixed")
                 if statuses
                 else "missing_record",
@@ -340,7 +348,8 @@ def build_cohort(run_root: Path, cohort_id: str, label: str, archive_url: str) -
         "physicalLabel": (
             f"{completed_physical} completed attempts; {actual_injected} recorded injected; "
             f"{injection_markers.get('not_injected', 0)} explicitly not injected; "
-            f"{injection_markers.get('unknown', 0)} injection markers unknown"
+            f"{injection_markers.get('unknown', 0)} missing injection records "
+            f"({physical_statuses.get('unrun', 0)} planned unrun)"
         ),
         "fault": f"{len(fault_names)} planned fault types" if len(fault_names) != 1 else fault_names[0],
         "faultCount": len(fault_names),

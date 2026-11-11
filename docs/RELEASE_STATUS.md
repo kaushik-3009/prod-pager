@@ -16,7 +16,7 @@ This is not a production SRE service or an autonomous remediation product.
 | Two live models | Tool-call checks passed | GLM-5.3-flash/Morph and Claude Haiku 5.5/Anthropic; investigation outcomes are measured separately. |
 | Paired live pilot | Serial pilot completed | Six condition records retained, including invalid citations and a deadline; not an accuracy benchmark. |
 | Parallel-condition pilot | Recorded in E13 | Two observers on one TLS fault; three complete, two failed reports, one deadline; no runner failure. |
-| 100-case evaluation | Amended cohort running | [Prospective protocol](M4_PROTOCOL.md): portable 20-fault profile × five repetitions, two concurrent observers under Amendment A; initial six-observer cohort retained after upstream 429 failures. |
+| 100-case evaluation | Funding-stopped, incomplete | P2 retained 77 injected attempts, 74 detections, three `db-connection-hog` misses, one pre-injection cancellation and 22 unrun. Its 444 observed condition invocations are paired results, not completion of the 100-attempt exit. See [M4 interim report](M4_REPORT.md) and [E14](EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11). |
 | Improvement loop | Pending after evaluation | Classify measured failures, make targeted changes, then run a separately labeled matched follow-up. |
 | Approval proposal | Implemented and tested | Validates source report/citations and binds exact previous deploy/config and source hashes. |
 | Approval authentication | Local operator boundary | Private token and HMAC files; OS identity recorded; not multi-user or production authentication. |
@@ -24,7 +24,7 @@ This is not a production SRE service or an autonomous remediation product.
 | Live rollback recovery and recording | Pending | Fault → evidence → proposal → explicit operator approval → rollback → measured recovery. Any automated demonstration is labeled accordingly. |
 | Dependency reproducibility | Verified frozen installation | Python lock, package entry points, pinned tools, clean bootstrap. |
 | Security checks | Passed at recorded source scopes | Python audit and CI secret scan passed; reachable x/net and Go standard-library findings patched. Go 1.27.4 scan has no reachable findings; see E12. |
-| CI | CI and integration passed at `49debac` | Independent Python, Go, rule, lint, type and security jobs; integration is a separate check; paid checks are manual-only. |
+| CI | CI and integration passed at `abf5859` | Independent Python, Go, rule, lint, type and security jobs; integration is separate. Newer changes require fresh checks; paid checks are manual-only. |
 | Public demo | Built and browser-checked | Real recorded cases, clear failure states, citations, safe Markdown and mobile layouts; no paid or write controls. |
 | Static deployment package | Current recorded UI verified locally | Digest-pinned non-root Nginx, read-only filesystem, private loopback port, security headers, healthy local probe. Same-database scan improved from 12 HIGH/CRITICAL findings to 0 on the actual running image; see E12a. |
 | Public hosting and TLS | External permission blocker | GitHub returns 403 for Pages management and repository creation. No private source visibility was changed. No public URL or TLS deployment is claimed. |

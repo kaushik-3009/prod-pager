@@ -88,24 +88,25 @@
 
     <section class="section evaluation-section" id="evaluation" aria-labelledby="evaluation-title">
       <div class="section-heading">
-        <div><p class="eyebrow">03 / Engineering pilots · M4</p><h2 id="evaluation-title">Paired runs.<br>Small evidence.</h2></div>
-        <p>Two recorded engineering pilots exercise the scorer and run controls. Each cohort injects one physical incident observed by six conditions; those six rows are paired observations, not independent incidents or a model ranking.</p>
+        <div><p class="eyebrow">03 / Recorded evaluation · M4</p><h2 id="evaluation-title">Paired runs.<br>Visible limits.</h2></div>
+        <p>Engineering pilots and partial scale cohorts retain successful and failed outcomes. Six conditions share each detected physical fault; those observations are paired, with coverage shown separately for each cohort.</p>
       </div>
       <div class="evaluation-controls">
         <label for="evaluation-cohort">Recorded cohort</label>
         <select id="evaluation-cohort" aria-controls="evaluation-results"></select>
         <span class="evaluation-local">LOCAL DATA · NO MODEL CALLS</span>
       </div>
-      <div class="pilot-caveat" role="note"><strong>Pilot limits</strong><span>One physical case per cohort. Fault, source state, load and execution mode differ between pilots. The formal 100-incident evaluation is still pending; no results are inferred here.</span></div>
+      <div class="pilot-caveat" role="note"><strong>Scope limits</strong><span>Pilots cover one physical case each; scale checkpoints are incomplete. Fault coverage, source state and execution mode differ. Read the selected cohort's denominators, failures and unrun records before comparing outcomes.</span></div>
       <div id="evaluation-results" class="evaluation-results" aria-live="polite" aria-busy="true"></div>
       <div class="formal-evaluation" id="formal-evaluation">
-        <div><p class="eyebrow">NEXT FORMAL COHORT · PENDING</p><h3>100 physical incidents planned</h3><p>Six conditions will observe each physical incident: 600 planned paired condition records, not 600 independent faults. The earlier aborted scale run is shown separately above; this prospective cohort has no outcomes yet.</p></div>
-        <div class="formal-count"><strong>—</strong><span>results published</span></div>
+        <div><p class="eyebrow">FORMAL EXIT · INCOMPLETE</p><h3>100 physical attempts planned</h3><p>The plan contains 600 paired condition records, not 600 independent faults. The funding-stopped checkpoint above contains measured outcomes; completing the remaining plan and later milestones still requires live validation.</p></div>
+        <div class="formal-count"><strong>—</strong><span>completed full evaluations</span></div>
       </div>
       <div class="evaluation-sources">
         <span>RUN RECORDS</span>
         <a href="../evidence/m4-pilots-20261111.tar.gz">Pilot transcripts and request ledgers ↗</a>
         <a href="../docs/M4_PROTOCOL.md">M4 evaluation protocol ↗</a>
+        <a href="../docs/M4_REPORT.md">Partial campaign report ↗</a>
         <a href="../docs/EVIDENCE.md#e13-serial-and-paired-process-engineering-pilots-2026-11-11">Evidence entry E13 ↗</a>
         <a href="../docs/EVIDENCE.md">Evidence log, including scale-run record ↗</a>
       </div>

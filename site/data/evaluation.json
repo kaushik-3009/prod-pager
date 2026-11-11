@@ -370,6 +370,276 @@
         }
       ],
       "physicalLabel": "injected physical cases / planned"
+    },
+    {
+      "id": "funding-stop-p2",
+      "label": "Two-observer campaign \u00b7 funding stopped",
+      "status": "aborted",
+      "archiveUrl": "./evidence/m4-funding-stop-20261111.tar.gz",
+      "startedAt": "2026-11-11T08:29:51Z",
+      "source": {
+        "gitSha": "49debac6be322608c1f9900305ac857c4f2268bd",
+        "dirty": false
+      },
+      "plannedPhysicalIncidents": 100,
+      "physicalIncidents": 77,
+      "completedPhysicalAttempts": 78,
+      "physicalStatusCounts": {
+        "detected": 74,
+        "error": 1,
+        "undetected": 3,
+        "unrun": 22
+      },
+      "physicalInjectionMarkerCounts": {
+        "injected": 77,
+        "not_injected": 1,
+        "unknown": 22
+      },
+      "physicalResultStatusCounts": {
+        "detected": 74,
+        "error": 1,
+        "undetected": 3,
+        "unknown": 22
+      },
+      "physicalInjectionUnknown": 22,
+      "physicalNotInjected": 1,
+      "scorecardCoverageComplete": true,
+      "missingConditionAttemptRows": 0,
+      "conditionRecords": 600,
+      "plannedConditionRecords": 600,
+      "observedInvocations": 444,
+      "conditionsPerIncident": 6,
+      "conditionHeading": "100 physical attempt records \u00b7 6 paired conditions",
+      "conditionDescription": "Per-condition K/N scores and report coverage. The conditions share physical cases; do not pool them as independent incidents.",
+      "physicalLabel": "78 completed attempts; 77 recorded injected; 1 explicitly not injected; 22 missing injection records (22 planned unrun)",
+      "fault": "20 planned fault types",
+      "faultCount": 20,
+      "detectionSummary": {
+        "detectedPhysicalAttempts": 74,
+        "plannedPhysicalAttempts": 100,
+        "actualInjectedPhysicalIncidents": 77,
+        "physicalInjectionMarkerCounts": {
+          "injected": 77,
+          "not_injected": 1,
+          "unknown": 22
+        },
+        "physicalResultStatusCounts": {
+          "detected": 74,
+          "error": 1,
+          "undetected": 3,
+          "unknown": 22
+        },
+        "latencySeconds": {
+          "n": 74,
+          "median": 44.1,
+          "p90": 122.2
+        }
+      },
+      "statusSummary": {
+        "budget_exhausted": 97,
+        "complete": 225,
+        "crashed": 7,
+        "deadline_exceeded": 23,
+        "failed": 92,
+        "not_started": 156
+      },
+      "reportSummary": {
+        "valid": 271,
+        "invalid": 92,
+        "deadlineExceeded": 23,
+        "denominator": 600
+      },
+      "strictRca": null,
+      "remediation": null,
+      "requestLedger": {
+        "measuredRequests": 4945,
+        "unknownRequests": 30,
+        "parsedMeasuredUsd": "3.72502289511",
+        "unknownReservationUsd": "0.325",
+        "reservedRequests": 0,
+        "reservedUsd": "0",
+        "boundExceededRequests": 0,
+        "boundExceededChargeUsd": "0",
+        "boundExceededBoundUsd": "0",
+        "priceBoundExceeded": false,
+        "ledgerStates": {
+          "measured": {
+            "requests": 4945,
+            "chargeUsd": "3.72502289511",
+            "boundUsd": "57.295"
+          },
+          "unknown": {
+            "requests": 30,
+            "chargeUsd": "0.325",
+            "boundUsd": "0.325"
+          }
+        },
+        "completeTotal": false
+      },
+      "abortReason": "cancelled",
+      "conditions": [
+        {
+          "id": "glm-tool_agent",
+          "label": "z-ai/glm-5.3-flash \u00b7 tool agent",
+          "status": "mixed",
+          "statusCounts": {
+            "budget_exhausted": 45,
+            "complete": 18,
+            "crashed": 1,
+            "deadline_exceeded": 10,
+            "not_started": 26
+          },
+          "reportValid": {
+            "k": 39,
+            "n": 100
+          },
+          "invalidSubmissions": 0,
+          "strictRca": {
+            "k": 14,
+            "n": 74
+          },
+          "remediationCorrect": {
+            "k": 12,
+            "n": 74
+          },
+          "parsedCostUsd": "0.65948016717",
+          "billingUncertain": true
+        },
+        {
+          "id": "glm-single_prompt",
+          "label": "z-ai/glm-5.3-flash \u00b7 single prompt",
+          "status": "mixed",
+          "statusCounts": {
+            "complete": 57,
+            "crashed": 1,
+            "deadline_exceeded": 1,
+            "failed": 15,
+            "not_started": 26
+          },
+          "reportValid": {
+            "k": 57,
+            "n": 100
+          },
+          "invalidSubmissions": 15,
+          "strictRca": {
+            "k": 35,
+            "n": 74
+          },
+          "remediationCorrect": {
+            "k": 39,
+            "n": 74
+          },
+          "parsedCostUsd": "0.04625393058",
+          "billingUncertain": true
+        },
+        {
+          "id": "glm-no_runbooks",
+          "label": "z-ai/glm-5.3-flash \u00b7 without runbooks",
+          "status": "mixed",
+          "statusCounts": {
+            "budget_exhausted": 45,
+            "complete": 17,
+            "crashed": 1,
+            "deadline_exceeded": 11,
+            "not_started": 26
+          },
+          "reportValid": {
+            "k": 42,
+            "n": 100
+          },
+          "invalidSubmissions": 0,
+          "strictRca": {
+            "k": 10,
+            "n": 74
+          },
+          "remediationCorrect": {
+            "k": 8,
+            "n": 74
+          },
+          "parsedCostUsd": "0.64970152236",
+          "billingUncertain": true
+        },
+        {
+          "id": "claude-tool_agent",
+          "label": "anthropic/claude-haiku-5.5 \u00b7 tool agent",
+          "status": "mixed",
+          "statusCounts": {
+            "budget_exhausted": 5,
+            "complete": 65,
+            "crashed": 1,
+            "failed": 3,
+            "not_started": 26
+          },
+          "reportValid": {
+            "k": 65,
+            "n": 100
+          },
+          "invalidSubmissions": 3,
+          "strictRca": {
+            "k": 42,
+            "n": 74
+          },
+          "remediationCorrect": {
+            "k": 40,
+            "n": 74
+          },
+          "parsedCostUsd": "1.194646662",
+          "billingUncertain": true
+        },
+        {
+          "id": "claude-single_prompt",
+          "label": "anthropic/claude-haiku-5.5 \u00b7 single prompt",
+          "status": "mixed",
+          "statusCounts": {
+            "crashed": 1,
+            "failed": 73,
+            "not_started": 26
+          },
+          "reportValid": {
+            "k": 0,
+            "n": 100
+          },
+          "invalidSubmissions": 73,
+          "strictRca": {
+            "k": 0,
+            "n": 74
+          },
+          "remediationCorrect": {
+            "k": 0,
+            "n": 74
+          },
+          "parsedCostUsd": "0.139843341",
+          "billingUncertain": true
+        },
+        {
+          "id": "claude-no_runbooks",
+          "label": "anthropic/claude-haiku-5.5 \u00b7 without runbooks",
+          "status": "mixed",
+          "statusCounts": {
+            "budget_exhausted": 2,
+            "complete": 68,
+            "crashed": 2,
+            "deadline_exceeded": 1,
+            "failed": 1,
+            "not_started": 26
+          },
+          "reportValid": {
+            "k": 68,
+            "n": 100
+          },
+          "invalidSubmissions": 1,
+          "strictRca": {
+            "k": 44,
+            "n": 74
+          },
+          "remediationCorrect": {
+            "k": 39,
+            "n": 74
+          },
+          "parsedCostUsd": "1.035097272",
+          "billingUncertain": true
+        }
+      ]
     }
   ],
   "conditionMetricShape": {

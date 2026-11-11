@@ -13,7 +13,7 @@ Cloud setup: [docs/CLOUD.md](docs/CLOUD.md).
 | M1 system under test, observability, SLO alerts | done |
 | M2 26 injectable faults, runner, detection measurement | done |
 | M3 read-only agent producing an incident report | report/replay exit met with Morph; provider stability and diagnostic quality remain open (E11) |
-| M4 scoring, baselines, ≥100 incidents | scorer and paired campaign implemented; live release evaluation in progress |
+| M4 scoring, baselines, ≥100 incidents | scorer and paired campaign implemented; P2 stopped at a partial checkpoint, 100-attempt exit pending ([report](docs/M4_REPORT.md), [E14](docs/EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11)) |
 | M5 approval-gated remediation, durability demo | local guarded rollback and operator UI implemented; live recovery gate pending |
 | M6 improvement loop | not started |
 
@@ -79,6 +79,10 @@ The live campaign is a release gate, not a completed accuracy claim. See
 [release status](docs/RELEASE_STATUS.md) for measured, pending and externally
 blocked work. Public hosting requires deployment permissions; repository
 visibility has not been changed.
+
+The latest P2 checkpoint retained 77 injected physical attempts and 444
+observer invocations; it did not complete the planned 100 attempts. These
+partial outcomes do not support a general accuracy claim or provider ranking.
 
 The [engineering write-up](docs/BLOG.md) explains the measured failures and
 release fixes. [Portfolio copy](docs/PORTFOLIO.md) includes evidence-backed
