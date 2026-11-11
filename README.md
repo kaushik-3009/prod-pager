@@ -74,3 +74,7 @@ The live campaign is a release gate, not a completed accuracy claim. See
 [release status](docs/RELEASE_STATUS.md) for measured, pending and externally
 blocked work. Public hosting requires deployment permissions; repository
 visibility has not been changed.
+
+The [engineering write-up](docs/BLOG.md) explains the measured failures and
+release fixes. [Portfolio copy](docs/PORTFOLIO.md) includes evidence-backed
+project descriptions and resume bullets; pending measurements remain explicit.

@@ -1,0 +1,35 @@
+# Making an incident agent measurable
+
+Pager began as an incident investigator for a synthetic microservice system. The harder engineering work was making its conclusions inspectable—and making failures survive the measurement process.
+
+The lab contains seven services, telemetry, fault injection and a read-only agent with 14 tools. I use it to ask a narrow question: when an alert fires, can the agent assemble a report from evidence that a human can check? The system keeps benchmark truth out of the investigator's tools and evaluates saved reports afterward. That boundary matters because a plausible explanation and a correct diagnosis are different things. The project and its limits are documented in the [design](DESIGN.md) and [evidence log](EVIDENCE.md).
+
+## A budget is more than a counter
+
+The first live M3 investigation exposed a bookkeeping mismatch. Three Morph runs each produced 31 parsed model responses against a configured limit of 30 because the graph could force a final response after the investigative call budget. The records also lacked HTTP-attempt counts, so parsed successful responses could not show whether failed or retried requests were billable. Those amounts were explicitly partial, not invoice totals. The [M3 report](M3_REPORT.md) preserves the original behavior and its limits rather than rewriting that history.
+
+The release work addressed the runner boundary: a committed request journal, cached response recovery, fail-closed handling for unknown attempts, immutable run identity, shared investigation deadlines and cancellation of owned workers. Reservations happen before requests, and incomplete outcomes remain in the scorecard. Advertised prices and bounded local requests support those reservations, but they cannot guarantee a provider's final bill. The implementation and check scopes are described in [E12](EVIDENCE.md#e12-release-guardrails-reproducibility-and-security-checks-2026-11-11) and [E12a](EVIDENCE.md#e12a-static-deployment-image-security-patch-2026-11-11).
+
+The two one-case M4 pilots then tested the process and scorer, not model quality. Both detected their injected fault. In the serial pricing-flag case, four of six conditions produced complete cited reports, one missed the deadline and one submission failed citation validation; strict RCA was 4/6 and remediation was 3/6. In the paired certificate case, three reports were complete, two failed validation and one hit the deadline; strict RCA and remediation were each 3/6. A Claude single-prompt report put prose where evidence IDs belonged, and the validator rejected it. Keeping that submission visible is more useful than repairing it after the fact. These outcomes are in [E13](EVIDENCE.md#e13-serial-and-paired-process-engineering-pilots-2026-11-11), with transcripts and request ledgers in the linked archive.
+
+Six rows from one physical incident are paired observations, not six independent faults. The pilots also differ in fault, source state and concurrency. They support neither a model ranking nor a general success rate.
+
+## When a campaign should stop
+
+The first scale cohort followed the predeclared 100-incident plan with six observers per physical case. Its first queue-poison incident paged in 44 seconds, but all three Morph conditions encountered upstream HTTP 429 errors. The other observers produced one complete cited report, one invalid submission and one budget-exhausted run. After those six outcomes were saved, the operator stopped the campaign. The next injection was cancelled before it began; 98 physical cases and their condition records remained unrun.
+
+A later one-request smoke check succeeded for Morph and Relace, while Darkbloom returned 429. That does not prove why the earlier requests failed; six-observer concurrency is a plausible contributor, not an established cause. The aborted cohort remains in the evidence archive. A prospectively amended two-observer cohort is underway, reported separately, and has no results in this write-up. The [protocol](M4_PROTOCOL.md) explains the amendment and the distinction between its planned 100 physical incidents and 600 paired condition records.
+
+## Keep the write boundary with the operator
+
+Pager's investigation tools remain read-only. A separate local `pagerops` process can form a rollback proposal from a validated report, but execution checks its evidence citations and binds the decision to the exact deployment state. A private local journal, one-time expiring approval and OS identity record make the action reviewable; dry-run is the default. This is a single-user local boundary, not production authentication or a remote control plane. A successful proposal is not proof of recovery: the full fault-to-approval-to-rollback sequence remains pending. See [ADR-0016](ADR/0016-guarded-campaign-and-operator-boundary.md) and [release status](RELEASE_STATUS.md).
+
+## Reliability includes the package and the screen
+
+A release check found an updated Go standard-library advisory. The toolchain was patched, and the recorded `govulncheck` run reported no reachable findings at that source scope. Separately, the digest-pinned static Nginx image scan found 12 HIGH/CRITICAL package findings; a candidate built from signed Alpine updates showed zero at those severities against the same database. Package presence is not exploitability, and neither result promises future vulnerability status. The exact scope is in [E12 and E12a](EVIDENCE.md#e12a-static-deployment-image-security-patch-2026-11-11).
+
+Browser testing found a different kind of release defect: at a 390-pixel viewport, an incident report's panel measured 971 pixels wide even though the page itself did not overflow. The mobile grid's minimum-content width caused the clipping. Constraining that grid and removing decorative hero art from the narrowest layout brought all six report views inside the 348-pixel panel; a follow-up Chromium check found no report elements outside its bounds. A passing page-level overflow check would not have caught this. The static portfolio is local and bundled with the source; public hosting is still unverified.
+
+## What remains to be measured
+
+The revised two-observer 100-case cohort is in progress. Its outcomes will be published after the run is complete and scored, including failed, invalid, deadline and unrun records. Until then, Pager has engineering pilots and an aborted scale cohort—not a completed 100-case evaluation. The live operator recovery demo and the later improvement loop remain separate work.

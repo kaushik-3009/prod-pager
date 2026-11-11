@@ -501,3 +501,15 @@ investigator were untouched. Final UI deployment needs a fresh build and scan.
 The base image is digest pinned, but `apk upgrade` intentionally selects current
 signed security updates: Docker build cache can retain an older layer. Use a
 fresh no-cache build, retain its resulting image ID and rescan before deployment.
+
+The actual rebuilt/running portfolio image was then checked at 08:30:58 UTC:
+`sha256:40d065afed415d42e77dd0c12f9df76c57675f41ba7c6c30ea9383dd6328bf22`.
+The same Trivy database with `--skip-db-update` again reported zero HIGH/CRITICAL
+findings. Its receipt and selected runtime settings are included in the same
+archive. The running image matched the scanned ID, used UID 101, a read-only
+root filesystem, dropped capabilities and a loopback port; HTTP 200 carried
+the configured content, framing, MIME and referrer headers. Public TLS remains
+unverified. Chromium checked all three recorded evaluation cohorts on that
+running server with no page errors. At 390 px viewport width all six M3 reports
+fit within their 348 px panels after correcting a min-content grid overflow;
+page-level width alone had failed to reveal the clipped nested panels.

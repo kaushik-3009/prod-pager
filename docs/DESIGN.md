@@ -336,10 +336,10 @@ output is pasted into the milestone report or EVIDENCE.md.
   - [x] Result summarization, context accounting, report schema (ADR-0013)
   - [x] Exit: three Morph reports validate and cite existing evidence; real-transcript replay is green (E11). Two reports are budget-exhausted and one completes normally; one names the wrong mechanism. This is a report-path exit, not a general accuracy or provider-stability claim. See docs/M3_REPORT.md.
 - [ ] **M4: Scoring + baselines**
-  - [ ] Scorer, scorecard, single-prompt baseline, no-runbook ablation, 2 models (GLM-5.3-flash via OpenRouter, ADR-0014, plus a Claude model)
+  - [x] Scorer, scorecard, single-prompt baseline, no-runbook ablation, 2 models (GLM-5.3-flash via OpenRouter, ADR-0014, plus a Claude model)
   - [ ] Exit: `make bench` runs ≥100 incidents and emits a scorecard; results in EVIDENCE.md
 - [ ] **M5: Approval-gated remediation, durability, budgets**
-  - [ ] Actions table, approver CLI + web page, executor, audit log
+  - [x] Actions table, approver CLI + web page, executor, audit log
   - [ ] Kill-and-resume test; budget caps
   - [ ] Exit: demo (bad deploy → rollback proposal → human approves → recovery) recorded
 - [ ] **M6: Improvement loop**
