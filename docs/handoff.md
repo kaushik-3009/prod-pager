@@ -219,3 +219,41 @@ runs/        Local run artifacts; git-ignored
 6. Record a complete local approval/recovery demonstration for M5. Public
    hosting remains blocked until account access permits Pages/repository
    configuration; do not claim a live public URL in the meantime.
+
+## Active continuation — 2026-11-11 08:38 UTC
+
+The E13 pilots and the explicitly aborted six-observer scale cohort are now
+committed. Read E13/E13a and M4_PROTOCOL.md Amendment A before interpreting any
+scale results. The original cohort retains one injected case, one attempt
+cancelled before injection and 98 unrun cases; do not replace those outcomes.
+The static image patch and actual mobile clipping fix are recorded in E12a.
+The recorded evaluation UI, BLOG.md and PORTFOLIO.md are pushed through
+`56e0003`. CI and integration passed at `49debac`; later commits have their own
+check status. Public hosting remains unverified and source visibility unchanged.
+
+A separately labeled 100-attempt cohort is **actively running**:
+`runs/m4-release100-p2-20261111`, log `/tmp/pager-m4-release100-p2.log`.
+It started at clean `49debac`, uses the original 100 deterministic specs and six
+conditions in waves of two, and has a $10 reservation ceiling, 30 total calls
+and 120-second condition deadline. The first physical case completed without
+429s but retained wrong diagnoses, deadlines, invalid citations and exhaustion.
+That is one case, not a completed benchmark. The parent process is PID 700922
+and the exec polling session is 49285 in this chat. Verify process identity
+before any signal; do not start another physical fault, reset or stack shutdown
+while this run is active. No inference/fault/SUT source edits are authorized as
+part of the ongoing measurement; writing/static packaging can proceed.
+
+Next work remains: finish and archive this cohort with every planned row,
+write its actual report and failure taxonomy, then run the explicit automated
+operator recovery demo (`scripts/demo_rollback.py`, M5_DEMO.md). The demo must
+not be presented as an actual human click. Only after baseline evaluation is
+finished should measured failure categories drive M6 changes and a separately
+labeled matched follow-up. The new `scripts/compare_scorecards.py` performs
+purely offline paired analysis with exploratory fault-ID cluster intervals;
+it does not establish physical equivalence or a completed M6 result.
+
+The actual static server on localhost:8088 is healthy and runs image
+`40d065afed415d42e77dd0c12f9df76c57675f41ba7c6c30ea9383dd6328bf22`;
+it is the recorded build with pending full results, not a live incident console.
+Its same-database Trivy scan had zero HIGH/CRITICAL findings. Do not publish the
+cloud environment or change the private source repository's visibility.
