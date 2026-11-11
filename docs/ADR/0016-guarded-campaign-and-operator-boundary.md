@@ -39,20 +39,21 @@ reasons in `bench/pagerbench/campaign.py`:
 | `redis-paused` | Requires host container pause capability. |
 
 These are explicit benchmark-scope exclusions, not claims that the faults are
-impossible or invalid on every host. The 100-physical-incident run remains
-pending. Its [prospective protocol](../M4_PROTOCOL.md) declares six concurrent
-read-only observers on a single physical fault; this reduces observation-time
-drift while recording shared-control-plane and timing limitations.
+impossible or invalid on every host. The original six-observer scale cohort was
+stopped after upstream 429 failures; its outcomes remain in E13a. Amendment A
+in the [prospective protocol](../M4_PROTOCOL.md) starts a separately labeled
+100-attempt cohort with two concurrent read-only observers on one physical
+fault. That amended cohort is active; its final results remain pending.
 
 ## Decisions
 
 1. A physical incident is injected once for its paired conditions. Conditions
    are serial by default and their order is rotated. Optional observer
    concurrency may inspect that same physical incident in waves; it does not
-   authorize concurrent fault injection. As of 2026-11-11, a two-observer TLS
-   pilot has detected the page at 32 seconds and both investigators are still
-   running. Completion and score review remain pending; serial mode is the
-   supported comparison baseline until that pilot is reviewed.
+   authorize concurrent fault injection. The completed two-observer TLS pilot
+   is retained in E13, including its invalid reports and deadline. The amended
+   scale cohort uses this process path; the pilot does not establish identical
+   observation timing, provider reliability or diagnostic quality.
 2. Persist each condition independently, including invalid reports, deadline
    exhaustion, provider failure, cancellation and not-started states. Never
    replace a failed attempt with an automatic rerun. Keep campaign outcomes,
@@ -70,7 +71,8 @@ drift while recording shared-control-plane and timing limitations.
    scorer reads the saved truth only after investigation artifacts have been
    recorded.
 6. `pagerops` is a separate local operator process. It accepts only a validated
-   rollback report with existing transcript citations, records source hashes,
+   rollback report with existing transcript citations, verifies that it matches
+   an accepted transcript submission and the run's final status/usage, records source hashes,
    and binds the proposal to the current and previous deployment IDs, version
    and config. Execution rechecks the local Docker/Compose target and deployment
    ledger under the shared control lock.

@@ -1,6 +1,6 @@
 # Release checklist
 
-- Review changes, third-party dependency license and attribution requirements,
+- Review changes, the [third-party dependency and attribution inventory](THIRD_PARTY.md),
   and security reports. The project is licensed under MIT.
 - Run unit, lint, typecheck and integration checks separately, recording failures
   and environment limitations. Check CI on the exact release commit.

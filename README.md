@@ -40,6 +40,11 @@ attempt, including failed and undetected incidents, to its raw evidence.
 - `runbooks/`, `docs/` (DESIGN, EVIDENCE, 14 ADRs, handoff), `evidence/`.
 
 ## Quickstart (Docker/OrbStack, Go 1.27.4, k6, Python 3.12, uv 0.13.5)
+
+Run these commands from the repository root. The lab uses the checked-in Compose
+configuration, load scripts and runbooks; installing its Python wheel alone does
+not provide those resources.
+
 ```
 scripts/bootstrap.sh     # frozen project + development dependencies
 make up                  # build + start (~330 MiB idle); `make up-ui` adds Grafana :3000
