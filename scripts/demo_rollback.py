@@ -32,7 +32,7 @@ def browser_approve(url: str, token_path: Path, output: Path, chromium: str) -> 
         page.locator("#load").click()
         page.get_by_text("Actions loaded", exact=True).wait_for()
         page.locator("#principal").fill("automated demo operator")
-        page.get_by_role("button", name="approve", exact=True).click()
+        page.get_by_role("button", name="Approve rollback", exact=True).click()
         page.get_by_text("decision recorded", exact=True).wait_for()
         page.screenshot(path=str(output / "automated-operator-approval.png"))
         context.close()
@@ -125,7 +125,8 @@ def main() -> int:
     from pagerbench import runner, stack
     from pagerops.__main__ import LabRollback
     from pagerops.actions import Actions
-    from pagerops.proposal import propose_from_report
+    from pagerops.proposal import excerpt, propose_from_report
+    from pagerops.web import review_row
 
     def callback(alerts: list[dict[str, Any]], agent_out: Path, incident_id: str) -> dict[str, Any]:
         summary: dict[str, Any] = {"automated_approval": True}
@@ -196,14 +197,15 @@ def main() -> int:
                     server.wait(timeout=10)
             summary["approval"] = {k: store.get(action)[k] for k in ("status", "principal", "uid", "os_user")}
             (out / "before-rollback.json").write_text(json.dumps(runner.snapshot(), indent=2))
-            with (out / "crash-worker.log").open("w") as worker_log:
-                worker = subprocess.run(
-                    [sys.executable, str(Path(__file__).resolve()), "--worker", str(db), action],
-                    stdout=worker_log,
-                    stderr=worker_log,
-                    timeout=240,
-                    check=False,
-                )
+            worker = subprocess.run(
+                [sys.executable, str(Path(__file__).resolve()), "--worker", str(db), action],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                timeout=240,
+                check=False,
+            )
+            (out / "crash-worker.log").write_text(excerpt(worker.stdout, 10000))
             summary["worker_exit_code"] = worker.returncode
             summary["post_crash_status"] = store.get(action)["status"]
             if worker.returncode != 77 or summary["post_crash_status"] != "executing":
@@ -225,14 +227,19 @@ def main() -> int:
             summary["status"] = "completed"
         except Exception as exc:  # noqa: BLE001 - preserve failure in demo artifacts
             summary["status"] = "failed"
-            summary["error"] = f"{type(exc).__name__}: {exc}"
+            summary["error"] = excerpt(f"{type(exc).__name__}: {exc}", 1500)
         if db.exists():
             with Actions(db).connect() as journal:
                 rows = [dict(row) for row in journal.execute("SELECT * FROM action_log ORDER BY seq")]
+            for event in rows:
+                if event["event"] == "proposed":
+                    payload = json.loads(event["detail"])
+                    event["detail"] = review_row({"payload": json.dumps(payload)})["payload"]
+                else:
+                    event["detail"] = excerpt(event["detail"], 1500)
             (out / "action-log.json").write_text(json.dumps(rows, indent=2))
             if summary.get("action_id"):
-                row = Actions(db).get(summary["action_id"])
-                row.pop("signature", None)
+                row = review_row(Actions(db).get(summary["action_id"]))
                 (out / "action.json").write_text(json.dumps(row, indent=2))
         (out / "demo.json").write_text(json.dumps(summary, indent=2))
         return summary

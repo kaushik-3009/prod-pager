@@ -12,34 +12,8 @@ from pathlib import Path
 from typing import Any, cast
 
 from .actions import Actions, private_parent
-
-PAGE = b"""<!doctype html><html lang="en"><meta charset="utf-8"><title>Pager actions</title>
-<style>body{font:16px system-ui;max-width:800px;margin:3rem auto;padding:0 1rem}pre{white-space:pre-wrap;
-background:#f1f3f5;padding:1rem}button,input{padding:.6rem;margin:.2rem}button{cursor:pointer}</style>
-<h1>Pager operator actions</h1><p>Local lab only. Review the snapshot before deciding.</p>
-<label>Local token <input id="token" type="password" autocomplete="off"></label>
-<button id="load">Load actions</button>
-<label>Operator label <input id="principal" value="local operator"></label>
-<div id="status" role="status"></div>
-<main id="actions"></main><script>
-const token=document.querySelector('#token'), status=document.querySelector('#status');
-if(location.hash.length>1){token.value=decodeURIComponent(location.hash.slice(1));history.replaceState(null,'',location.pathname)}
-async function request(path,method='GET',body){const r=await fetch(path,{method,
-headers:{Authorization:'Bearer '+token.value,
-'Content-Type':'application/json'},body:body&&JSON.stringify(body)});const data=await r.json();
-if(!r.ok)throw Error(data.error||'Request failed');return data}
-async function load(){try{const data=await request('/api/actions');
-const root=document.querySelector('#actions');
-root.replaceChildren();for(const a of data.actions){
-const box=document.createElement('section'),pre=document.createElement('pre');
-pre.textContent=JSON.stringify(a,null,2);box.append(pre);for(const name of ['approve','reject','execute']){
-const b=document.createElement('button');b.textContent=name==='execute'?'Run / dry-run':name;
-b.onclick=async()=>{try{const r=await request('/api/actions/'+a.id+'/'+name,'POST',
-{principal:document.querySelector('#principal').value});await load();
-status.textContent=r.result||name+' recorded'}
-catch(e){status.textContent=e.message}};box.append(b)}root.append(box)}status.textContent='Actions loaded'}
-catch(e){status.textContent=e.message}}document.querySelector('#load').onclick=load;
-</script></html>"""
+from .page import HTML
+from .proposal import excerpt, redact_config
 
 
 def token_file(path: Path) -> str:
@@ -58,6 +32,34 @@ def token_file(path: Path) -> str:
     if len(token) < 32:
         raise ValueError("invalid web token")
     return token
+
+
+def redact_review(value: Any) -> Any:
+    if isinstance(value, str):
+        return excerpt(value, 1500)
+    if isinstance(value, list):
+        return [redact_review(item) for item in value]
+    if isinstance(value, dict):
+        return {key: redact_review(item) for key, item in redact_config(value).items()}
+    return value
+
+
+def review_row(row: dict[str, Any]) -> dict[str, Any]:
+    """Avoid exposing signed execution configuration secrets in review responses."""
+    row.pop("signature", None)
+    for key, value in row.items():
+        if key != "payload" and isinstance(value, str):
+            row[key] = excerpt(value, 1500)
+    payload = json.loads(row["payload"])
+    payload["previous_config"] = redact_config(payload.get("previous_config", {}))
+    provenance = payload.get("provenance", {})
+    if isinstance(provenance, dict) and isinstance(provenance.get("review_json"), str):
+        try:
+            provenance["review_json"] = json.dumps(redact_review(json.loads(provenance["review_json"])))
+        except (ValueError, TypeError):
+            provenance["review_json"] = "[unavailable: malformed review]"
+    row["payload"] = json.dumps(payload)
+    return row
 
 
 def make_server(
@@ -102,7 +104,7 @@ def make_server(
                 and self.headers.get("Host")
                 == f"127.0.0.1:{cast(ThreadingHTTPServer, self.server).server_port}"
             ):
-                self.respond(200, PAGE, "text/html; charset=utf-8")
+                self.respond(200, HTML.encode(), "text/html; charset=utf-8")
                 return
             if not self.guard():
                 return
@@ -115,12 +117,13 @@ def make_server(
                             "expires,result FROM actions ORDER BY rowid DESC"
                         )
                     ]
-                self.respond(200, {"actions": rows})
+                self.respond(
+                    200, {"actions": [review_row(row) for row in rows], "execution_enabled": execute}
+                )
             elif self.path.startswith("/api/actions/"):
                 try:
                     row = store.get(self.path.removeprefix("/api/actions/"))
-                    row.pop("signature", None)
-                    self.respond(200, row)
+                    self.respond(200, review_row(row))
                 except ValueError:
                     self.respond(404, {"error": "action not found"})
             else:

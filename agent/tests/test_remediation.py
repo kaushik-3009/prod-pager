@@ -141,7 +141,9 @@ def test_web_auth_origin_and_replay(tmp_path):
     from pagerops.web import make_server
 
     store = Actions(tmp_path / "web.db")
-    action = proposal(store)
+    action = store.propose(
+        "incident", "orders", ["E1"], {"E1"}, 42, 41, "v1.0.0", {"PASSWORD": "private-value"}
+    )
     server = make_server(store, Adapter(), "test-token-secret-value-long-enough", port=0)
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -159,7 +161,9 @@ def test_web_auth_origin_and_replay(tmp_path):
     try:
         assert request("GET", "/api/actions")[0] == 403
         auth = {"Authorization": "Bearer test-token-secret-value-long-enough"}
-        assert request("GET", "/api/actions", auth)[0] == 200
+        status, payload = request("GET", "/api/actions", auth)
+        assert status == 200 and b"private-value" not in payload
+        assert json.loads(payload)["execution_enabled"] is False
         assert request("GET", "/api/actions", {**auth, "Host": "evil.test"})[0] == 403
         headers = {**auth, "Content-Type": "application/json"}
         path = f"/api/actions/{action}/approve"
@@ -169,6 +173,14 @@ def test_web_auth_origin_and_replay(tmp_path):
         assert request("POST", path, headers, data)[0] == 200
         assert request("POST", path, headers, data)[0] == 400
         assert store.get(action)["principal"] == "automated demo operator"
+        with sqlite3.connect(store.path) as db:
+            db.execute(
+                "UPDATE actions SET result=? WHERE id=?",
+                ("database postgresql://user:exception-secret@host/db", action),
+            )
+        code, data = request("GET", "/api/actions", auth)
+        assert code == 200 and b"exception-secret" not in data
+        assert "exception-secret" in store.get(action)["result"]
     finally:
         server.shutdown()
         server.server_close()
@@ -216,6 +228,18 @@ def test_report_proposal_rejects_missing_citations_and_unsupported_actions(tmp_p
     transcript.write_text(
         "\n".join(json.dumps({"kind": "tool", "evidence_id": f"E{i}"}) for i in range(1, 100))
     )
+    with transcript.open("a") as f:
+        f.write(
+            "\n"
+            + json.dumps(
+                {
+                    "kind": "llm",
+                    "response": {"content": [{"type": "tool_use", "name": "submit_report", "input": report}]},
+                }
+            )
+        )
+        f.write("\n" + json.dumps({"kind": "report_attempt", "ok": True}))
+        f.write("\n" + json.dumps({"kind": "finish", "status": "complete"}))
     with pytest.raises(ValueError, match="only rollback"):
         read_report(report_path, transcript, run, False)
     run.write_text(json.dumps({"incident_id": "test", "status": "budget_exhausted"}))
@@ -228,7 +252,30 @@ def test_proposal_version_constraints_are_bound_to_ledger(tmp_path, monkeypatch)
     from contextlib import nullcontext
     from pathlib import Path
 
-    from pagerops.proposal import propose_from_report
+    from pagerops.proposal import excerpt, propose_from_report, redact_config
+    from pagerops.web import review_row
+
+    values = [
+        "postgresql://user:password@host/db",
+        "redis://:password@host/0",
+        "postgresql://user:pass@word@host/db",
+        "Authorization: Bearer test-secret",
+        "Bearer other-secret",
+    ]
+    for value in values:
+        for result in (excerpt(value), redact_config({"DATABASE_URL": value})["DATABASE_URL"]):
+            assert "password" not in result and "test-secret" not in result
+            assert "other-secret" not in result and "pass@word" not in result
+    legacy = {
+        "payload": json.dumps(
+            {
+                "previous_config": {"DATABASE_URL": values[0]},
+                "provenance": {"review_json": json.dumps({"summary": values[3]})},
+            }
+        )
+    }
+    projected = json.dumps(review_row(legacy))
+    assert "password" not in projected and "test-secret" not in projected
 
     report = json.loads((Path(__file__).parent / "fixtures" / "morph-flag-expected.json").read_text())[
         "report"
@@ -251,7 +298,10 @@ def test_proposal_version_constraints_are_bound_to_ledger(tmp_path, monkeypatch)
             return self
 
         def fetchall(self):
-            return [(42, "v1.4.0", {}), (41, "v1.0.0", {})]
+            return [
+                (42, "v1.4.0", {"API_KEY": "secret-current"}),
+                (41, "v1.0.0", {"password": "secret-previous"}),
+            ]
 
     monkeypatch.setattr("pagerops.proposal.deploys.control_lock", nullcontext)
     monkeypatch.setattr("pagerops.proposal.psycopg.connect", lambda *args, **kwargs: Connection())
@@ -260,6 +310,18 @@ def test_proposal_version_constraints_are_bound_to_ledger(tmp_path, monkeypatch)
     def propose(params):
         report["remediation"]["params"] = params
         report_path.write_text(json.dumps(report))
+        events = [json.dumps({"kind": "tool", "evidence_id": f"E{i}"}) for i in range(1, 100)]
+        events += [
+            json.dumps(
+                {
+                    "kind": "llm",
+                    "response": {"content": [{"type": "tool_use", "name": "submit_report", "input": report}]},
+                }
+            ),
+            json.dumps({"kind": "report_attempt", "ok": True}),
+            json.dumps({"kind": "finish", "status": "complete"}),
+        ]
+        transcript.write_text("\n".join(events))
         return propose_from_report(store, Adapter(), report_path, transcript, run)
 
     for params in (
@@ -272,6 +334,21 @@ def test_proposal_version_constraints_are_bound_to_ledger(tmp_path, monkeypatch)
         payload = json.loads(store.get(action)["payload"])
         assert json.loads(payload["provenance"]["report_version_constraints"]) == params
         assert payload["previous_version"] == "v1.0.0"
+        review = json.loads(payload["provenance"]["review_json"])
+        assert review["current_config"]["API_KEY"] == "[REDACTED]"
+        assert review["previous_config"]["password"] == "[REDACTED]"
+        assert review["current_version"] == "v1.4.0"
+        assert all(item["id"] in report["remediation"]["evidence_refs"] for item in review["evidence"])
+    action = propose({})
+    report["summary"] = "different investigation"
+    report_path.write_text(json.dumps(report))
+    with pytest.raises(ValueError, match="does not match accepted"):
+        propose_from_report(store, Adapter(), report_path, transcript, run)
+    store.decide(action, "operator", True)
+    with sqlite3.connect(store.path) as db:
+        db.execute("UPDATE actions SET payload=replace(payload, 'v1.4.0', 'v1.5.0') WHERE id=?", (action,))
+    with pytest.raises(ValueError, match="payload changed"):
+        store.execute(action, Adapter(), execute=True)
     for params in (
         {"from_version": "v1.3.0"},
         {"to_version": "v1.1.0"},
