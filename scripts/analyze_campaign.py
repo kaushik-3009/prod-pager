@@ -9,7 +9,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from pagerbench.scoring import score_runs
+from pagerbench.scoring import _distribution, score_runs
 
 
 def read_json(path: Path) -> Any:
@@ -71,6 +71,13 @@ def analyze(root: Path) -> dict[str, Any]:
         condition_physical: Counter[str] = Counter()
         observations: Counter[str] = Counter()
         examples: dict[str, list[str]] = {}
+        activity: dict[str, list[int]] = {
+            "recorded_read_tool_results": [],
+            "recorded_report_submissions": [],
+            "nonreplayed_parsed_llm_responses": [],
+            "recorded_request_attempt_intents": [],
+        }
+        activity_unknown = 0
 
         for row in rows:
             name = row["incident"]
@@ -92,6 +99,22 @@ def analyze(root: Path) -> dict[str, Any]:
             agent = result.get("agent") if isinstance(result, dict) else None
             agent = agent if isinstance(agent, dict) else {}
             events = events_at(d / "agent" / "transcript.jsonl")
+            if row.get("invocation_observed"):
+                if events is None:
+                    activity_unknown += 1
+                else:
+                    activity["recorded_read_tool_results"].append(
+                        sum(e.get("kind") == "tool" for e in events)
+                    )
+                    activity["recorded_report_submissions"].append(
+                        sum(e.get("kind") == "report_attempt" for e in events)
+                    )
+                    activity["nonreplayed_parsed_llm_responses"].append(
+                        sum(e.get("kind") == "llm" and not e.get("replayed") for e in events)
+                    )
+                    activity["recorded_request_attempt_intents"].append(
+                        sum(e.get("kind") == "request_attempt" for e in events)
+                    )
             if events is None:
                 label = (
                     "transcript_missing_after_observed_invocation"
@@ -156,6 +179,19 @@ def analyze(root: Path) -> dict[str, Any]:
                 row["status"] == "detected" and bool(row.get("agent_expected")) for row in rows
             ),
             "observed_agent_invocations": sum(bool(row.get("invocation_observed")) for row in rows),
+            "activity": {
+                "cohort": "observed agent invocations; unreadable or missing transcripts excluded",
+                "definitions": {
+                    "recorded_read_tool_results": "completed recorded tool result events",
+                    "recorded_report_submissions": "recorded report_attempt events, including rejections",
+                    "nonreplayed_parsed_llm_responses": "recorded llm events excluding cached replays",
+                    "recorded_request_attempt_intents": (
+                        "journal/client intents; may fail before network or billing"
+                    ),
+                },
+                "unknown_transcripts": activity_unknown,
+                "distributions": {key: _distribution(values) for key, values in activity.items()},
+            },
             "physical_statuses": dict(condition_physical),
             "agent_statuses": dict(statuses),
             "valid_report_service_comparable": sum(row["field_service_primary"] is not None for row in rows),
