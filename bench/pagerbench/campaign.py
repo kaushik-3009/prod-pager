@@ -27,6 +27,7 @@ EXCLUSIONS = {
     "db-heavy-query": "host CPU calibration and database headroom vary",
     "redis-paused": "requires host container pause capability",
 }
+WORKER_WATCHDOG_GRACE_S = 30
 PORTABLE_FAULTS = [f.id for f in ALL if f.id not in EXCLUSIONS]
 CONDITIONS: list[dict[str, Any]] = [
     {
@@ -113,7 +114,8 @@ class BudgetLedger:
 
     def observe(self, rate_limited: bool, provider: str = "morph") -> None:
         self.db.execute(
-            "UPDATE provider_circuit SET failures = CASE WHEN ? THEN failures + 1 ELSE 0 END "
+            "UPDATE provider_circuit SET failures = CASE WHEN failures >= 3 THEN failures "
+            "WHEN ? THEN failures + 1 ELSE 0 END "
             "WHERE provider = ?",
             (rate_limited, provider),
         )
@@ -232,25 +234,44 @@ def _parallel_wave(
     name: str,
     ledger_path: Path,
     budget_usd: float,
+    *,
+    setup_grace_s: float = WORKER_WATCHDOG_GRACE_S,
+    worker_target: Any = _condition_worker,
 ) -> tuple[dict[str, dict[str, Any]], bool]:
     ctx = multiprocessing.get_context("spawn")
     workers: list[tuple[dict[str, Any], Path, Any]] = []
     cancelled = False
+    deadlines: dict[str, float] = {}
+    timed_out: set[str] = set()
     try:
         for condition in wave:
             path = out_dir / "conditions" / condition["id"] / "incidents" / name / "agent"
             path.mkdir(parents=True, exist_ok=True)
             process = ctx.Process(
-                target=_condition_worker,
+                target=worker_target,
                 args=(condition, alerts, path, incident_id + "-" + condition["id"], ledger_path, budget_usd),
             )
             process.start()
             workers.append((condition, path, process))
+            deadlines[condition["id"]] = (
+                time.monotonic() + float(condition.get("deadline_s", 120)) + setup_grace_s
+            )
         while any(process.is_alive() for _, _, process in workers):
-            for _, path, process in workers:
+            for condition, path, process in workers:
                 process.join(0.1)
+                if process.is_alive() and time.monotonic() >= deadlines[condition["id"]]:
+                    timed_out.add(condition["id"])
+                    process.terminate()
+                    process.join(5)
+                    if process.is_alive():
+                        process.kill()
+                        process.join()
                 result_path = path / "campaign_worker.json"
-                if result_path.exists() and json.loads(result_path.read_text()).get("status") == "cancelled":
+                if (
+                    condition["id"] not in timed_out
+                    and result_path.exists()
+                    and json.loads(result_path.read_text()).get("status") == "cancelled"
+                ):
                     cancelled = True
             if cancelled:
                 break
@@ -280,6 +301,12 @@ def _parallel_wave(
                 "billing_uncertain": True,
                 "error": f"worker exited without result (exit code {process.exitcode})",
             }
+        )
+    for condition_id in timed_out:
+        summaries[condition_id].update(
+            status="deadline_exceeded",
+            billing_uncertain=True,
+            error=f"worker exceeded investigation deadline plus {setup_grace_s:g}s setup grace",
         )
     cancelled = cancelled or any(result.get("status") == "cancelled" for result in summaries.values())
     return summaries, cancelled
@@ -344,6 +371,8 @@ def run_campaign(
         "detect_timeout_s": detect_timeout_s,
         "parallel_conditions": parallel_conditions,
     }
+    if parallel_conditions > 1:
+        args["worker_watchdog_grace_s"] = WORKER_WATCHDOG_GRACE_S
     if resume:
         saved = json.loads((out_dir / "campaign.json").read_text())
         if saved["args"] != args or saved["conditions"] != conditions:

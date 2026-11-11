@@ -513,21 +513,34 @@ def deadline_scope(deadline_s: float | None) -> Iterator[None]:
         return
     old_handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGALRM)}
     old_timer = signal.getitimer(signal.ITIMER_REAL)
+    started = time.monotonic()
+    expired = False
 
     def interrupt(signum: int, frame: Any) -> None:
+        nonlocal expired
+        if signum == signal.SIGALRM:
+            expired = True
         raise InvestigationInterrupted("deadline_exceeded" if signum == signal.SIGALRM else "cancelled")
 
     try:
         for sig in old_handlers:
             signal.signal(sig, interrupt)
         if deadline_s is not None:
-            signal.setitimer(signal.ITIMER_REAL, deadline_s)
+            delay = min(deadline_s, old_timer[0]) if old_timer[0] > 0 else deadline_s
+            signal.setitimer(signal.ITIMER_REAL, delay)
         yield
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
         for sig, handler in old_handlers.items():
             signal.signal(sig, handler)
-        signal.setitimer(signal.ITIMER_REAL, *old_timer)
+        if old_timer[0] > 0:
+            remaining = old_timer[0] - (time.monotonic() - started)
+            # A delivered expiration has already interrupted the outer scope.
+            # Do not arm the expired one-shot again during exception cleanup.
+            if remaining > 0:
+                signal.setitimer(signal.ITIMER_REAL, remaining, old_timer[1])
+            elif not expired:
+                signal.setitimer(signal.ITIMER_REAL, 1e-6, old_timer[1])
 
 
 class InvestigationInterrupted(BaseException):

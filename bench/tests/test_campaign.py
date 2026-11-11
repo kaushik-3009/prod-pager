@@ -125,3 +125,43 @@ def test_parallel_workers_record_unavailable_without_calls(tmp_path):
         result["campaign_timing"]["finished_at"] >= result["campaign_timing"]["started_at"]
         for result in results.values()
     )
+
+
+def _stuck_worker(*args):
+    import time
+
+    time.sleep(10)
+
+
+def test_worker_watchdog_kills_stuck_process_and_marks_unknown(tmp_path):
+    import time
+
+    path = tmp_path / "budget.sqlite"
+    campaign.BudgetLedger(path, 1).close()
+    condition = {**campaign.CONDITIONS[0], "deadline_s": 0.1}
+    started = time.monotonic()
+    results, cancelled = campaign._parallel_wave(
+        [condition],
+        [],
+        "id",
+        tmp_path,
+        "000-fault",
+        path,
+        1,
+        setup_grace_s=0,
+        worker_target=_stuck_worker,
+    )
+    assert time.monotonic() - started < 5
+    assert not cancelled
+    assert results[condition["id"]]["status"] == "deadline_exceeded"
+    assert results[condition["id"]]["billing_uncertain"]
+
+
+def test_open_provider_circuit_stays_latched_after_inflight_success(tmp_path):
+    ledger = campaign.BudgetLedger(tmp_path / "budget.sqlite", 1)
+    for _ in range(3):
+        ledger.observe(True, "morph")
+    ledger.observe(False, "morph")
+    assert not ledger.provider_available("morph")
+    assert ledger.provider_available("anthropic")
+    ledger.close()

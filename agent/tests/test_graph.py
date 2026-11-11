@@ -560,6 +560,33 @@ def test_single_request_deadline_propagates(tmp_path: Path) -> None:
         run_single(investigator(ScriptedModel([])), state, state["messages"], tmp_path / "cp")
 
 
+def test_nested_deadline_includes_time_spent_collecting_evidence() -> None:
+    import time
+
+    from pageragent.graph import InvestigationInterrupted, deadline_scope
+
+    start = time.monotonic()
+    with pytest.raises(InvestigationInterrupted) as caught, deadline_scope(0.3):
+        time.sleep(0.18)  # Evidence collection precedes the model request.
+        with deadline_scope(0.3):
+            time.sleep(1)
+    assert caught.value.status == "deadline_exceeded"
+    assert time.monotonic() - start < 0.43
+
+
+def test_nested_deadline_restores_remaining_outer_time() -> None:
+    import signal
+    import time
+
+    from pageragent.graph import deadline_scope
+
+    with deadline_scope(0.5):
+        with deadline_scope(0.4):
+            time.sleep(0.1)
+        remaining, _ = signal.getitimer(signal.ITIMER_REAL)
+        assert 0 < remaining < 0.46
+
+
 def test_cancelled_request_records_terminal_status(tmp_path: Path) -> None:
     import os
     import signal
