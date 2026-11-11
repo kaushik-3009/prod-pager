@@ -64,3 +64,25 @@ def test_missing_citation_and_repeat_protection(recorded: Path) -> None:
     assert row["missing_citations"] == ["E999999"]
     with pytest.raises(ValueError, match="duplicate"):
         score_runs([recorded, recorded])
+
+
+def test_recorded_usage_distributions_and_missing_values(recorded: Path) -> None:
+    metrics = score_runs([recorded])["groups"][0]["metrics"]
+    dist = metrics["distributions"]
+    assert dist["ttd_s"] == {
+        "n": 2,
+        "mean": pytest.approx(82.7),
+        "p50": 43.3,
+        "p90": 122.1,
+        "percentile_method": "nearest_rank",
+    }
+    assert dist["detection_latency_s"]["p90"] == 63.1
+    assert dist["tool_calls"]["mean"] == 48
+    assert dist["model_call_count"]["mean"] == 31
+    assert dist["peak_input_tokens"]["p90"] == 16821
+    assert dist["parsed_response_cost_usd"]["n"] == 2
+    assert metrics["agent_status_counts"] == {"budget_exhausted": 2}
+    assert metrics["report_counts"]["schema_and_citations_valid"] == 2
+    assert metrics["report_counts"]["billing_uncertain_attempts"] == 2
+    # The undetected incident has no agent usage and must not add a zero sample.
+    assert dist["input_tokens"]["n"] == 2

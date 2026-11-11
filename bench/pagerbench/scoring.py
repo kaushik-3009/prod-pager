@@ -51,6 +51,23 @@ def _ratio(values: list[bool], independent: bool = False) -> dict[str, Any]:
     return {"numerator": k, "denominator": n, "value": k / n if n else None, "wilson_95": interval}
 
 
+def _distribution(values: list[Any]) -> dict[str, Any]:
+    """Summarize finite observations; percentiles use the nearest-rank method."""
+    numbers = sorted(
+        float(v)
+        for v in values
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0
+    )
+    n = len(numbers)
+    return {
+        "n": n,
+        "mean": sum(numbers) / n if n else None,
+        "p50": numbers[math.ceil(0.50 * n) - 1] if n else None,
+        "p90": numbers[math.ceil(0.90 * n) - 1] if n else None,
+        "percentile_method": "nearest_rank",
+    }
+
+
 def _score_incident(run: Path, spec: dict[str, Any], config: Any) -> dict[str, Any]:
     index, fault = spec["index"], spec["fault_id"]
     # Manifest-derived components cannot escape the run directory.
@@ -84,6 +101,9 @@ def _score_incident(run: Path, spec: dict[str, Any], config: Any) -> dict[str, A
             valid = transcript_ok and not missing
         except ValidationError:
             pass
+    usage: dict[str, Any] = agent.get("usage") or {}
+    if not isinstance(usage, dict):
+        usage = {}
     eligible = status == "detected" and isinstance(truth, dict)
     agent_expected = isinstance(config, dict)
     invocation_observed = (
@@ -139,6 +159,8 @@ def _score_incident(run: Path, spec: dict[str, Any], config: Any) -> dict[str, A
         "agent_expected": agent_expected,
         "ground_truth_available": isinstance(truth, dict),
         "report_present": report is not None,
+        "schema_valid": parsed is not None,
+        "citations_valid": (not missing) if parsed is not None and transcript_ok else None,
         "schema_and_citations_valid": valid,
         "missing_citations": missing,
         "field_service_primary": field_service,
@@ -154,7 +176,13 @@ def _score_incident(run: Path, spec: dict[str, Any], config: Any) -> dict[str, A
         "root_cause_explanation": parsed.root_cause.explanation if parsed else None,
         "detection_latency_s": result.get("detection_latency_s"),
         "ttd_s": agent.get("ttd_s"),
-        "tool_calls": (agent.get("usage") or {}).get("tool_calls"),
+        "tool_calls": usage.get("tool_calls"),
+        "model_call_count": usage.get("llm_calls"),
+        "input_tokens": usage.get("input_tokens"),
+        "output_tokens": usage.get("output_tokens"),
+        "cache_read_input_tokens": usage.get("cache_read_input_tokens"),
+        "cache_creation_input_tokens": usage.get("cache_creation_input_tokens"),
+        "peak_input_tokens": usage.get("peak_input_tokens"),
         "parsed_response_cost_usd": sum(measured) if measured else None,
         "billing_uncertain": (
             not transcript_ok
@@ -196,6 +224,34 @@ def _aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
         if calibrated
         else None,
         "denominator": len(calibrated),
+    }
+    result["report_counts"] = {
+        "present": sum(bool(r["report_present"]) for r in rows),
+        "schema_valid": sum(r["schema_valid"] for r in rows),
+        "citations_valid": sum(r["citations_valid"] is True for r in rows),
+        "citations_invalid": sum(r["citations_valid"] is False for r in rows),
+        "citations_unknown": sum(r["citations_valid"] is None for r in rows),
+        "schema_and_citations_valid": sum(r["schema_and_citations_valid"] for r in rows),
+        "billing_uncertain_attempts": sum(r["billing_uncertain"] and r["attempted"] for r in rows),
+    }
+    result["agent_status_counts"] = {
+        str(status): sum(r["agent_status"] == status for r in rows)
+        for status in sorted({r["agent_status"] for r in rows if r["agent_status"] is not None})
+    }
+    result["distributions"] = {
+        key: _distribution([r[key] for r in rows])
+        for key in (
+            "ttd_s",
+            "detection_latency_s",
+            "tool_calls",
+            "model_call_count",
+            "parsed_response_cost_usd",
+            "input_tokens",
+            "output_tokens",
+            "cache_read_input_tokens",
+            "cache_creation_input_tokens",
+            "peak_input_tokens",
+        )
     }
     result["cost"] = {
         "complete": sum(r["cost_state"] == "complete" for r in rows),
