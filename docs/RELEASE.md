@@ -22,6 +22,27 @@ After confirming that the hosting account and repository support Pages, enable
 Pages using GitHub Actions as the source and set the repository variable
 `PAGES_ENABLED` to `true`; the workflow then runs its standard Pages deployment.
 
+### Vercel CLI deployment
+
+Build the curated website locally, then upload only `dist/site`. The Python
+lab, provider credentials and raw runtime directories are outside this deployment.
+The build copies `deploy/vercel.json`, preserving HTML
+paths, download behavior and security headers; the two presentation pages allow
+their existing inline navigation scripts.
+
+```bash
+npm install --global vercel@65.16.0
+vercel login
+make site-vercel
+```
+
+Use `VERCEL_PROJECT=<name>` to select a different project, or
+`VERCEL=/path/to/vercel` for an explicitly installed CLI. The command creates the
+named project if it is absent, and deploys to production using the signed-in
+account. It does not connect a Git integration or configure automatic deployments.
+After each deployment, verify the anonymous production URL, case/results data,
+PDF, ZIP download and presentation navigation. No provider API key is needed.
+
 For local OCI serving, run `make site-up` and open `http://localhost:8088`;
 `make site-down` stops the separate server. The source repository remains
 private.

@@ -4,9 +4,11 @@ COMPOSE := docker compose -f $(or $(PAGER_COMPOSE_FILE),deploy/compose.yaml)
 PROM_IMAGE := prom/prometheus:v3.5.0
 AM_IMAGE := prom/alertmanager:v0.28.1
 PY := .venv/bin/python
+VERCEL ?= vercel
+VERCEL_PROJECT ?= prod-pager
 
 .PHONY: help build image certs up up-ui down nuke ps mem smoke test-integration test-unit test-py test-rules \
-	lint typecheck check-config reset faults detect load bench-load bench score site site-image site-up site-down
+	lint typecheck check-config reset faults detect load bench-load bench score site site-image site-up site-down site-vercel
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -83,6 +85,9 @@ site-image: site ## build the credential-free, non-root static website image
 
 site-up: site-image ## serve the portfolio privately on localhost:8088
 	docker compose -f deploy/site.compose.yaml up -d --wait
+
+site-vercel: site ## deploy the curated static website to Vercel production (requires vercel login)
+	$(VERCEL) --cwd dist/site deploy --prod --yes --project "$(VERCEL_PROJECT)" --create-if-missing
 
 site-down: ## stop the separate portfolio server
 	docker compose -f deploy/site.compose.yaml down

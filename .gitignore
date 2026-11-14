@@ -15,3 +15,6 @@ agent.db
 .env
 *.egg-info/
 dist/
+
+# Vercel local project/account metadata
+.vercel/

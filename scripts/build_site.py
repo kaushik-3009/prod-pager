@@ -393,6 +393,7 @@ def main() -> int:
         ROOT / "site/index.html",
         ROOT / "site/styles.css",
         ROOT / "site/favicon.svg",
+        ROOT / "deploy/vercel.json",
         ROOT / "site/docs.css",
         ROOT / "site/app.js",
         ROOT / "site/data/incidents.json",
@@ -418,6 +419,7 @@ def main() -> int:
     out.mkdir(parents=True)
     shutil.copy2(ROOT / "site/styles.css", out / "styles.css")
     shutil.copy2(ROOT / "site/favicon.svg", out / "favicon.svg")
+    shutil.copy2(ROOT / "deploy/vercel.json", out / "vercel.json")
     shutil.copy2(ROOT / "site/docs.css", out / "docs.css")
     shutil.copy2(ROOT / "site/app.js", out / "app.js")
     (out / "data").mkdir()
