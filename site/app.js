@@ -403,7 +403,7 @@
     metric(summary, 'Physical attempts recorded', cohort.plannedPhysicalIncidents
       ? `${recordedAttempts}/${cohort.plannedPhysicalIncidents}` : recordedAttempts,
     cohort.physicalLabel || 'one recorded physical incident');
-    metric(summary, 'Strict RCA', cohort.strictRca ? `${cohort.strictRca.k}/${cohort.strictRca.n}` : 'See conditions', 'Primary service and mechanism match');
+    metric(summary, 'Strict RCA', cohort.strictRca ? `${cohort.strictRca.k}/${cohort.strictRca.n}` : 'See conditions', 'Completed, valid report; primary service and mechanism match');
     metric(summary, 'Remediation', cohort.remediation ? `${cohort.remediation.k}/${cohort.remediation.n}` : 'See conditions', 'Correct action on scored reports');
     const reportSummary = cohort.reportSummary || {};
     const reportN = reportSummary.denominator ?? cohort.conditionRecords ?? '—';

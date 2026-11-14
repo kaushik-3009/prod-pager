@@ -36,8 +36,7 @@ For a historical `notifications-timeout-config` report, the canonical model
 was excerpted and the review marked its evidence partial. Three compatibility
 calls together reported $0.00010968, including two retained validation
 failures. This is not a diagnostic accuracy, reliability or calibration
-measurement. The operator rollback path is implemented, but a complete
-fault-to-recovery demonstration is pending.
+measurement.
 
 In the completed study, Liquid reviewed the 10 available reports from the
 selected historical GLM tool-agent cases; 10 other cases had no report and
@@ -78,8 +77,13 @@ signals and runbook → investigator report → optional advisory review
 The investigator observes and proposes. It cannot execute remediation. The
 Liquid review cannot approve remediation or mutate investigation results. The
 operator tool is a distinct local application with its own journal and guarded
-executor. It is not production authentication, a hosted control plane or an
-integration with a live paging service.
+executor. One automated local demo intentionally crashed the executor after
+rollback, then reconciled the journal to `executed`, rejected a duplicate, and
+passed the health gate after 170.19 seconds. The accepted report was
+`budget_exhausted`; an **automated demo operator** explicitly acknowledged it.
+This is not a human approval or a completed-investigation success. The tool is
+not production authentication, a hosted control plane or an integration with a
+live paging service. See [M5 demo](M5_DEMO.md) and [E17](EVIDENCE.md#e17-guarded-rollback-and-crash-recovery-2026-11-14).
 
 ## Current scope
 
@@ -89,7 +93,7 @@ system. The public site is not claimed to be hosted. The active protocol
 selects one specification from each of 20 portable fault families for a
 three-condition MiMo reference cohort, using historical GLM observations for
 a noncontemporaneous matched comparison. No new GLM or Haiku calls are part of
-that campaign. The completed reference detected all 20 physical incidents and
+that campaign. Lab alerting detected all 20 injected incidents, and the study
 recorded 60 MiMo condition outcomes. Tool-agent and no-runbook runs had no
 valid reports (0/20 each); the single-prompt condition had 3/20 valid reports,
 1/20 strict root-cause match and 3/20 remediations. See the [study report](MIMO20_REPORT.md)
@@ -99,6 +103,16 @@ one selected case per fault family on one host; they do not support a broad
 model ranking or production performance claim. The earlier 100-attempt P2
 cohort remains an archived, incomplete historical run ([M4 report](M4_REPORT.md)),
 not the active follow-up scope.
+
+The targeted M6 finalization-reserve pilot tested two reserve settings on two
+faults. Lab alerting detected both injections, but all four MiMo
+investigations exceeded the 120-second deadline without reports. The 60-second
+reserve marker appeared in both intervention runs, but their subsequent
+requests were interrupted. The pilot did not demonstrate a completion
+improvement; parsed response costs were $0.010829647224 and four unknown
+reservations totaled $0.044. See [finalization report](FINALIZATION_REPORT.md)
+for the paired records and limits. The broader M6 improvement exit and
+promotion criteria remain unmet; further work is backlog, not an active study.
 
 Pager does not claim production diagnostic accuracy, real-world MTTR, customer
 adoption, autonomous remediation, or live integrations with Slack, PagerDuty,

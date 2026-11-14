@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Pager — partial release checkpoint · 2026-11-14</title>
+<title>Pager — agentic incident investigation · 2026-11-14</title>
 <style>
 :root {
   color-scheme: light;
@@ -47,6 +47,7 @@ p, li { color: var(--muted); font-size: clamp(14px, 1.25vw, 18px); line-height: 
 .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .card { min-width: 0; padding: 17px 18px; border: 1px solid var(--line); background: var(--panel); }
 .card p:last-child { margin-bottom: 0; }
+.card pre { max-width: 100%; overflow-x: auto; padding: 12px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: 12px/1.45 var(--mono); }
 .architecture { margin: 10px 0 12px; overflow-x: auto; }
 .architecture svg { display: block; width: 100%; max-height: 44vh; padding: 12px; border: 1px solid var(--line); background: var(--paper-deep); }
 .caption { color: var(--muted); font-size: 12px; }
@@ -107,16 +108,16 @@ button:hover, button:focus-visible { border-color: var(--accent); color: var(--a
 </style>
 </head>
 <body>
-<main class="deck" aria-label="Pager partial release checkpoint presentation">
+<main class="deck" aria-label="Pager agentic investigation and twenty-fault reference study">
 <div class="slides">
 <section class="slide hero active" aria-label="Slide 1 of 11">
   <div class="hero-copy">
-    <div class="eyebrow">Pager · release checkpoint · 2026-11-14</div>
-    <h1>Incident response<br><span class="mint">with receipts.</span></h1>
-    <p class="lead">A fault-injectable service lab, a read-only investigator, an offline evaluator, and a separate local operator approval boundary.</p>
-    <div class="tagrow"><span class="tag">Synthetic lab</span><span class="tag">Agentic investigation</span><span class="tag">Typed second review</span><span class="tag">Operator approval</span></div>
-    <p class="callout"><b>PARTIAL CHECKPOINT · M4 INCOMPLETE.</b> The two-observer campaign stopped at 77 injected physical attempts after provider account credits became unavailable. This deck reports the retained checkpoint, not a completed 100-attempt evaluation.</p>
-    <p class="caption">Funding-stopped campaign source: <span class="mono">49debac6be322608c1f9900305ac857c4f2268bd</span> · evidence: E14. Separate model check: E15.</p>
+    <div class="eyebrow">Pager · agentic incident investigation · 2026-11-14</div>
+    <h1>An agent investigates.<br><span class="mint">A person decides.</span></h1>
+    <p class="lead">Pager's read-only investigator gathers telemetry and tests hypotheses, then writes a cited report. A typed model can review the report; action remains with a separate local operator.</p>
+    <div class="tagrow"><span class="tag">Read-only tools</span><span class="tag">Evidence-linked report</span><span class="tag">Typed report review</span><span class="tag">Separate operator decision</span></div>
+    <p class="callout"><b>20-FAULT REFERENCE COMPLETE.</b> All 20 physical faults were detected and reverted. In 60 MiMo investigations, 3 completed, 6 failed and 51 exceeded the deadline. The comparison also reuses 60 noncontemporaneous historical GLM rows.</p>
+    <p class="caption">Full scope, scoring rules and limits: <a href="MIMO20_REPORT.md">Twenty-fault reference report</a> · <a href="EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14">Evidence E16</a>.</p>
   </div>
 </section>
 
@@ -142,107 +143,106 @@ button:hover, button:focus-visible { border-color: var(--accent); color: var(--a
 </section>
 
 <section class="slide" aria-label="Slide 3 of 11">
-  <div class="eyebrow">02 / Evidence path</div><h2>A diagnosis is an auditable chain.</h2>
+  <div class="eyebrow">02 / The agentic investigation</div><h2>Choose evidence. Test hypotheses. Write a cited report.</h2>
   <div class="steps">
-    <div class="step"><b>01 · Observe</b><span>Read alert, telemetry, deploy and dependency evidence through scoped tools.</span></div>
-    <div class="step"><b>02 · Reason</b><span>Compare hypotheses against returned evidence and preserve unknowns.</span></div>
-    <div class="step"><b>03 · Cite</b><span>Reference evidence IDs; validator rejects citations that were never returned.</span></div>
-    <div class="step"><b>04 · Score later</b><span>Offline scoring compares report fields with isolated ground truth.</span></div>
+    <div class="step"><b>01 · Observe</b><span>Read the alert and locate the affected service path.</span></div>
+    <div class="step"><b>02 · Investigate</b><span>Select read-only metrics, logs, traces, changes and dependency tools.</span></div>
+    <div class="step"><b>03 · Compare</b><span>Check competing explanations against returned evidence; keep unknowns.</span></div>
+    <div class="step"><b>04 · Report</b><span>Save evidence IDs, RCA fields, remediation and status for offline scoring.</span></div>
   </div>
   <div class="grid two">
-    <article class="card"><h3 class="blue">Report carries</h3><p>Service and mechanism, explanation, timeline, confidence, remediation proposal, evidence references and explicit unknowns.</p></article>
-    <article class="card"><h3 class="mint">Evaluation checks</h3><p>Schema and citation validity; strict and alternative RCA; service-only match; remediation correctness; harmful proposals; and failure status.</p></article>
+    <article class="card"><h3 class="mint">Run the investigation CLI</h3><pre><code>pageragent investigate \
+  --alerts &lt;alerts.json&gt; --out runs/example/agent \
+  --incident-id example --backend openrouter \
+  --model z-ai/glm-5.3-flash --providers morph</code></pre><p class="small">Run from the installed project checkout. Provider calls use the configured environment and may incur charges.</p></article>
+    <article class="card"><h3 class="blue">Evidence stays inspectable</h3><p>The report contains service, mechanism, explanation, hypotheses, timeline, confidence, remediation, evidence references and unknowns. A citation must refer to evidence returned by a tool.</p><p class="small">Expected fault truth stays outside the investigator; the offline scorer evaluates saved reports afterward.</p></article>
   </div>
-  <p class="callout">Crashes, timeouts, budget exhaustion, invalid reports, detection misses and unrun cases remain visible. A missing result is not a correct diagnosis.</p>
+  <p class="callout">The agent investigates; it does not change service state. A report may be incomplete, wrong or unsupported, and those outcomes remain visible in scoring.</p>
 </section>
 
 <section class="slide" aria-label="Slide 4 of 11">
-  <div class="eyebrow">03 / E15 · typed second review · 2026-11-14</div><h2>The report gets a typed second check.</h2>
-  <p class="lead">One saved Liquid D1.1 response reviewed a GLM report on a notifications timeout regression. It returned a typed choice; it did not run tools or change the report.</p>
+  <div class="eyebrow">03 / Typed decision review · E15 and E16</div><h2>A second model checks support, not truth.</h2>
   <div class="grid two">
-    <article class="card"><h3 class="mint">Agentic investigation · GLM-5.3-flash</h3><p><b>Reported cause:</b> deploy #102 set provider timeout to 25 ms with retries disabled. The report linked client-side timeouts to 502s and about 90% errors.</p><p><b>Evidence:</b> 6 cited IDs were included; E5 was excerpted. The report marked the supplied evidence partial.</p><p><b>Unknowns:</b> prior timeout value, longer-window latency, and delayed versus lost events.</p></article>
-    <article class="card"><h3 class="blue">Liquid D1.1 · typed result</h3><p><b>Choice:</b> supported · 93.1% supported, 6.9% needs more investigation. Decision concentration: <b>86.2%</b> (model output, not accuracy or calibration).</p><p>One saved response; no accuracy result or provider ranking.</p><p class="small">Reported usage: US$0.00003656 for this successful response. Three compatibility calls: US$0.00010968 combined; first two adapter-validation responses failed.</p></article>
+    <article class="card"><h3 class="mint">E15 · one saved response</h3><p>Liquid D1.1 reviewed a GLM report about the notifications timeout change. It returned <b>supported</b>: 93.1% supported, 6.9% needs more investigation. Decision concentration was 86.2%; that model output is not calibration.</p><p>Six cited IDs were included; E5 was excerpted. The report retained unknowns about the prior timeout, latency history and delayed versus lost events.</p><p class="small">The successful response reported US$0.00003656. Three compatibility requests retained US$0.00010968 combined; two earlier adapter-validation responses failed.</p></article>
+    <article class="card"><h3 class="blue">E16 · historical GLM report batch</h3><p>Ten available reports were reviewed; ten missing reports were skipped without calls. All ten assessments were <b>supported</b>. Six reports matched both primary diagnostic fields; four passed strict RCA.</p><p>Two additional reports matched both fields but ended budget-exhausted. Four other reports had at least one field mismatch. These counts use different rules and are not an accuracy or false-positive rate.</p><p class="small">Batch usage: US$0.00044878; cumulative with E15 compatibility calls: US$0.00055846.</p></article>
   </div>
-  <p class="callout"><b>Decision boundary:</b> advisory only; it cannot authorize rollback. The separate local operator reviews any proposal. Liquid was the only provider, with no fallback.</p>
-  <p class="caption">Source: <a href="EVIDENCE.md#e15-liquid-decision-check-and-mimo-tool-compatibility-2026-11-14">E15 · Liquid decision check</a> · Model <code class="mono">liquid/d1.1-20261027</code> · HTTP 200.</p>
+  <p class="callout"><b>Advisory only.</b> Liquid receives the report and bounded cited excerpts, not fault truth. It cannot modify the report or authorize rollback. The separate operator reviews any action proposal.</p>
+  <p class="caption"><a href="EVIDENCE.md#e15-liquid-decision-check-and-mimo-tool-compatibility-2026-11-14">E15 · one live response</a> · <a href="EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14">E16 · ten-report batch</a> · MiMo had 20 missing reports and no Liquid review calls.</p>
 </section>
 
 <section class="slide" aria-label="Slide 5 of 11">
-  <div class="eyebrow">03 / Durability and budgets</div><h2>Bounded work; honest cost language.</h2>
+  <div class="eyebrow">04 / Guardrails</div><h2>Bounded investigation, durable evidence.</h2>
   <div class="statrow">
-    <div class="stat"><strong>30</strong><span>model calls per condition, including finalization</span></div>
-    <div class="stat"><strong>120 s</strong><span>investigation deadline per condition</span></div>
+    <div class="stat"><strong>30</strong><span>logical calls per condition, including finalization</span></div>
+    <div class="stat"><strong>120 s</strong><span>investigation deadline</span></div>
     <div class="stat"><strong>64 KiB</strong><span>maximum serialized local request envelope</span></div>
     <div class="stat"><strong>4,096</strong><span>output token cap per response</span></div>
   </div>
   <div class="grid two">
-    <article class="card"><h3 class="blue">GLM-5.3-flash · Morph</h3><p>Per-request reservation assumption: <b class="mint">$0.01</b>. Condition ceiling: <b class="mint">$0.30</b>.</p></article>
-    <article class="card"><h3 class="mint">Claude Haiku 5.5 · Anthropic</h3><p>Per-request reservation assumption: <b class="mint">$0.015</b>. Condition ceiling: <b class="mint">$0.45</b>.</p></article>
+    <article class="card"><h3 class="blue">Durable request journal</h3><p>Each outbound request is reserved before dispatch and recorded with its outcome. Unknown outcomes keep their reservation; automatic retry is blocked when delivery may have occurred.</p></article>
+    <article class="card"><h3 class="mint">Typed report and citations</h3><p>Saved reports are validated against a schema and cited tool evidence. Scoring runs afterward and keeps failed, incomplete and invalid reports in the denominator.</p></article>
   </div>
-  <p class="small">Campaign reservation: $10. These USD values use advertised prices and a bounded local envelope; they are conditional local controls, not provider billing guarantees. Unknown outcomes retain reservations. Parsed usage is not an invoice.</p>
-  <p class="callout">At the stop, the local campaign reservation had headroom, but provider account credits were unavailable. No account billing totals or key identifiers are reported. The request journal refuses automatic retry when an attempt may have reached a provider.</p>
+  <p class="small">Each MiMo condition used one HTTP attempt per request, a 64 KiB request envelope, and the provider route order Darkbloom → Xiaomi → DeepInfra. These are local bounds; they do not guarantee provider billing totals.</p>
+  <p class="callout">The investigator has read-only tools. The separate approval workflow revalidates local deployment state immediately before an approved lab write.</p>
 </section>
 
 <section class="slide" aria-label="Slide 6 of 11">
-  <div class="eyebrow">04 / M4 method and checkpoint</div><h2>One physical case, six paired observations.</h2>
-  <div class="statrow"><div class="stat"><strong>20 × 5</strong><span>portable faults by independent repetition</span></div><div class="stat"><strong>100</strong><span>planned physical attempts</span></div><div class="stat"><strong>6</strong><span>condition records per detected incident</span></div><div class="stat"><strong>2</strong><span>read-only observers per wave in revised P2</span></div></div>
-  <table><thead><tr><th>Model / provider</th><th>Tool agent</th><th>Fixed single-prompt baseline</th><th>Tool agent, no runbooks</th></tr></thead><tbody><tr><td>GLM-5.3-flash / Morph</td><td>Paired per incident</td><td>Paired per incident</td><td>Paired per incident</td></tr><tr><td>Claude Haiku 5.5 / Anthropic</td><td>Paired per incident</td><td>Paired per incident</td><td>Paired per incident</td></tr></tbody></table>
-  <p class="small">Physical fault injection remained serial; observer conditions ran in waves of two. Concurrency changed from the original six under a prospective amendment after the earlier cohort was explicitly aborted. Do not pool or replace that cohort. Conditions observed an ongoing fault, so timing and control-plane load can still differ.</p>
-  <p class="callout"><b>Counting rule:</b> 600 is the number of planned paired condition records at full completion, not 600 independent physical faults. Invalid injection, detection miss, provider failure, invalid report, deadline, crash and unrun status each stay distinct.</p>
+  <div class="eyebrow">05 / Twenty-fault reference</div><h2>Matched specifications; different physical runs.</h2>
+  <div class="statrow"><div class="stat"><strong>20</strong><span>selected physical faults · one per fault family</span></div><div class="stat"><strong>20 / 20</strong><span>detected and reverted</span></div><div class="stat"><strong>3 × 20</strong><span>new MiMo condition records</span></div><div class="stat"><strong>60</strong><span>historical GLM rows reused</span></div></div>
+  <div class="grid two"><article class="card"><h3 class="mint">Paired by specification</h3><p>The selection fixed one earlier specification for each of 20 portable fault families. New MiMo runs reused the same seed, load, noise and offsets as selected GLM rows.</p></article><article class="card"><h3 class="amber">Not contemporaneous</h3><p>MiMo ran on new physical incidents; the GLM data came from historical runs. Telemetry and provider conditions could differ. The comparison supports no causal claim or model ranking.</p></article></div>
+  <p class="callout">All 20 were detected and reverted, with no recorded revert error. Each physical fault generated three MiMo strategy observations; this is not 60 independent physical faults.</p>
+  <p class="caption">Protocol: <a href="MIMO20_PROTOCOL.md">selection and run controls</a> · Full report: <a href="MIMO20_REPORT.md">20-fault results and definitions</a> · <a href="EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14">Evidence E16</a>.</p>
 </section>
 
 <section class="slide" aria-label="Slide 7 of 11">
-  <div class="eyebrow">05 / Prospective 20-fault follow-up · in progress</div><h2>A narrower comparison is underway.<br><span class="amber">Results are pending.</span></h2>
-  <div class="statrow"><div class="stat"><strong>20 planned</strong><span>physical attempts · one deterministic spec per fault family</span></div><div class="stat"><strong>3 × 20</strong><span>new MiMo strategy condition records planned</span></div><div class="stat"><strong>60</strong><span>historical GLM condition rows reused for pairing</span></div><div class="stat"><strong>PENDING</strong><span>comparison outcomes; no result metrics included</span></div></div>
-  <div class="grid two"><article class="card"><h3 class="mint">Scope</h3><p>The prospective run selects one prior deterministic specification for each of 20 fault families. Three MiMo tool strategies yield 60 new condition records, paired in analysis with 60 historical GLM rows for those same specifications.</p></article><article class="card"><h3 class="amber">Status</h3><p>The run and review are in progress. No full scorecard, accuracy claim, model ranking or improvement delta is included here. The E14 funding-stopped 100-attempt campaign remains a separate historical checkpoint.</p></article></div>
-  <p class="callout">The paired comparison combines new MiMo observations with reused historical GLM rows; it is not 120 new physical incidents. Report final outcomes only after the campaign and review finish.</p>
-  <p class="caption">Selection and scoring rules: <a href="MIMO20_PROTOCOL.md">MIMO20 protocol</a>. The source specifies the deterministic indexes; this slide adds no live results.</p>
+  <div class="eyebrow">06 / Investigation outcomes</div><h2>Reports, status and strict scoring.</h2>
+  <table><thead><tr><th>Strategy</th><th>GLM status<br>C / F / B / D</th><th>MiMo status<br>C / F / B / D</th><th>Valid reports<br>GLM · MiMo</th><th>GLM service / mechanism<br>among valid</th><th>MiMo service / mechanism<br>among valid</th><th>Strict RCA<br>GLM · MiMo</th><th>Remediation<br>GLM · MiMo</th></tr></thead><tbody>
+    <tr><td>Tool agent</td><td>4 / 0 / 14 / 2</td><td>0 / 0 / 0 / 20</td><td>10/20 · 0/20</td><td>9/10 · 7/10</td><td>0/0 · 0/0</td><td>4/20 · 0/20</td><td>3/20 · 0/20</td></tr>
+    <tr><td>Single prompt</td><td>17 / 3 / 0 / 0</td><td>3 / 6 / 0 / 11</td><td>17/20 · 3/20</td><td>15/17 · 9/17</td><td>3/3 · 1/3</td><td>9/20 · 1/20</td><td>12/20 · 3/20</td></tr>
+    <tr><td>Without runbooks</td><td>2 / 0 / 15 / 3</td><td>0 / 0 / 0 / 20</td><td>11/20 · 0/20</td><td>10/11 · 9/11</td><td>0/0 · 0/0</td><td>1/20 · 0/20</td><td>1/20 · 0/20</td></tr>
+  </tbody></table>
+  <p class="small">Status order: complete / failed / budget exhausted / deadline. Valid requires a persisted report, valid schema and citations. Field matches use valid reports only; 0/0 means none were comparable. Strict RCA also requires complete status and both fields; remediation requires complete status and an exact accepted action/target. On narrow screens, scroll the table horizontally for later columns.</p>
+  <p class="callout">These are matched specifications, not contemporaneous runs. The table retains all 20 observations per condition, including failures and deadlines. It supports no model ranking.</p>
+  <p class="caption">Full definitions and rows: <a href="MIMO20_REPORT.md">MIMO20 report</a> · historical GLM conditions and new MiMo conditions are reported separately.</p>
 </section>
 
 <section class="slide" aria-label="Slide 8 of 11">
-  <div class="eyebrow">05 / M4 observed results · partial cohort</div><h2>74 detected incidents<br><span class="amber">of 100 planned.</span></h2>
-  <div class="statrow"><div class="stat"><strong>77</strong><span>injected physical attempts</span></div><div class="stat"><strong>74</strong><span>detected and investigated</span></div><div class="stat"><strong>3</strong><span>undetected · all db-connection-hog</span></div><div class="stat"><strong>444</strong><span>observed condition invocations · paired</span></div></div>
-  <table><thead><tr><th>Condition</th><th>Complete / budget / deadline / failed / crashed</th><th>Valid report</th><th>Strict RCA</th><th>Lenient RCA</th><th>Service</th><th>Remediation</th><th>Harmful action</th></tr></thead><tbody>
-    <tr><td>GLM · tool agent</td><td>18 / 45 / 10 / 0 / 1</td><td>39/74</td><td>14/74</td><td>14/74</td><td>17/74</td><td>12/74</td><td>12/39</td></tr>
-    <tr><td>GLM · single prompt</td><td>57 / 0 / 1 / 15 / 1</td><td>57/74</td><td>35/74</td><td>35/74</td><td>53/74</td><td>39/74</td><td>14/57</td></tr>
-    <tr><td>GLM · without runbooks</td><td>17 / 45 / 11 / 0 / 1</td><td>42/74</td><td>10/74</td><td>11/74</td><td>13/74</td><td>8/74</td><td>11/42</td></tr>
-    <tr><td>Claude · tool agent</td><td>65 / 5 / 0 / 3 / 1</td><td>65/74</td><td>42/74</td><td>42/74</td><td>59/74</td><td>40/74</td><td>14/65</td></tr>
-    <tr><td>Claude · single prompt</td><td>0 / 0 / 0 / 73 / 1</td><td>0/74</td><td>0/74</td><td>0/74</td><td>0/74</td><td>0/74</td><td>0/0¹</td></tr>
-    <tr><td>Claude · without runbooks</td><td>68 / 2 / 1 / 1 / 2</td><td>68/74</td><td>44/74</td><td>44/74</td><td>61/74</td><td>39/74</td><td>12/68</td></tr>
-  </tbody></table>
-  <p class="small">Strict and lenient RCA, service, and remediation denominators include all 74 detected incidents; only complete, valid reports can score as correct. Harmful-action denominators include valid comparable actions, so 0/0¹ means unknown. 77 injected + 1 cancelled before injection + 22 unrun = 100 planned physical attempts.</p>
-  <p class="caption">Scorecard: <span class="mono">runs/m4-release100-p2-20261111/scorecard.json</span> · Method and definitions: <a href="M4_REPORT.md">docs/M4_REPORT.md</a> · Source <span class="mono">49debac6be322608c1f9900305ac857c4f2268bd</span> · Six paired conditions per detected incident; not independent faults.</p>
+  <div class="eyebrow">07 / Provider and request record</div><h2>Parsed usage with unknowns retained.</h2>
+  <div class="statrow"><div class="stat"><strong>281</strong><span>parsed MiMo responses</span></div><div class="stat"><strong>$0.148494375216</strong><span>parsed-response cost</span></div><div class="stat"><strong>51</strong><span>unknown request reservations</span></div><div class="stat"><strong>$0.561</strong><span>reserved against unknown outcomes</span></div></div>
+  <div class="grid two"><article class="card"><h3 class="mint">Provider identity on parsed responses</h3><p>240 responses identified Darkbloom, 41 Xiaomi and 0 DeepInfra. This coverage describes parsed responses only; it does not identify the provider for failed or unknown requests.</p><p class="small">No reservation remained pending, and no HTTP 402 circuit stop was recorded in this run.</p></article><article class="card"><h3 class="amber">Unknown is not zero</h3><p>The ledger retains 51 request reservations with unknown outcomes totaling $0.561. Parsed response costs are not an invoice total, and provider identity is not inferred where the response was not parsed.</p><p class="small">Cost amounts shown here are reported at source precision in the full report.</p></article></div>
+  <p class="callout">No provider ranking: 20 selected faults on one lab host, with noncontemporaneous replays and different live provider conditions.</p>
+  <p class="caption">Per-condition cost coverage and parsed response counts: <a href="MIMO20_REPORT.md">MIMO20 report · Provider and cost coverage</a> · <a href="EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14">E16</a>.</p>
 </section>
 
 <section class="slide" aria-label="Slide 9 of 11">
-  <div class="eyebrow">06 / Failure analysis · provisional observations</div><h2>Failures remain in the record.</h2>
-  <div class="statrow"><div class="stat"><strong>225</strong><span>complete invocations</span></div><div class="stat"><strong>97</strong><span>budget exhausted</span></div><div class="stat"><strong>23</strong><span>deadline exceeded</span></div><div class="stat"><strong>99</strong><span>failed or crashed</span></div></div>
-  <div class="grid two"><article class="card"><h3 class="amber">External request failures</h3><p>Five HTTP 402 responses occurred in case 076. Two HTTP 429 responses occurred in case 052, both Anthropic. These are recorded terminal outcomes; the evidence does not establish a general provider cause or tie failures to observer concurrency.</p></article><article class="card"><h3 class="blue">M6 is not started</h3><p>The report lists provisional failure patterns: invalid citations and schema submissions, empty PromQL/log searches, request-envelope limits, budget exhaustion, deadlines and host-sensitive detection misses. No mitigation delta has been measured. Do not present these observations as a selected M6 taxonomy or improvement.</p></article></div>
-  <p class="callout">The three detection misses were all <code class="mono">db-connection-hog</code>. Categories may overlap at the incident level. The 444 invocations are paired observations from 74 physical incidents, not 444 independent trials.</p>
-  <p class="caption">Full overlapping category counts and limits: <a href="M4_REPORT.md">M4 interim report</a> · evidence record: <a href="EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11">E14</a></p>
+  <div class="eyebrow">08 / Historical appendix · E14</div><h2>The funding-stopped 100-case cohort.</h2>
+  <div class="statrow"><div class="stat"><strong>77</strong><span>physical faults injected</span></div><div class="stat"><strong>74</strong><span>detected · 3 missed</span></div><div class="stat"><strong>444</strong><span>paired observer invocations</span></div><div class="stat"><strong>22</strong><span>unrun · plus 1 cancelled before injection</span></div></div>
+  <p class="lead">All three detection misses were <code class="mono">db-connection-hog</code>. Five HTTP 402 responses occurred in case 076; two Anthropic HTTP 429 responses occurred in case 052. The evidence does not establish a general provider cause.</p>
+  <p class="callout">This is an archived partial cohort, not the current 20-fault result and not a 100-case completion claim. Keep its outcomes separate from the new physical replays.</p>
+  <p class="caption">Report: <a href="M4_REPORT.md">M4 funding-stop analysis</a> · <a href="EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11">E14 evidence</a> · <a href="../evidence/m4-funding-stop-20261111.tar.gz">sanitized source archive</a>.</p>
 </section>
 
 <section class="slide" aria-label="Slide 10 of 11">
   <div class="eyebrow">07 / M5 local operator boundary</div><h2>Proposal, operator decision,<br>guarded local action.</h2>
   <div class="steps"><div class="step"><b>01 · Proposal</b><span>Bind report, transcript, deployment versions and evidence hashes.</span></div><div class="step"><b>02 · Review</b><span>Operator inspects evidence, uncertainty, target and rollback snapshot.</span></div><div class="step"><b>03 · Decision</b><span>Approve or reject; journal records local principal and expiry.</span></div><div class="step"><b>04 · Revalidate</b><span>Executor checks state again before any approved lab write.</span></div></div>
-  <div class="grid two"><article class="card"><h3 class="mint">Implemented safeguards</h3><p>Proposal records source report/transcript/run hashes and binds the proposed rollback to deployment/configuration state. The private journal records local principal and expiry; stale, changed, expired and already-decided approvals are rejected. The server revalidates before writing.</p></article><article class="card"><h3 class="amber">Measurement still pending</h3><p>The complete fault → report → operator approval → local rollback → measured recovery demonstration has not been run or recorded. This slide describes the implemented boundary, not a successful recovery.</p></article></div>
-  <p class="small">The interface is a single-local-user boundary, not production authentication or a remote control plane. Dry-run is the default; execution is explicit and limited to the local lab. M5's live demonstration remains incomplete.</p>
+  <div class="grid two"><article class="card"><h3 class="mint">M5 · recovery recorded</h3><p>On attempt three, the automated local operator explicitly accepted a valid cited report with <code>budget_exhausted</code> status. The rollback executed; after the worker exited, the parent reconciled the journal to <code>executed</code>. Duplicate execution was rejected and the health gate passed after 170.19 seconds.</p></article><article class="card"><h3 class="amber">Retained failures and scoring</h3><p>The first two attempts produced no report or action and remain in the record. The third report's service, mechanism and rollback fields matched the fault, but its incomplete status keeps strict completion-based RCA and remediation scores false.</p></article></div>
+  <p class="small">All three M5 ledgers record $0.03203941554 measured and one $0.011 unknown reservation. Approval was by an automated demo operator, not a human. This demonstrates the local action and recovery path only.</p>
+  <p class="caption">Details: <a href="EVIDENCE.md#e17-guarded-rollback-and-crash-recovery-2026-11-14">Evidence E17</a> · <a href="../evidence/m5-rollback-20261114.tar.gz">M5 archive</a>.</p>
 </section>
 
 <section class="slide" aria-label="Slide 11 of 11">
-  <div class="eyebrow">08 / Delivery and limits</div><h2>Share what the evidence supports.</h2>
-  <div class="grid">
-    <article class="card"><h3 class="mint">What this is</h3><p>A synthetic microservice lab, offline scorer, static prerecorded portfolio and local operator tool.</p></article>
-    <article class="card"><h3 class="amber">What remains limited</h3><p>One host and synthetic faults; provider/model snapshots and advertised price assumptions; paired observations, not independent repeats across 600 records.</p></article>
-    <article class="card"><h3 class="blue">Delivery state</h3><p>Public hosting is unverified; Pages/repository setup returned 403. Source repository is private. This deck is a local release checkpoint.</p></article>
-  </div>
-  <div class="callout">No completed M4 exit; M5 live recovery recording and M6 matched follow-up are pending. No production uptime, general accuracy, provider ranking or assured invoice-ceiling claim. The 100-case campaign can resume only after funding and environment verification, in the same run at indices 078–099; index 077 and earlier unknown request outcomes must not be retried.</div>
-  <p class="small">Account credits were unavailable despite headroom under the local $10 campaign reservation. A top-up was requested asynchronously. No account billing totals or key identifiers are included.</p>
-  <p class="caption">Campaign results: <a href="M4_REPORT.md">docs/M4_REPORT.md</a> · Evidence: <a href="EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11">docs/EVIDENCE.md · E14</a> · Raw archive: <a href="../evidence/m4-funding-stop-20261111.tar.gz">evidence/m4-funding-stop-20261111.tar.gz</a></p>
-  <p class="caption">Launch source <code class="mono">49debac6be322608c1f9900305ac857c4f2268bd</code> (clean); controller checkpoint checkout <code class="mono">abf5859</code>; latest report/source-delivery commit <code class="mono">d5f6423</code>. E14 archive: 4,859 members · SHA-256 <code class="mono">dc1430557b2b56fa0609554ab07092be96d642c6ea461b405129e493c77167ce</code>.</p>
+  <div class="eyebrow">10 / M6 targeted reserve pilot</div><h2>Four investigations timed out.</h2>
+  <div class="statrow"><div class="stat"><strong>2</strong><span>physical faults · both detected and reverted</span></div><div class="stat"><strong>4 / 4</strong><span>deadline-exceeded investigations</span></div><div class="stat"><strong>0</strong><span>reports across both reserve conditions</span></div><div class="stat"><strong>≈ $0.0108</strong><span>measured request charges</span></div></div>
+  <div class="grid two"><article class="card"><h3 class="mint">Two reserve settings</h3><p>Both conditions scored 0/2 strict RCA and 0/2 remediation. The 60-second reserve emitted budget markers on both final attempts, but each still timed out at the deadline.</p></article><article class="card"><h3 class="amber">No improvement conclusion</h3><p>With no reports from either condition, this pilot cannot measure report quality or a reliable completion effect. It covers two selected fault cases and supports no general mitigation claim.</p></article></div>
+  <p class="small">Ledger detail (USD): $0.010829647224 measured; four unknown reservations total $0.044. Parsed costs were $0.006092695224 for reserve 0 and $0.004736952 for reserve 60.</p>
+  <p class="callout">The campaign scorecard is closed. The two reserve settings both timed out without reports; no improvement delta is established.</p>
+  <p class="caption">Final report: <a href="FINALIZATION_REPORT.md">M6 reserve pilot</a> · <a href="EVIDENCE.md#e18-finalization-reserve-pilot-2026-11-14">Evidence E18</a> · <a href="../evidence/m6-finalization-20261114.tar.gz">campaign archive</a> · SHA-256 <code class="mono">7ea8ccfd1536a83a585f19a313e6f7a3814f45b28c3031baf48c2a97b6afe988</code>.</p>
+  <p class="small">Across MIMO20, M5 and M6, results cover selected synthetic faults on one host; the runs are not contemporaneous. No production performance, calibrated accuracy, causal comparison or provider ranking is claimed. Source remains private; public hosting is unverified.</p>
+  <p class="caption">Study details: <a href="MIMO20_REPORT.md">MIMO20 results</a> · <a href="MIMO20_PROTOCOL.md">protocol</a> · <a href="EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14">E16</a> · <a href="EVIDENCE.md#e17-guarded-rollback-and-crash-recovery-2026-11-14">E17</a>.</p>
+  <p class="caption">MIMO20 source <code class="mono">1b75219b48802d5bd0638b45d900024d0277e633</code> · archive SHA-256 <code class="mono">7163f54a1ae47eaf50f3caecaca3b30c814b1cb9a62e602888f136e4c4cc92a3</code>.</p>
 </section>
 </div>
-<footer class="footer"><span id="counter" aria-live="polite">01 / 09</span><span>← → / PageUp / PageDown · swipe · Print / Save as PDF</span><div class="controls"><button id="prev" type="button" aria-label="Previous slide">←</button><div class="progress" aria-hidden="true"><i id="bar"></i></div><button id="next" type="button" aria-label="Next slide">→</button></div></footer>
+<footer class="footer"><span id="counter" aria-live="polite">01 / 11</span><span>← → / PageUp / PageDown · swipe · Print / Save as PDF</span><div class="controls"><button id="prev" type="button" aria-label="Previous slide">←</button><div class="progress" aria-hidden="true"><i id="bar"></i></div><button id="next" type="button" aria-label="Next slide">→</button></div></footer>
 </main>
 <script>
 (() => {

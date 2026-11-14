@@ -140,3 +140,16 @@ This repository's GitHub workflows run repository checks and a manually
 dispatched paid provider smoke. They do not wire Pager reports into an
 automated remediation or coding-agent deployment loop. Do not add secrets to
 report bundles, logs or prompts.
+
+## Recorded operator and follow-up outcomes
+
+The M5 local demo used a valid cited `budget_exhausted` report after explicit
+acknowledgment by an **automated demo operator**. The intentional executor
+crash was reconciled to `executed`, duplicate execution was rejected, and the
+lab health gate passed after 170.19 seconds. This is not a human approval or a
+completed-investigation success. See [M5 demo](M5_DEMO.md) and [E17](EVIDENCE.md#e17-guarded-rollback-and-crash-recovery-2026-11-14).
+
+The subsequent targeted finalization-reserve pilot detected and reverted both
+faults, but all four investigations ended at the deadline without reports.
+The 60-second reserve did not demonstrate improved completion. See
+[FINALIZATION_REPORT.md](FINALIZATION_REPORT.md) and [E18](EVIDENCE.md#e18-finalization-reserve-pilot-2026-11-14).

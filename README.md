@@ -63,8 +63,12 @@ See [MIMO20 report](docs/MIMO20_REPORT.md).
 
 The operator boundary is separate by design. `pagerops` can bind a rollback
 proposal to the source report, transcript and exact local deployment state;
-approval and guarded local execution are explicit operator actions. The full
-fault-to-recovery demonstration remains pending. See the [M5 demo record](docs/M5_DEMO.md).
+approval and guarded local execution are explicit operator actions. One local
+automated demo reconciled an intentional executor crash, rejected duplicate
+execution and passed the health gate after 170.19 seconds. Its investigator
+report was valid but `budget_exhausted`; an automated demo operator explicitly
+acknowledged that status. This is not a human approval or successful
+investigation score. See the [M5 demo record](docs/M5_DEMO.md).
 
 ## Try the local lab
 
@@ -129,8 +133,8 @@ not the active reduced follow-up scope. Those results do not establish a
 general accuracy rate or model ranking. See the [interim report](docs/M4_REPORT.md),
 [evidence ledger](docs/EVIDENCE.md), and [release status](docs/RELEASE_STATUS.md).
 
-The completed 20-fault reference study detected all 20 selected incidents and
-produced 60 MiMo condition records. Both tool-agent conditions had 0/20 valid
+The lab alerting detected all 20 injected incidents in the completed 20-fault
+reference study, which produced 60 MiMo condition records. Both tool-agent conditions had 0/20 valid
 reports; the single-prompt condition had 3/20 valid reports and 1/20 strict
 root-cause matches. The MiMo ledger records $0.148494375216 parsed charges and
 51 unknown reservations totaling $0.561. These are study outcomes, not a
@@ -140,6 +144,14 @@ The available historical GLM rows were reused for a noncontemporaneous matched
 comparison; they were not fresh GLM investigations.
 The original 100-attempt P2 cohort remains archived and incomplete; its
 failures and funding stop are preserved in the [M4 report](docs/M4_REPORT.md).
+
+The targeted M6 finalization pilot tested zero-second and 60-second final
+report reserves on two faults. Lab alerting detected both injections and the
+runner reverted them, but all four MiMo investigations reached their 120-second deadline
+without a report. The reserve marker appeared in both intervention runs, but
+the follow-on request was interrupted; no completion improvement was
+demonstrated. Parsed responses cost $0.010829647224 and four unknown
+reservations total $0.044. See [FINALIZATION_REPORT.md](docs/FINALIZATION_REPORT.md).
 
 ## Repository map
 

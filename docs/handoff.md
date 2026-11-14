@@ -21,8 +21,8 @@ surface is the static, prerecorded portfolio demo.
 | M2 fault library, runner, detection measurement | Done; E7–E10 |
 | M3 read-only investigation report and replay | Narrow exit met; E11 remains the historical live-model record |
 | M4 scorer, baseline, and ablation | Tools implemented; historical P2 is funding-stopped/incomplete in E14; reduced 20-specification reference and review study completed in E16 |
-| M5 operator-reviewed rollback | Proposal, local approval interface, journal and guarded executor implemented; fresh GLM-backed demo run is in progress, end-to-end recovery recording pending |
-| M6 improvement loop | Two-pair targeted pilot planned after M5 review |
+| M5 operator-reviewed rollback | E17 automated local rollback and crash-reconciliation demo completed; investigation was budget-exhausted and explicitly acknowledged by an automated demo operator |
+| M6 improvement loop | E18 two-fault reserve pilot completed with no report completion; broader improvement/promotion criteria remain unmet, further study is backlog |
 
 The [release completion ledger](RELEASE_STATUS.md) has the current detailed
 acceptance state. Keep these limitations visible:
@@ -30,8 +30,8 @@ acceptance state. Keep these limitations visible:
 - The completed [MIMO20 study](MIMO20_REPORT.md) follows
   [MIMO20_PROTOCOL.md](MIMO20_PROTOCOL.md): one selected physical specification
   per portable fault family, three MiMo conditions, and existing GLM rows for
-  a noncontemporaneous comparison. It ran from clean commit `1b75219`. All 20
-  incidents were detected. Each tool-agent condition had 0/20 valid reports;
+  a noncontemporaneous comparison. It ran from clean commit `1b75219`. Lab
+  alerting detected all 20 injected incidents. Each tool-agent condition had 0/20 valid reports;
   single prompt had 3/20 valid, 1/20 strict and 3/20 remediation-correct
   outcomes. This reduced follow-up is complete; the old 100-attempt P2 remains
   an archived, incomplete historical cohort, not the active scope.
@@ -63,11 +63,14 @@ acceptance state. Keep these limitations visible:
   the [M4 interim report](M4_REPORT.md) and [E14](EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11).
   This 100-attempt historical P2 target remains incomplete, but is not the
   active gate for the reduced MIMO20 follow-up, which is complete in E16.
-- The live M5 rollback recovery flow has not been demonstrated. The public site
-  contains no approval, deployment, or remediation controls.
-- GitHub Pages and repository creation returned 403 in the release setup. The
-  bundle is locally buildable and its deployment workflow exists, but no public
-  URL or TLS-hosted portfolio is claimed.
+- E17 demonstrates a local rollback and crash-reconciliation flow, but not a
+  completed investigator or human-approval success. The public site contains
+  no approval, deployment, or remediation controls.
+- The current GitHub integration returned HTTP 403 for Pages configuration
+  and repository creation. Account owner/admin action is needed to configure
+  access. The bundle is locally buildable
+  and its deployment workflow exists, but no public URL or TLS-hosted
+  portfolio is claimed.
 - GitHub CI, including security, and integration passed at `abf5859`. Newer
   changes require fresh checks. P2 launched from clean source `49debac`; paid
   provider checks remain manual.
@@ -250,8 +253,9 @@ by the separately identified 2026-11-14 reference protocol below.
 
 At this historical checkpoint, the next items were the local operator demo and
 M6. Their current status is in the dated follow-up below.
-GitHub Pages and repository creation still return 403; the source repository
-is private. Do not publish the cloud environment.
+At that historical checkpoint, GitHub Pages and repository creation had
+returned 403; the source repository was private. Current hosting status is
+recorded above and in the release ledger. Do not publish the cloud environment.
 
 The portfolio is a static prerecorded bundle, not a live incident console.
 Public hosting remains unverified, and the source repository is private; retain
@@ -271,7 +275,7 @@ outputs. The successful decision and these small samples are not accuracy or
 calibration results.
 
 The [MIMO20 study](MIMO20_REPORT.md) completed from clean commit `1b75219`:
-20/20 physical incidents detected, 60 MiMo condition observations, with 20
+lab alerts on all 20 injected physical incidents, 60 MiMo condition observations, with 20
 tool-agent deadlines and zero valid reports in each tool-agent condition. The
 single-prompt condition had three valid reports, one strict RCA match and three
 correct remediations; failures and deadlines are retained. The ledger records
@@ -283,8 +287,23 @@ provider rankings or production performance. The original P2 100-attempt
 cohort remains archived and incomplete; the reduced 20-case follow-up is
 complete and does not silently repair P2.
 
-M5's fresh GLM investigation uses clean source `7d24`, with a $0.33 cap, and
-is currently in recovery. Do not exceed the cap or describe the recovery as
-complete until its report, explicit guarded local action and measured recovery
-are recorded. After M5 review, run the planned two-pair targeted M6 pilot; it
-remains pending. Neither effort changes the archived E14 or MIMO20 outcomes.
+M5's three-attempt local demo is complete under E17. The 64 KiB attempt failed
+on request size and the first 96 KiB attempt hit its deadline; both remain
+retained. The third attempt produced a valid cited `budget_exhausted` report,
+which an **automated demo operator** explicitly acknowledged. The proposal's
+service, mechanism and action fields matched the injected fault, but strict
+completion-gated scores remain false. After rollback, the child intentionally
+exited with code 77; the parent reconciled the action to `executed`, rejected
+duplicate execution and passed the health gate after 170.19 seconds. This is a
+local automated demo, not human approval, production recovery or a strict
+investigation success. See [M5 demo](M5_DEMO.md) and [E17](EVIDENCE.md#e17-guarded-rollback-and-crash-recovery-2026-11-14).
+
+The completed [E18 finalization pilot](FINALIZATION_REPORT.md) used two
+targeted faults and four MiMo conditions (zero- and 60-second finalization
+reserve). Alerts detected both injections and the runner reverted them. All four investigations
+hit the 120-second deadline with no report; the reserve markers appeared in
+both intervention conditions, but subsequent requests were interrupted. The
+pilot showed no completion improvement. Its 23 measured responses cost
+$0.010829647224 and four unknown reservations total $0.044; nothing remains
+pending. The broader M6 improvement/promotion criteria are unmet and retained
+as backlog; there is no active study waiting to run.

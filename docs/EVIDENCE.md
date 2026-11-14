@@ -795,3 +795,133 @@ SHA-256 `b85dd625e2b86b29c1b02f2dad45c227246ba90e45bbc1f972a49fe02f7226a0`,
 contains both decision batches; its 48 indexed content members also passed
 readback hashes and the site secret policy. The limited, noncontemporaneous
 selection and all provider and billing uncertainty remain material.
+
+### E17. Guarded rollback and crash recovery (2026-11-14)
+
+Three sequential local attempts exercised the `orders-bad-deploy-pricing` lab
+fault. They are retained together in
+[`evidence/m5-rollback-20261114.tar.gz`](../evidence/m5-rollback-20261114.tar.gz),
+SHA-256 `0df53765ea5df0bfec3ba1c84dd190bcdfccd48228eb09c2144909c2e39ebef1`.
+The archive contains 64 members, including its manifest; all 63 indexed content
+hashes matched on readback, no URL identifiers required redaction, and the site
+secret scan found no matches. The largest member was 449,659 bytes. Checkpoint
+and private approval databases, tokens and keys are excluded.
+
+| Attempt | Investigator outcome | Ledger |
+|---|---|---|
+| 64 KiB envelope | `budget_exhausted`; no report or action. The 66,225-byte envelope exceeded the 65,536-byte cap after 21 parsed calls and 101.9 seconds. | 21 measured calls, $0.00961729956 |
+| 96 KiB envelope | `deadline_exceeded`; no report or action. After 29 parsed calls and 38 tool calls, the final call started at about 91.7 seconds and was interrupted at 120 seconds. | 29 measured calls, $0.01129282209, plus one $0.011 unknown reservation |
+| 96 KiB, 60-second finalization reserve | Valid cited report with status `budget_exhausted`; 28 parsed calls, 36 tool calls, 94.0 seconds. Explicit acknowledgement permitted operator review. | 28 measured calls, $0.01112929389 |
+
+The three ledgers therefore retain $0.03203941554 in measured response costs
+and one $0.011 unknown reservation, or $0.04303941554 charged-or-reserved.
+These are local parsed amounts and conservative reservations, not an invoice.
+The reserved-finalization attempt ran on the clean recovery checkout at commit
+`262cfee54269518c7b34c953afc66e7b53dfc7cf`, with GLM 5.3 Flash through the
+`morph,relace,darkbloom` allowlist, 30 calls, a 120-second deadline, a 98,304-byte
+request envelope, a $0.011 conditional request bound and $0.33 ledger cap.
+`allow_budget_exhausted` was explicitly true. Its retained manifest and
+preflight record the settings and budget gate; the raw controller log records
+the execution. The recorded command, from the recovery checkout, was:
+
+```bash
+env PATH=/workspace/.tools/go/bin:/workspace/.tools/k6-v2.3.0-linux-amd64:$PATH \
+  PYTHONPATH=bench:agent PAGER_COMPOSE_FILE=/workspace/prod-pager-recovery/runtime/cloud-base.json \
+  PLAYWRIGHT_BROWSERS_PATH=/workspace/.cache/ms-playwright \
+  /workspace/prod-pager-follow-up/.venv/bin/python -u scripts/demo_rollback.py \
+  --automated-demo --out runs/m5-rollback-reserve-20261114 --backend openrouter \
+  --model z-ai/glm-5.3-flash --providers morph,relace,darkbloom \
+  --browser-python /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 \
+  --chromium /usr/bin/chromium --request-cost-bound .011 --total-cost-cap .33 \
+  --max-request-bytes 98304 --reserve-final-seconds 60 --allow-budget-exhausted \
+  --price-snapshot runtime/provider-prices-20261114.json \
+  > /tmp/pager-m5-rollback-reserve-20261114.log 2>&1
+```
+
+This is a separate M5 configuration, not a change to the 20-case benchmark or
+M6 profile.
+
+Post-run comparison against the separate ground truth found the report's cited
+evidence and schema valid and its `orders` service, `code_regression` mechanism
+and `rollback/orders` proposal matched the fault's fields. The investigator was
+**not complete**: under the benchmark's completion rule, strict RCA and
+remediation correctness remain false despite those field matches. The offline
+assessment is retained as `reserve/provenance/report-assessment.json`; truth was
+not supplied to the investigator or approval workflow.
+
+A local browser approved the proposal as **automated demo operator**, not a
+human. After the approved rollback and ledger write, the executor deliberately
+exited with code 77 before completing its action journal. The parent reopened the journal, observed `executing`, verified the approved
+version/configuration and action ledger marker, then reconciled the action as
+`executed`; a duplicate execution was rejected. The executor was not restarted. With load still running, the lab health gate passed after
+170.19 seconds. The runner's result records no revert error. This single
+controlled demonstration supports the local approval, recovery and
+reconciliation workflow only; it does not establish production MTTR, autonomous
+remediation, human approval or completed-investigation accuracy.
+
+### E18. Finalization-reserve pilot (2026-11-14)
+
+A targeted two-fault follow-up compared the original zero-second finalization
+reserve with a 60-second reserve. The selection was made after observing MiMo
+reference deadlines, so this is not a blind benchmark. The pilot used source
+commit `262cfee54269518c7b34c953afc66e7b53dfc7cf` (clean), Linux x86_64,
+kernel 6.18.57, glibc 2.41. The manifest did not capture a CPU model. Original
+specification indices 0 and 4 were replayed with two concurrent tool-agent
+conditions on each physical fault. They used the same MiMo model, approved
+provider order, runbooks, prompt/tools, 30-call limit, 120-second deadline,
+4096-output-token limit, 64 KiB envelope and one HTTP attempt per request.
+Both physical attempts detected at 46.1 s and recorded no revert error.
+
+The exact launch command, run from `/workspace/prod-pager-finalization`, was:
+
+```bash
+env PATH=/workspace/.tools/go/bin:/workspace/.tools/k6-v2.3.0-linux-amd64:$PATH \
+  PYTHONPATH=bench:agent PAGER_COMPOSE_FILE=/workspace/prod-pager/runtime/cloud-base.json \
+  /workspace/prod-pager-follow-up/.venv/bin/python -u scripts/run_finalization_pilot.py \
+  --source /workspace/prod-pager-bench20/runs/mimo20-reference-20261114 \
+  --selection runtime/finalization-selection.json --execute --out runs/m6-finalization-20261114 \
+  --prior-ledger /workspace/prod-pager-bench20/runs/mimo20-reference-20261114/budget.sqlite \
+  --prior-ledger /workspace/prod-pager-recovery/runs/m5-rollback-20261114/budget.sqlite \
+  --prior-ledger /workspace/prod-pager-recovery/runs/m5-rollback-96k-20261114/budget.sqlite \
+  --prior-ledger /workspace/prod-pager-recovery/runs/m5-rollback-reserve-20261114/budget.sqlite \
+  --prior-ledger /workspace/prod-pager-follow-up/runs/mimo-compat-20261114/budget.sqlite \
+  --liquid-batch /workspace/prod-pager-follow-up/runs/liquid-mimo20-20261114 \
+  > /tmp/pager-m6-finalization-20261114.log 2>&1
+```
+
+All four investigations ended `deadline_exceeded` without a report. Both
+reserve conditions therefore had 0/2 ordinary completions, 0/2 valid reports,
+0/2 strict RCA and 0/2 remediation matches; the observed difference for each
+is zero. In both 60-second-reserve cases the transcript records a
+`time reserved for final report` budget marker followed by a request intent,
+which was interrupted by the outer deadline. This does not establish that the
+reserve can interrupt an in-flight request or guarantee a final report. No
+report-submission attempt was recorded. A strict failure from an absent report
+is not evidence that an unseen diagnostic field was incorrect.
+
+The shared ledger recorded 23 measured parsed responses totaling
+$0.010829647224 and four unknown reservations totaling $0.044, with no
+outstanding reservation and no 402 stop. Parsed responses named Darkbloom 21
+times and Xiaomi twice. Every investigation had an interrupted request, so all
+four have uncertain billing. These are response costs and reservation bounds,
+not a reconciled invoice. Before the pilot, the saved preflight counted
+$0.753110328156 in prior measured charges and retained unknown allowances;
+adding the $0.15 pilot cap stayed under the $2 local new-work ceiling. The
+preflight snapshots are not a cross-job atomic lock; the jobs ran sequentially.
+
+The offline analysis was generated with:
+
+```bash
+PYTHONPATH=bench:agent /workspace/prod-pager/.venv/bin/python scripts/analyze_campaign.py \
+  /workspace/prod-pager-finalization/runs/m6-finalization-20261114 \
+  --out runtime/m6-finalization-analysis.json
+```
+
+The [pilot archive](../evidence/m6-finalization-20261114.tar.gz) has SHA-256
+`7ea8ccfd1536a83a585f19a313e6f7a3814f45b28c3031baf48c2a97b6afe988`.
+It includes 63 indexed content files, controller log, offline analysis and
+provenance; readback found zero hash mismatches and zero redacted members. It
+passed the site secret policy and 32 MiB per-member limit; its largest member
+was 330,264 bytes. See [the full pilot report](FINALIZATION_REPORT.md) for the
+four rows and limitations. Two targeted faults provide no basis for a general
+improvement or provider-ranking claim, and do not complete the M6 exit.

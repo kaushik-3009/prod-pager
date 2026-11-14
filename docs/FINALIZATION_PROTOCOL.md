@@ -20,8 +20,8 @@ deadline may preempt it, so a 60-second reserve does not guarantee a report. A f
 completed success.
 
 The separate campaign cap is $0.15 in conditional local reservations. Before
-preparation and again immediately before execution, the harness requires exactly
-at least three distinct completed prior campaign ledgers, in this order: MiMo
+preparation and again immediately before execution, the harness requires at
+least three distinct completed prior campaign ledgers, in this order: MiMo
 reference, every M5 attempt, and MiMo compatibility. It also requires the latest completed Liquid batch;
 that batch's `prior_charges` must already include the earlier Liquid batch and
 compatibility journals, so they are not counted a second time. The harness sums

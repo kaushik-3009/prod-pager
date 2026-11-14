@@ -64,19 +64,23 @@ The prospectively amended two-observer P2 cohort also stopped before its planned
 
 ## Keep the write boundary with the operator
 
-Pager's investigation tools remain read-only. A separate local `pagerops` process can form a rollback proposal from a validated report, but execution checks its evidence citations and binds the decision to the exact deployment state. A private local journal, one-time expiring approval and OS identity record make the action reviewable; dry-run is the default. This is a single-user local boundary, not production authentication or a remote control plane. A successful proposal is not proof of recovery: the full fault-to-approval-to-rollback sequence remains pending. See [ADR-0016](ADR/0016-guarded-campaign-and-operator-boundary.md) and [release status](RELEASE_STATUS.md).
+Pager's investigation tools remain read-only. A separate local `pagerops` process forms a rollback proposal from a validated report; execution checks its evidence citations and binds the decision to the exact deployment state. The E17 demo completed the guarded local rollback and crash-reconciliation path: an intentional worker exit was reconciled, duplicate execution rejected, and the health gate passed after 170.19 seconds. The valid cited report remained `budget_exhausted`; an **automated demo operator**, not a human, explicitly acknowledged it. The investigator did not achieve a strict completion score. This is a single-user local boundary, not production authentication or a remote control plane. See [E17](EVIDENCE.md#e17-guarded-rollback-and-crash-recovery-2026-11-14), [ADR-0016](ADR/0016-guarded-campaign-and-operator-boundary.md) and [release status](RELEASE_STATUS.md).
 
 ## Reliability includes the package and the screen
 
 A release check found an updated Go standard-library advisory. The toolchain was patched, and the recorded `govulncheck` run reported no reachable findings at that source scope. Separately, the digest-pinned static Nginx image scan found 12 HIGH/CRITICAL package findings; a candidate built from signed Alpine updates showed zero at those severities against the same database. Package presence is not exploitability, and neither result promises future vulnerability status. The exact scope is in [E12 and E12a](EVIDENCE.md#e12a-static-deployment-image-security-patch-2026-11-11).
 
-Browser testing found a different kind of release defect: at a 390-pixel viewport, an incident report's panel measured 971 pixels wide even though the page itself did not overflow. The mobile grid's minimum-content width caused the clipping. Constraining that grid and removing decorative hero art from the narrowest layout brought all six report views inside the 348-pixel panel; a follow-up Chromium check found no report elements outside its bounds. A passing page-level overflow check would not have caught this. The static portfolio is local and bundled with the source; public hosting is still unverified.
+Browser testing found a different kind of release defect: at a 390-pixel viewport, an incident report's panel measured 971 pixels wide even though the page itself did not overflow. The mobile grid's minimum-content width caused the clipping. Constraining that grid and removing decorative hero art from the narrowest layout brought all six report views inside the 348-pixel panel; a follow-up Chromium check found no report elements outside its bounds. A passing page-level overflow check would not have caught this. The static portfolio is local and bundled with the source. The current GitHub integration returned HTTP 403 for Pages configuration and repository creation; account owner/admin action is needed to configure access. No public URL is claimed.
 
 ## What remains to be measured
 
 The amended P2 cohort is funding-stopped and incomplete; its history remains
-preserved in E14 and is not replaced by the completed reference. The selected
-20-case study is complete. M5's local recovery recording is now in progress
-from clean source `7d24` with a $0.33 cap; it remains pending until the fault,
-report, guarded operator action and measured recovery are recorded. The M6
-two-pair follow-up is pending M5 review.
+preserved in E14 and was not replaced by the completed reference. The selected
+20-case study is complete. M5's automated local recovery demo is recorded in
+E17 with the investigation's budget exhaustion and automated-approval limits
+made explicit. M6's two-fault, four-condition reserve pilot is recorded in
+[E18](EVIDENCE.md#e18-finalization-reserve-pilot-2026-11-14): alerts detected
+both injections and the runner reverted them, but every investigator condition hit the deadline with
+no report. The 60-second reserve did not show a completion gain. The targeted
+measurement is closed; broader M6 improvement criteria remain unmet, with no
+active study pending.

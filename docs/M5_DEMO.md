@@ -78,11 +78,23 @@ normal exit; they are not included in the run artifacts or passed in URLs.
 
 The executor runs in a child process that exits immediately after completing the
 rollback and recording its deploy ledger entry, before finalizing its action
-journal. The restarted process reconciles only if the version, configuration,
-and ledger marker match, then tests that another execution is rejected. It
+journal. The parent reopens the journal and reconciles only if the version, configuration,
+and ledger marker match, then tests that another execution is rejected; the
+executor is not restarted. It
 runs the lab health gate while load continues and records its actual outcome.
 The runner finally reverts the injected fault and stops load, including on a
 failed demonstration. `demo.json`, action log, before/after metric snapshots,
 report, transcript, alerts and runner results are retained under the run
 directory. An incomplete detection, report, rollback or health gate is a
-failure, not evidence of recovery. This script has not yet been run live.
+failure, not evidence of recovery. The recorded live attempt is described below.
+
+## Recorded local outcome
+
+The separately labeled reserve attempt completed the local action workflow:
+an automated operator approved a valid cited `budget_exhausted` report, the
+worker was intentionally stopped after the rollback write, reconciliation
+verified the result, duplicate execution was rejected, and the lab health gate
+passed. The report's service, mechanism and proposed action matched the fault's
+recorded fields, while the strict completion-based scores remain false. See
+[E17](EVIDENCE.md#e17-guarded-rollback-and-crash-recovery-2026-11-14)
+for all three attempts, costs, evidence and limitations.

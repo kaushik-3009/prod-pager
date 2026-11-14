@@ -175,6 +175,13 @@ def main(argv: list[str] | None = None) -> int:
         return subprocess.run([sys.executable, "-m", "pagerbench", *rest], check=False).returncode
     if argv and argv[0] == "investigate":
         forwarded = argv[1:]
+        if any(arg in ("-h", "--help") for arg in forwarded):
+            print(
+                "Pager defaults: OpenRouter z-ai/glm-5.3-flash, with allowlisted provider fallback "
+                "in order morph, relace, darkbloom. Explicit backend, model or provider options "
+                "select their own settings. Model calls may incur charges.\n",
+                flush=True,
+            )
 
         def supplied(flag: str) -> bool:
             return any(arg == flag or arg.startswith(flag + "=") for arg in forwarded)
@@ -204,7 +211,12 @@ def main(argv: list[str] | None = None) -> int:
     report = sub.add_parser("report", help="inspect an existing report (read-only)")
     report.add_argument("path", type=Path, help="report.json or its investigation directory")
     report.add_argument("--json", action="store_true", help="emit report and recorded run metadata as JSON")
-    review = sub.add_parser("review", help="create an advisory evidence review")
+    review = sub.add_parser(
+        "review",
+        help="create an advisory evidence review",
+        description="Review evidence after a report. Advisory only: "
+        "it cannot approve or execute remediation.",
+    )
     review.add_argument("--agent-dir", type=Path, required=True, help="investigation directory")
     review.add_argument("--out", type=Path, required=True, help="new, separate output directory")
     review.add_argument("--live", action="store_true", help="make one potentially billable model request")
