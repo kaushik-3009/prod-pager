@@ -100,8 +100,10 @@ def browser_approve(url: str, token_path: Path, output: Path, chromium: str) -> 
         page.locator("#load").click()
         page.get_by_text("Actions loaded", exact=True).wait_for()
         page.locator("#principal").fill("automated demo operator")
+        page.wait_for_timeout(700)  # Keep the review state readable in the saved recording.
         page.get_by_role("button", name="Approve rollback", exact=True).click()
         page.get_by_text("decision recorded", exact=True).wait_for()
+        page.wait_for_timeout(1000)
         page.screenshot(path=str(output / "automated-operator-approval.png"))
         context.close()
         browser.close()
