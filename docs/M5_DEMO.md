@@ -24,7 +24,10 @@ provider-enforced spending limit. The demo uses the campaign SQLite budget ledge
 are settled, and failed or interrupted calls retain their reservation. This
 ledger does not automatically subtract prior compatibility charges. Keep the
 total of this demo and prior checks within the separately approved budget. A Python with Playwright and a
-usable Chromium browser is also needed. The demo takes the same project-wide
+usable Chromium browser and Playwright's FFmpeg binary are also needed. Install
+the recorder with `python -m playwright install ffmpeg` using the browser Python.
+For a workspace-owned cache, set `PLAYWRIGHT_BROWSERS_PATH` during installation
+and retain that setting when launching the demo. The demo takes the same project-wide
 lab lock as the benchmark campaign before creating artifacts or injecting a fault.
 The script does nothing to the lab unless `--automated-demo` is supplied.
 Before the fault, it validates the existing public price snapshot at

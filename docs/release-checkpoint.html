@@ -3,38 +3,107 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
 <title>Pager — partial release checkpoint · 2026-11-14</title>
 <style>
-:root{color-scheme:dark;--bg:#10141d;--panel:#191f2b;--line:#30394a;--ink:#f3f5f8;--muted:#aab4c4;--mint:#75f0c1;--blue:#88aaff;--amber:#ffcf75;--red:#ff8c91}
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-body{background-image:radial-gradient(ellipse at 84% 5%,#243453 0,transparent 38%),linear-gradient(135deg,#10141d,#121927 55%,#10141d)}
-a{color:var(--mint)}
-.deck{height:100%;display:grid;grid-template-rows:1fr auto}.slides{position:relative;min-width:0;min-height:0}
-.slide{display:none;height:100%;width:100%;min-width:0;padding:5vh 7vw 4vh;overflow:auto;animation:enter .22s ease-out}
-.slide.active{display:flex;flex-direction:column}
-@keyframes enter{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
-.eyebrow{color:var(--mint);text-transform:uppercase;letter-spacing:.15em;font-size:clamp(11px,1.1vw,15px);font-weight:750}
-h1,h2,h3,p{margin-top:0}h1{font-size:clamp(42px,7vw,90px);line-height:.98;letter-spacing:-.055em;max-width:1050px;margin:.42em 0 .32em}
-h2{font-size:clamp(32px,4.1vw,58px);letter-spacing:-.04em;line-height:1.02;margin:.35em 0 .5em}h3{font-size:clamp(18px,1.7vw,24px);margin-bottom:.55em}
-p,li{color:var(--muted);font-size:clamp(15px,1.4vw,20px);line-height:1.48}.lead{max-width:900px;font-size:clamp(20px,2vw,29px);line-height:1.35;color:#d8deea}
-.mint{color:var(--mint)}.blue{color:var(--blue)}.amber{color:var(--amber)}.red{color:var(--red)}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
-.hero{justify-content:center;position:relative}.hero:after{content:"";position:absolute;right:8vw;top:19%;width:min(27vw,350px);aspect-ratio:1;border-radius:50%;border:1px solid #50608066;box-shadow:0 0 0 34px #50608017,0 0 0 68px #50608012;background:radial-gradient(circle at 40% 40%,#75f0c133,transparent 62%)}
-.hero-copy{position:relative;z-index:1}.tagrow{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}.tag{border:1px solid var(--line);color:#d9e2f1;background:#161d29cc;border-radius:99px;padding:8px 12px;font-size:13px}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.card{background:linear-gradient(145deg,#1b2230,#171d28);border:1px solid var(--line);border-radius:16px;padding:19px 20px;min-width:0}.card p:last-child{margin-bottom:0}
-.architecture{margin:10px 0 12px}.architecture svg{width:100%;max-height:44vh;background:#141b27;border:1px solid var(--line);border-radius:18px;padding:12px}.caption{font-size:13px;color:#8490a4}.small{font-size:14px;line-height:1.45}
-.callout{border-left:3px solid var(--amber);padding:10px 14px;background:#ffcf7510;color:#e7d9b9;border-radius:0 10px 10px 0;font-size:15px;line-height:1.45;margin:9px 0}
-.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}.step{border:1px solid var(--line);border-radius:13px;padding:15px;background:#151b26;min-width:0}.step b{display:block;color:var(--mint);font-size:14px;margin-bottom:8px}.step span{color:#dce3ee;font-size:15px;line-height:1.4}
-.statrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}.stat{border:1px solid var(--line);border-radius:14px;background:#151b26;padding:16px}.stat strong{display:block;font-size:clamp(24px,3vw,40px);color:var(--mint);letter-spacing:-.04em}.stat span{font-size:13px;color:var(--muted)}
-table{width:100%;border-collapse:collapse;margin:12px 0;background:#151b26;border-radius:12px;overflow:hidden;font-size:clamp(12px,1.05vw,15px)}th,td{text-align:left;padding:10px 11px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#c4cede;font-weight:650;background:#1c2432}td{color:#e0e6ef}tr:last-child td{border-bottom:0}.pending{color:var(--amber);font-weight:700}.slot{color:#ffdc96;font-style:italic}
-.boundary{display:grid;grid-template-columns:1fr 1fr;gap:14px}.boundary .card{min-height:180px}.boundary h3{margin-bottom:8px}
-.footer{display:flex;align-items:center;justify-content:space-between;padding:0 7vw 2vh;color:#7f8ba0;font-size:12px}.controls{display:flex;align-items:center;gap:10px}button{color:var(--ink);background:#202938;border:1px solid #3d495d;padding:8px 13px;border-radius:8px;cursor:pointer;font:inherit}button:hover,button:focus-visible{border-color:var(--mint);color:var(--mint);outline:2px solid transparent}.progress{width:90px;height:3px;background:#2c3544;border-radius:4px;overflow:hidden}.progress i{display:block;height:100%;width:9.09%;background:var(--mint);transition:width .2s}
-@media(max-width:780px){.slide{padding:4.5vh 6vw 3vh}.grid,.grid.two,.boundary{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.statrow{grid-template-columns:repeat(2,minmax(0,1fr))}.hero:after{opacity:.3;right:0;top:8%;width:42vw}.architecture svg{max-height:34vh}.footer{padding:0 6vw 1.8vh}.footer>span:nth-child(2){display:none}table{display:block;width:100%;max-width:100%;overflow-x:auto;white-space:normal}}
-@media(max-width:430px){.hero:after{display:none}.hero{justify-content:flex-start;padding-top:14vh}.steps{grid-template-columns:1fr}.statrow{grid-template-columns:1fr 1fr}.slide{padding-left:5vw;padding-right:5vw}th,td{padding:8px;font-size:12px}}
-@page{size:16in 10in;margin:0}
-@media print{html,body{overflow:visible;height:auto;background:#10141d!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.deck{display:block;height:auto}.slides{position:static}.slide,.slide.active{display:flex!important;flex-direction:column;width:16in;height:10in;animation:none;overflow:hidden;page-break-after:always;break-after:page;padding:.52in .9in}.slide:last-child{page-break-after:auto;break-after:auto}.footer{display:none}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+:root {
+  color-scheme: light;
+  --paper: #f5f3ec;
+  --paper-deep: #ebe8de;
+  --panel: #fffefa;
+  --line: #d4d3c9;
+  --ink: #222924;
+  --muted: #656d67;
+  --accent: #b64b32;
+  --accent-soft: #f0ded7;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --sans: Arial, "Helvetica Neue", sans-serif;
+  --serif: Georgia, "Times New Roman", serif;
+}
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+body { background: var(--paper); }
+a { color: #873a28; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.deck { display: grid; height: 100%; grid-template-rows: minmax(0, 1fr) auto; }
+.slides { position: relative; min-width: 0; min-height: 0; }
+.slide { display: none; width: 100%; height: 100%; min-width: 0; overflow: auto; padding: 5vh 7vw 4vh; animation: enter .22s ease-out; }
+.slide.active { display: flex; flex-direction: column; }
+@keyframes enter { from { opacity: .4; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.eyebrow { color: var(--accent); font-size: clamp(10px, 1vw, 13px); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+h1, h2, h3, p { margin-top: 0; }
+h1, h2, h3 { color: var(--ink); font-family: var(--serif); font-weight: 500; }
+h1 { max-width: 1050px; margin: .42em 0 .32em; font-size: clamp(42px, 7vw, 90px); letter-spacing: -.055em; line-height: .98; }
+h2 { margin: .35em 0 .5em; font-size: clamp(32px, 4.1vw, 58px); letter-spacing: -.04em; line-height: 1.02; }
+h3 { margin-bottom: .55em; font-size: clamp(18px, 1.7vw, 24px); }
+p, li { color: var(--muted); font-size: clamp(14px, 1.25vw, 18px); line-height: 1.5; }
+.lead { max-width: 900px; color: #414943; font-size: clamp(19px, 1.8vw, 26px); line-height: 1.35; }
+.mint, .blue, .amber, .red { color: var(--accent); }
+.mono { font-family: var(--mono); }
+.hero { position: relative; justify-content: center; }
+.hero-copy { position: relative; max-width: 1040px; }
+.tagrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.tag { padding: 7px 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 12px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 10px 0; }
+.grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.card { min-width: 0; padding: 17px 18px; border: 1px solid var(--line); background: var(--panel); }
+.card p:last-child { margin-bottom: 0; }
+.architecture { margin: 10px 0 12px; overflow-x: auto; }
+.architecture svg { display: block; width: 100%; max-height: 44vh; padding: 12px; border: 1px solid var(--line); background: var(--paper-deep); }
+.caption { color: var(--muted); font-size: 12px; }
+.small { font-size: 13px; line-height: 1.45; }
+.callout { margin: 9px 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); color: var(--ink); font-size: 14px; line-height: 1.45; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin: 10px 0; }
+.step { min-width: 0; padding: 14px; border: 1px solid var(--line); background: var(--panel); }
+.step b { display: block; margin-bottom: 7px; color: var(--accent); font-size: 12px; }
+.step span { color: #414943; font-size: 13px; line-height: 1.4; }
+.statrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.stat { padding: 14px; border: 1px solid var(--line); background: var(--panel); }
+.stat strong { display: block; color: var(--accent); font-size: clamp(22px, 2.8vw, 38px); letter-spacing: -.04em; }
+.stat span { color: var(--muted); font-size: 12px; }
+table { width: 100%; margin: 12px 0; overflow: hidden; border-collapse: collapse; background: var(--panel); font-size: clamp(11px, 1vw, 14px); }
+th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--paper-deep); color: var(--ink); font-weight: 650; }
+td { color: #414943; }
+tr:last-child td { border-bottom: 0; }
+.pending, .slot { color: var(--accent); font-weight: 700; }
+.slot { font-style: italic; }
+.boundary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.boundary .card { min-height: 160px; }
+.boundary h3 { margin-bottom: 8px; }
+.footer { display: flex; align-items: center; justify-content: space-between; padding: 0 7vw 2vh; color: var(--muted); font-size: 11px; }
+.controls { display: flex; align-items: center; gap: 9px; }
+button { padding: 8px 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; font: inherit; }
+button:hover, button:focus-visible { border-color: var(--accent); color: var(--accent); outline: 2px solid transparent; }
+.progress { width: 90px; height: 3px; overflow: hidden; background: var(--line); }
+.progress i { display: block; width: 9.09%; height: 100%; background: var(--accent); transition: width .2s; }
+@media (max-width: 780px) {
+  .slide { padding: 4.5vh 6vw 3vh; }
+  .grid, .grid.two, .boundary { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .statrow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .architecture svg { width: 760px; max-width: none; max-height: 34vh; }
+  .architecture:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .footer { padding: 0 6vw 1.8vh; }
+  .footer > span:nth-child(2) { display: none; }
+  table { display: block; width: 100%; max-width: 100%; overflow-x: auto; white-space: normal; }
+}
+@media (max-width: 430px) {
+  .hero { justify-content: flex-start; padding-top: 11vh; }
+  .steps { grid-template-columns: 1fr; }
+  .statrow { grid-template-columns: 1fr 1fr; }
+  .slide { padding-right: 5vw; padding-left: 5vw; }
+  th, td { padding: 8px; font-size: 11px; }
+}
+@page { size: 16in 10in; margin: 0; }
+@media print {
+  html, body { height: auto; overflow: visible; background: #f5f3ec !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .deck { display: block; height: auto; }
+  .slides { position: static; }
+  .slide, .slide.active { display: flex !important; width: 16in; height: 10in; flex-direction: column; overflow: hidden; padding: .52in .9in; animation: none; page-break-after: always; break-after: page; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .footer { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
@@ -53,19 +122,19 @@ table{width:100%;border-collapse:collapse;margin:12px 0;background:#151b26;borde
 
 <section class="slide" aria-label="Slide 2 of 11">
   <div class="eyebrow">01 / System boundaries</div><h2>One lab, separate responsibilities.</h2>
-  <div class="architecture">
+  <div class="architecture" role="region" aria-label="Scrollable system architecture diagram" tabindex="0">
     <svg viewBox="0 0 1120 390" role="img" aria-labelledby="arch-title arch-desc">
-      <title id="arch-title">Pager system and action boundary</title><desc id="arch-desc">Reversible faults affect the local service lab and observability produces evidence. The read-only investigator creates a cited report. Ground truth stays in the evaluator. A separate local operator reviews a proposal before the guarded rollback executor can act.</desc>
-      <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5 0 9" fill="none" stroke="#9db0ca" stroke-width="1.5"/></marker><marker id="mint-arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5 0 9" fill="none" stroke="#75f0c1" stroke-width="1.5"/></marker></defs>
-      <rect x="18" y="70" width="220" height="190" rx="16" fill="#1a2432" stroke="#42536c"/><text x="128" y="110" fill="#f3f5f8" font-size="20" text-anchor="middle" font-weight="700">Service lab</text><text x="128" y="146" fill="#aab4c4" font-size="15" text-anchor="middle">7 services · reversible faults</text><text x="128" y="180" fill="#ffcf75" font-size="14" text-anchor="middle">Synthetic incidents</text><text x="128" y="218" fill="#aab4c4" font-size="14" text-anchor="middle">Ground truth isolated</text>
-      <rect x="275" y="38" width="220" height="100" rx="15" fill="#182538" stroke="#55709a"/><text x="385" y="78" fill="#f3f5f8" font-size="18" text-anchor="middle" font-weight="700">Observability</text><text x="385" y="108" fill="#aab4c4" font-size="14" text-anchor="middle">metrics · logs · traces</text>
-      <rect x="275" y="175" width="220" height="84" rx="15" fill="#182538" stroke="#55709a"/><text x="385" y="211" fill="#f3f5f8" font-size="18" text-anchor="middle" font-weight="700">Alert group</text><text x="385" y="238" fill="#aab4c4" font-size="14" text-anchor="middle">firing condition</text>
-      <rect x="535" y="86" width="190" height="160" rx="18" fill="#15332f" stroke="#75f0c1"/><text x="630" y="126" fill="#75f0c1" font-size="20" text-anchor="middle" font-weight="700">Investigator</text><text x="630" y="161" fill="#d2e7e0" font-size="14" text-anchor="middle">read-only queries</text><text x="630" y="187" fill="#d2e7e0" font-size="14" text-anchor="middle">validated citations</text><text x="630" y="220" fill="#75f0c1" font-size="13" text-anchor="middle">no write path</text>
-      <rect x="770" y="96" width="135" height="140" rx="16" fill="#242235" stroke="#8d82c7"/><text x="837" y="135" fill="#eeeaff" font-size="17" text-anchor="middle" font-weight="700">Report</text><text x="837" y="167" fill="#c4bbf0" font-size="13" text-anchor="middle">cause · evidence</text><text x="837" y="191" fill="#c4bbf0" font-size="13" text-anchor="middle">uncertainty</text><text x="837" y="215" fill="#c4bbf0" font-size="13" text-anchor="middle">proposal</text>
-      <rect x="950" y="42" width="150" height="112" rx="15" fill="#292218" stroke="#715d3d"/><text x="1025" y="79" fill="#ffcf75" font-size="16" text-anchor="middle" font-weight="700">Local operator</text><text x="1025" y="108" fill="#eadfc8" font-size="13" text-anchor="middle">review · approve/reject</text><text x="1025" y="132" fill="#eadfc8" font-size="12" text-anchor="middle">single local user</text>
-      <rect x="950" y="193" width="150" height="112" rx="15" fill="#302027" stroke="#a86872"/><text x="1025" y="231" fill="#ffb0b4" font-size="16" text-anchor="middle" font-weight="700">Guarded executor</text><text x="1025" y="260" fill="#f1d4d5" font-size="13" text-anchor="middle">local lab only</text><text x="1025" y="284" fill="#f1d4d5" font-size="12" text-anchor="middle">revalidates before write</text>
-      <path d="M238 125H275M238 220H275M495 90C516 90 516 132 535 145M495 215C516 215 516 202 535 202M725 166H770" fill="none" stroke="#9db0ca" stroke-width="2" marker-end="url(#arrow)"/><path d="M905 124C932 124 925 98 950 98M1025 154V193" fill="none" stroke="#75f0c1" stroke-width="2" marker-end="url(#mint-arrow)"/>
-      <text x="24" y="336" fill="#7f8ba0" font-size="14">Benchmark scores only after reports are captured; agent never sees expected cause.</text>
+      <title id="arch-title">Pager system and action boundary</title><desc id="arch-desc">Reversible faults affect the local service lab and observability produces evidence. The read-only investigator creates a cited report. An optional Liquid D1.1 check reads the report and cited excerpts but cannot alter it or approve an action. Ground truth stays in the evaluator. A separate local operator reviews a proposal before the guarded rollback executor can act.</desc>
+      <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5 0 9" fill="none" stroke="#656d67" stroke-width="1.5"/></marker><marker id="mint-arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5 0 9" fill="none" stroke="#b64b32" stroke-width="1.5"/></marker></defs>
+      <rect x="18" y="70" width="220" height="190" rx="2" fill="#fffefa" stroke="#d4d3c9"/><text x="128" y="110" fill="#222924" font-size="20" text-anchor="middle" font-weight="700">Service lab</text><text x="128" y="146" fill="#656d67" font-size="15" text-anchor="middle">7 services · reversible faults</text><text x="128" y="180" fill="#b64b32" font-size="14" text-anchor="middle">Synthetic incidents</text><text x="128" y="218" fill="#656d67" font-size="14" text-anchor="middle">Ground truth isolated</text>
+      <rect x="275" y="38" width="220" height="100" rx="2" fill="#ebe8de" stroke="#d4d3c9"/><text x="385" y="78" fill="#222924" font-size="18" text-anchor="middle" font-weight="700">Observability</text><text x="385" y="108" fill="#656d67" font-size="14" text-anchor="middle">metrics · logs · traces</text>
+      <rect x="275" y="175" width="220" height="84" rx="2" fill="#ebe8de" stroke="#d4d3c9"/><text x="385" y="211" fill="#222924" font-size="18" text-anchor="middle" font-weight="700">Alert group</text><text x="385" y="238" fill="#656d67" font-size="14" text-anchor="middle">firing condition</text>
+      <rect x="535" y="86" width="190" height="160" rx="2" fill="#f0ded7" stroke="#b64b32"/><text x="630" y="126" fill="#b64b32" font-size="20" text-anchor="middle" font-weight="700">Investigator</text><text x="630" y="161" fill="#414943" font-size="14" text-anchor="middle">read-only queries</text><text x="630" y="187" fill="#414943" font-size="14" text-anchor="middle">validated citations</text><text x="630" y="220" fill="#b64b32" font-size="13" text-anchor="middle">no write path</text>
+      <rect x="770" y="96" width="135" height="140" rx="2" fill="#fffefa" stroke="#d4d3c9"/><text x="837" y="135" fill="#222924" font-size="17" text-anchor="middle" font-weight="700">Report</text><text x="837" y="167" fill="#656d67" font-size="13" text-anchor="middle">cause · evidence</text><text x="837" y="191" fill="#656d67" font-size="13" text-anchor="middle">uncertainty</text><text x="837" y="215" fill="#656d67" font-size="13" text-anchor="middle">proposal</text>
+      <rect x="950" y="42" width="150" height="112" rx="2" fill="#f0ded7" stroke="#b64b32"/><text x="1025" y="79" fill="#b64b32" font-size="16" text-anchor="middle" font-weight="700">Local operator</text><text x="1025" y="108" fill="#414943" font-size="13" text-anchor="middle">review · approve/reject</text><text x="1025" y="132" fill="#414943" font-size="12" text-anchor="middle">single local user</text>
+      <rect x="950" y="193" width="150" height="112" rx="2" fill="#ebe8de" stroke="#d4d3c9"/><text x="1025" y="231" fill="#222924" font-size="16" text-anchor="middle" font-weight="700">Guarded executor</text><text x="1025" y="260" fill="#656d67" font-size="13" text-anchor="middle">local lab only</text><text x="1025" y="284" fill="#656d67" font-size="12" text-anchor="middle">revalidates before write</text>
+      <path d="M238 125H275M238 220H275M495 90C516 90 516 132 535 145M495 215C516 215 516 202 535 202M725 166H770" fill="none" stroke="#656d67" stroke-width="2" marker-end="url(#arrow)"/><path d="M905 124C932 124 925 98 950 98M1025 154V193" fill="none" stroke="#b64b32" stroke-width="2" marker-end="url(#mint-arrow)"/>
+      <text x="24" y="336" fill="#656d67" font-size="14">Benchmark scores only after reports are captured; agent never sees expected cause.</text>
     </svg>
   </div>
   <p class="small">After the investigation report is saved, an optional Liquid D1.1 typed review checks the cited report and evidence excerpts. Its answer is advisory; it does not rewrite the report or pass approval to the operator.</p>
