@@ -7,6 +7,12 @@ import pytest
 from pagerbench import campaign, runner
 
 
+@pytest.fixture(autouse=True)
+def isolated_campaign_project(tmp_path, monkeypatch):
+    """Mock campaign tests must never contend for the real lab's project lock."""
+    monkeypatch.setattr(campaign.sh, "PROJECT", f"offline-test-{tmp_path.name}")
+
+
 def test_paired_campaign_keeps_truth_from_agents_and_refuses_overwrite(tmp_path, monkeypatch):
     seen = []
 

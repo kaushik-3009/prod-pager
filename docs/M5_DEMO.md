@@ -16,16 +16,28 @@ for the Compose file, k6, and credentials. The selected provider may incur API
 charges. The harness constructs the OpenRouter client before injecting a fault,
 uses a 120-second investigation deadline, one attempt per request and at most
 4096 output tokens per request. It sets 30 calls and a 64 KiB request limit.
-For Claude Haiku 5.5 the reserved cost bounds are $0.015 per call and $0.45
-total; for GLM 5.3 Flash they are $0.01 per call and $0.30 total. These are
-caller-supplied upper-bound assumptions, not guarantees of provider billing.
-Other models require both `--request-cost-bound` and `--total-cost-cap`. A Python with Playwright and a usable Chromium browser is also needed.
+The approved route is GLM 5.3 Flash through the ordered provider list
+`morph,relace,darkbloom`; fallback is limited to those providers. The conservative conditional bound is $0.011 per
+request and $0.20 total for this demo. These are pricing assumptions, not a
+provider-enforced spending limit. The demo uses the campaign SQLite budget ledger mechanism in its own retained
+`budget.sqlite`: every request is reserved before it is sent, measured charges
+are settled, and failed or interrupted calls retain their reservation. This
+ledger does not automatically subtract prior compatibility charges. Keep the
+total of this demo and prior checks within the separately approved budget. A Python with Playwright and a
+usable Chromium browser is also needed. The demo takes the same project-wide
+lab lock as the benchmark campaign before creating artifacts or injecting a fault.
 The script does nothing to the lab unless `--automated-demo` is supplied.
+Before the fault, it validates the existing public price snapshot at
+`runtime/provider-prices-20261114.json` (or `--price-snapshot PATH`) against
+the approved provider maxima and the conditional request bound. The snapshot
+and its SHA-256 are retained with the run. The execution worker inherits and
+validates the parent's lab lock; a standalone worker must acquire that lock.
 
 ```bash
 PYTHONPATH=agent:bench .venv/bin/python scripts/demo_rollback.py \
   --automated-demo --out runs/m5-rollback-demo \
-  --backend openrouter --model anthropic/claude-haiku-5.5 --providers anthropic \
+  --backend openrouter --model z-ai/glm-5.3-flash --providers morph,relace,darkbloom \
+  --request-cost-bound 0.011 --total-cost-cap 0.20 \
   --browser-python /path/to/python-with-playwright
 ```
 

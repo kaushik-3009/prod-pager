@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import tarfile
+import zipfile
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
@@ -19,7 +20,9 @@ from markdown_it import MarkdownIt
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist" / "site"
 MAX_ARCHIVE_MEMBER_BYTES = 32 * 1024 * 1024
+PRESENTATIONS = ("presentation.html", "release-checkpoint.html")
 EVIDENCE_NAMES = {
+    "decision-compat-20261114.tar.gz",
     "m4-funding-stop-20261111.tar.gz",
     "static-image-security-20261111.tar.gz",
     "m4-aborted-p6-20261111.tar.gz",
@@ -224,24 +227,43 @@ def wrap_document(title: str, content: str, css_href: str, home_href: str, licen
     safe_css = html.escape(css_href, quote=True)
     safe_home = html.escape(home_href, quote=True)
     safe_license = html.escape(license_href, quote=True)
+    title_block = (
+        '<div class="doc-context"><p class="doc-kicker">Documentation / recorded project material</p></div>'
+        if content.lstrip().startswith("<h1")
+        else (
+            '<header class="doc-titlebar">'
+            '<p class="doc-kicker">Documentation / recorded project material</p>'
+            f"<h1>{safe_title}</h1></header>"
+        )
+    )
     return f"""<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1114">
+  <meta name="theme-color" content="#f5f3ec">
   <title>{safe_title} · Pager</title>
   <link rel="stylesheet" href="{safe_css}">
 </head>
 <body class="document-page">
+  <a class="skip-link" href="#document">Skip to document</a>
   <header class="doc-top">
-    <a href="{safe_home}" class="doc-brand">← Pager release</a>
-    <span>Bundled documentation · MIT</span>
+    <a href="{safe_home}" class="doc-brand">PAGER / INCIDENT WORKBENCH</a>
+    <nav class="doc-nav" aria-label="Main navigation">
+      <a href="{safe_home}#workflow">System</a>
+      <a href="{safe_home}#incidents">Recorded cases</a>
+      <a href="{safe_home}#decision-review">Decision review</a>
+      <a href="{safe_home}#results">Results</a>
+    </nav>
   </header>
-  <main class="markdown-body">{content}</main>
+  <main class="doc-main" id="document">
+    {title_block}
+    <article class="markdown-body">{content}</article>
+  </main>
   <footer class="doc-bottom">
-    <a href="{safe_home}">Return to incident demo</a>
-    <a href="{safe_license}">License</a>
+    <a href="{safe_home}">Return to workbench</a>
+    <span>Static project record · no live service connection</span>
+    <a href="{safe_license}">MIT License</a>
   </footer>
 </body>
 </html>"""
@@ -306,6 +328,20 @@ def link_check(root: Path) -> int:
     return 0
 
 
+def write_download_bundle(root: Path) -> Path:
+    """Write a reproducible archive of the finished site, excluding the archive itself."""
+    archive_path = root / "pager-workbench.zip"
+    with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for path in sorted(p for p in root.rglob("*") if p.is_file() and p != archive_path):
+            info = zipfile.ZipInfo(path.relative_to(root).as_posix(), date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            archive.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+    archive_path.chmod(0o644)
+    return archive_path
+
+
 def source_rewrite_site(html_text: str) -> str:
     replacements = {
         "../docs/M3_REPORT.md": "./docs/M3_REPORT.html",
@@ -317,6 +353,8 @@ def source_rewrite_site(html_text: str) -> str:
         "../docs/RELEASE.md": "./docs/RELEASE.html",
         "../docs/ADR/0015-cloud-provider-validation.md": "./docs/ADR/0015-cloud-provider-validation.html",
         "../docs/presentation.html": "./docs/presentation.html",
+        "../docs/release-checkpoint.html": "./docs/release-checkpoint.html",
+        "../docs/release-checkpoint.pdf": "./docs/release-checkpoint.pdf",
         "../README.md": "./README.html",
         "../LICENSE": "./LICENSE",
         "../PROVENANCE.html": "./PROVENANCE.html",
@@ -352,8 +390,10 @@ def main() -> int:
         ROOT / "site/app.js",
         ROOT / "site/data/incidents.json",
         ROOT / "site/data/evaluation.json",
+        ROOT / "site/data/decision.json",
         ROOT / "LICENSE",
-        ROOT / "docs/presentation.html",
+        *(ROOT / "docs" / name for name in PRESENTATIONS),
+        ROOT / "docs/release-checkpoint.pdf",
     ]
     inputs = [p for p in [*required, *markdown, *evidence] if p.is_file()]
     secrets_ok, scanned = check_secrets(inputs)
@@ -374,10 +414,12 @@ def main() -> int:
     (out / "data").mkdir()
     shutil.copy2(ROOT / "site/data/incidents.json", out / "data/incidents.json")
     shutil.copy2(ROOT / "site/data/evaluation.json", out / "data/evaluation.json")
+    shutil.copy2(ROOT / "site/data/decision.json", out / "data/decision.json")
     index = source_rewrite_site((ROOT / "site/index.html").read_text(encoding="utf-8"))
     (out / "index.html").write_text(index, encoding="utf-8")
     (out / "docs").mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ROOT / "docs/presentation.html", out / "docs" / "presentation.html")
+    for name in (*PRESENTATIONS, "release-checkpoint.pdf"):
+        shutil.copy2(ROOT / "docs" / name, out / "docs" / name)
     shutil.copy2(ROOT / "LICENSE", out / "LICENSE")
     (out / "evidence").mkdir()
     for path in evidence:
@@ -400,11 +442,16 @@ def main() -> int:
         title = path.stem.replace("_", " ").replace("-", " ").title()
         target.write_text(wrap_document(title, content, css_href, home_href, license_href), encoding="utf-8")
     # Presentation keeps its inline styling but evidence links become bundle-relative.
-    presentation = out / "docs" / "presentation.html"
-    ptxt = presentation.read_text(encoding="utf-8").replace(
-        'href="EVIDENCE.md#e11"', 'href="EVIDENCE.html#e11"'
-    )
-    presentation.write_text(ptxt, encoding="utf-8")
+    for name in PRESENTATIONS:
+        presentation = out / "docs" / name
+        ptxt = re.sub(
+            r'href="([^"]+)"',
+            lambda match, source=f"docs/{name}": (
+                f'href="{html.escape(rewrite_target(html.unescape(match[1]), source), quote=True)}"'
+            ),
+            presentation.read_text(encoding="utf-8"),
+        )
+        presentation.write_text(ptxt, encoding="utf-8")
     provenance = "\n".join(
         [
             "<h1>Bundle provenance</h1>",
@@ -426,6 +473,19 @@ def main() -> int:
         wrap_document("Bundle provenance", provenance, "./docs.css", "./index.html", "./LICENSE"),
         encoding="utf-8",
     )
+    (out / "START-HERE.txt").write_text(
+        "PAGER / RECORDED INCIDENT WORKBENCH\n\n"
+        "Extract this archive into a folder. From that folder, run:\n\n"
+        "    python3 -m http.server 8088 --bind 127.0.0.1\n\n"
+        "Then open http://127.0.0.1:8088 in your browser.\n"
+        "The incident explorer loads local JSON, so serve the folder over HTTP\n"
+        "instead of opening index.html as a file. No API key or model call is needed.\n\n"
+        "This download contains the website, reports, presentations and curated\n"
+        "evidence. Lab source and setup instructions are linked from README.html.\n",
+        encoding="utf-8",
+    )
+    bundle = write_download_bundle(out)
+    print(f"download bundle: wrote {bundle.relative_to(ROOT)} ({bundle.stat().st_size:,} bytes)")
     errors = link_check(out)
     if errors:
         return 3

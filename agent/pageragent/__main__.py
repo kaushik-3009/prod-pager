@@ -89,6 +89,11 @@ def main(argv: list[str] | None = None) -> int:
         "--model", default=None, help="default: claude-opus-5-5 (anthropic), z-ai/glm-5.3-flash (openrouter)"
     )
     p.add_argument("--providers", default=None, help="openrouter provider order, e.g. relace,morph")
+    p.add_argument(
+        "--allow-provider-fallbacks",
+        action="store_true",
+        help="allow fallback only among the specified OpenRouter providers",
+    )
     p.add_argument("--effort", default="medium")
     p.add_argument("--replay", help="transcript.jsonl to replay instead of calling a model")
     p.add_argument("--no-runbooks", action="store_true")
@@ -106,7 +111,13 @@ def main(argv: list[str] | None = None) -> int:
     model: ModelClient = (
         ScriptedModel.from_transcript(a.replay)
         if a.replay
-        else make_model(a.backend, a.model, a.effort, tuple(a.providers.split(",")) if a.providers else None)
+        else make_model(
+            a.backend,
+            a.model,
+            a.effort,
+            tuple(a.providers.split(",")) if a.providers else None,
+            allow_provider_fallbacks=a.allow_provider_fallbacks,
+        )
     )
     st = investigate(
         alerts,

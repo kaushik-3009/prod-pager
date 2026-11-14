@@ -14,9 +14,12 @@ This is not a production SRE service or an autonomous remediation product.
 | Single-prompt baseline | Implemented and tested | One request, bounded fixed evidence, immutable resume, common schema/citation checks. |
 | No-runbook ablation | Implemented | Same resource ceilings, explicitly different tool condition. |
 | Two live models | Tool-call checks passed | GLM-5.3-flash/Morph and Claude Haiku 5.5/Anthropic; investigation outcomes are measured separately. |
+| Liquid decision review | One live compatibility result recorded in E15 | Three requests used one historical report; the third returned canonical `liquid/d1.1-20261027`, `supported`, six cited items with partial evidence. Two response-validation failures remain retained. Total reported cost: $0.00010968. This is not accuracy or calibration evidence. |
+| MiMo tool compatibility | One smoke call recorded in E15 | `xiaomi/mimo-v2.6-flash` made a tool call through Darkbloom and returned `ok`; one call only, not campaign evidence. |
 | Paired live pilot | Serial pilot completed | Six condition records retained, including invalid citations and a deadline; not an accuracy benchmark. |
 | Parallel-condition pilot | Recorded in E13 | Two observers on one TLS fault; three complete, two failed reports, one deadline; no runner failure. |
 | 100-case evaluation | Funding-stopped, incomplete | P2 retained 77 injected attempts, 74 detections, three `db-connection-hog` misses, one pre-injection cancellation and 22 unrun. Its 444 observed condition invocations are paired results, not completion of the 100-attempt exit. See [M4 interim report](M4_REPORT.md) and [E14](EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11). |
+| 20-specification MiMo reference | In progress; no final result | Active [MIMO20 protocol](MIMO20_PROTOCOL.md): one selected specification per portable fault, three MiMo conditions, existing GLM rows reused for a noncontemporaneous matched comparison. Launched from clean `1b75219`. New paid calls are capped at $2 overall ($1.50 MiMo, $0.25 Liquid, $0.25 buffer), with conditional reservations, one attempt per request, durable HTTP 402 stop and serial physical-run lock. Preserve all failures and unknown charges; do not claim the planned cohort complete until its ledger and outcomes are reviewed. |
 | Improvement loop | Pending after evaluation | Classify measured failures, make targeted changes, then run a separately labeled matched follow-up. |
 | Approval proposal | Implemented and tested | Validates source report/citations and binds exact previous deploy/config and source hashes. |
 | Approval authentication | Local operator boundary | Private token and HMAC files; OS identity recorded; not multi-user or production authentication. |
@@ -30,7 +33,8 @@ This is not a production SRE service or an autonomous remediation product.
 | Public hosting and TLS | External permission blocker | GitHub returns 403 for Pages management and repository creation. No private source visibility was changed. No public URL or TLS deployment is claimed. |
 | License and collaboration | Implemented | MIT license, contribution/security guidance and release checklist. |
 | Source delivery | Pushed; draft PR open | `codex/release-candidate`, pull request #1. Final integration/tag wait for gates. |
-| Final report, blog and slides | Existing M3 assets; release update pending | Retain the original evidence; add the new experiment and failure analysis without rewriting history. |
+| Product write-up and portfolio | Updated for E15 and active MIMO20 scope | [Blog](BLOG.md), [portfolio](PORTFOLIO.md), [product overview](PRODUCT.md), and [integration guide](INTEGRATIONS.md) cover the investigator, advisory decision check and operator review. No MIMO20 outcome is claimed while the run is in progress. |
+| Final report and slides | Pending campaign review | Preserve E14 history and add any final reference results and failure analysis only after the MIMO20 ledger is reviewed. |
 | Resume and portfolio claims | Evidence-limited | Describe a lab and measured experiments; no production uptime, general accuracy, provider ranking or assured billed-cost claim. |
 
 Public infrastructure authentication, enterprise tenancy and production paging

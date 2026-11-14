@@ -18,8 +18,8 @@ server {
     add_header X-Frame-Options DENY always;
     add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
     location / { try_files $uri $uri/ =404; }
-    # This trusted, standalone deck includes its own inline navigation script.
-    location = /docs/presentation.html {
+    # These two curated decks include their own inline navigation scripts.
+    location ~ ^/docs/(presentation|release-checkpoint)\.html$ {
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy no-referrer always;
         add_header X-Frame-Options DENY always;

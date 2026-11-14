@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Pager — partial release checkpoint · 2026-11-14</title>
+<style>
+:root{color-scheme:dark;--bg:#10141d;--panel:#191f2b;--line:#30394a;--ink:#f3f5f8;--muted:#aab4c4;--mint:#75f0c1;--blue:#88aaff;--amber:#ffcf75;--red:#ff8c91}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{background-image:radial-gradient(ellipse at 84% 5%,#243453 0,transparent 38%),linear-gradient(135deg,#10141d,#121927 55%,#10141d)}
+a{color:var(--mint)}
+.deck{height:100%;display:grid;grid-template-rows:1fr auto}.slides{position:relative;min-width:0;min-height:0}
+.slide{display:none;height:100%;width:100%;min-width:0;padding:5vh 7vw 4vh;overflow:auto;animation:enter .22s ease-out}
+.slide.active{display:flex;flex-direction:column}
+@keyframes enter{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+.eyebrow{color:var(--mint);text-transform:uppercase;letter-spacing:.15em;font-size:clamp(11px,1.1vw,15px);font-weight:750}
+h1,h2,h3,p{margin-top:0}h1{font-size:clamp(42px,7vw,90px);line-height:.98;letter-spacing:-.055em;max-width:1050px;margin:.42em 0 .32em}
+h2{font-size:clamp(32px,4.1vw,58px);letter-spacing:-.04em;line-height:1.02;margin:.35em 0 .5em}h3{font-size:clamp(18px,1.7vw,24px);margin-bottom:.55em}
+p,li{color:var(--muted);font-size:clamp(15px,1.4vw,20px);line-height:1.48}.lead{max-width:900px;font-size:clamp(20px,2vw,29px);line-height:1.35;color:#d8deea}
+.mint{color:var(--mint)}.blue{color:var(--blue)}.amber{color:var(--amber)}.red{color:var(--red)}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.hero{justify-content:center;position:relative}.hero:after{content:"";position:absolute;right:8vw;top:19%;width:min(27vw,350px);aspect-ratio:1;border-radius:50%;border:1px solid #50608066;box-shadow:0 0 0 34px #50608017,0 0 0 68px #50608012;background:radial-gradient(circle at 40% 40%,#75f0c133,transparent 62%)}
+.hero-copy{position:relative;z-index:1}.tagrow{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}.tag{border:1px solid var(--line);color:#d9e2f1;background:#161d29cc;border-radius:99px;padding:8px 12px;font-size:13px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.card{background:linear-gradient(145deg,#1b2230,#171d28);border:1px solid var(--line);border-radius:16px;padding:19px 20px;min-width:0}.card p:last-child{margin-bottom:0}
+.architecture{margin:10px 0 12px}.architecture svg{width:100%;max-height:44vh;background:#141b27;border:1px solid var(--line);border-radius:18px;padding:12px}.caption{font-size:13px;color:#8490a4}.small{font-size:14px;line-height:1.45}
+.callout{border-left:3px solid var(--amber);padding:10px 14px;background:#ffcf7510;color:#e7d9b9;border-radius:0 10px 10px 0;font-size:15px;line-height:1.45;margin:9px 0}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}.step{border:1px solid var(--line);border-radius:13px;padding:15px;background:#151b26;min-width:0}.step b{display:block;color:var(--mint);font-size:14px;margin-bottom:8px}.step span{color:#dce3ee;font-size:15px;line-height:1.4}
+.statrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}.stat{border:1px solid var(--line);border-radius:14px;background:#151b26;padding:16px}.stat strong{display:block;font-size:clamp(24px,3vw,40px);color:var(--mint);letter-spacing:-.04em}.stat span{font-size:13px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;margin:12px 0;background:#151b26;border-radius:12px;overflow:hidden;font-size:clamp(12px,1.05vw,15px)}th,td{text-align:left;padding:10px 11px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#c4cede;font-weight:650;background:#1c2432}td{color:#e0e6ef}tr:last-child td{border-bottom:0}.pending{color:var(--amber);font-weight:700}.slot{color:#ffdc96;font-style:italic}
+.boundary{display:grid;grid-template-columns:1fr 1fr;gap:14px}.boundary .card{min-height:180px}.boundary h3{margin-bottom:8px}
+.footer{display:flex;align-items:center;justify-content:space-between;padding:0 7vw 2vh;color:#7f8ba0;font-size:12px}.controls{display:flex;align-items:center;gap:10px}button{color:var(--ink);background:#202938;border:1px solid #3d495d;padding:8px 13px;border-radius:8px;cursor:pointer;font:inherit}button:hover,button:focus-visible{border-color:var(--mint);color:var(--mint);outline:2px solid transparent}.progress{width:90px;height:3px;background:#2c3544;border-radius:4px;overflow:hidden}.progress i{display:block;height:100%;width:9.09%;background:var(--mint);transition:width .2s}
+@media(max-width:780px){.slide{padding:4.5vh 6vw 3vh}.grid,.grid.two,.boundary{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.statrow{grid-template-columns:repeat(2,minmax(0,1fr))}.hero:after{opacity:.3;right:0;top:8%;width:42vw}.architecture svg{max-height:34vh}.footer{padding:0 6vw 1.8vh}.footer>span:nth-child(2){display:none}table{display:block;width:100%;max-width:100%;overflow-x:auto;white-space:normal}}
+@media(max-width:430px){.hero:after{display:none}.hero{justify-content:flex-start;padding-top:14vh}.steps{grid-template-columns:1fr}.statrow{grid-template-columns:1fr 1fr}.slide{padding-left:5vw;padding-right:5vw}th,td{padding:8px;font-size:12px}}
+@page{size:16in 10in;margin:0}
+@media print{html,body{overflow:visible;height:auto;background:#10141d!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.deck{display:block;height:auto}.slides{position:static}.slide,.slide.active{display:flex!important;flex-direction:column;width:16in;height:10in;animation:none;overflow:hidden;page-break-after:always;break-after:page;padding:.52in .9in}.slide:last-child{page-break-after:auto;break-after:auto}.footer{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main class="deck" aria-label="Pager partial release checkpoint presentation">
+<div class="slides">
+<section class="slide hero active" aria-label="Slide 1 of 11">
+  <div class="hero-copy">
+    <div class="eyebrow">Pager · release checkpoint · 2026-11-14</div>
+    <h1>Incident response<br><span class="mint">with receipts.</span></h1>
+    <p class="lead">A fault-injectable service lab, a read-only investigator, an offline evaluator, and a separate local operator approval boundary.</p>
+    <div class="tagrow"><span class="tag">Synthetic lab</span><span class="tag">Agentic investigation</span><span class="tag">Typed second review</span><span class="tag">Operator approval</span></div>
+    <p class="callout"><b>PARTIAL CHECKPOINT · M4 INCOMPLETE.</b> The two-observer campaign stopped at 77 injected physical attempts after provider account credits became unavailable. This deck reports the retained checkpoint, not a completed 100-attempt evaluation.</p>
+    <p class="caption">Funding-stopped campaign source: <span class="mono">49debac6be322608c1f9900305ac857c4f2268bd</span> · evidence: E14. Separate model check: E15.</p>
+  </div>
+</section>
+
+<section class="slide" aria-label="Slide 2 of 11">
+  <div class="eyebrow">01 / System boundaries</div><h2>One lab, separate responsibilities.</h2>
+  <div class="architecture">
+    <svg viewBox="0 0 1120 390" role="img" aria-labelledby="arch-title arch-desc">
+      <title id="arch-title">Pager system and action boundary</title><desc id="arch-desc">Reversible faults affect the local service lab and observability produces evidence. The read-only investigator creates a cited report. Ground truth stays in the evaluator. A separate local operator reviews a proposal before the guarded rollback executor can act.</desc>
+      <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5 0 9" fill="none" stroke="#9db0ca" stroke-width="1.5"/></marker><marker id="mint-arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5 0 9" fill="none" stroke="#75f0c1" stroke-width="1.5"/></marker></defs>
+      <rect x="18" y="70" width="220" height="190" rx="16" fill="#1a2432" stroke="#42536c"/><text x="128" y="110" fill="#f3f5f8" font-size="20" text-anchor="middle" font-weight="700">Service lab</text><text x="128" y="146" fill="#aab4c4" font-size="15" text-anchor="middle">7 services · reversible faults</text><text x="128" y="180" fill="#ffcf75" font-size="14" text-anchor="middle">Synthetic incidents</text><text x="128" y="218" fill="#aab4c4" font-size="14" text-anchor="middle">Ground truth isolated</text>
+      <rect x="275" y="38" width="220" height="100" rx="15" fill="#182538" stroke="#55709a"/><text x="385" y="78" fill="#f3f5f8" font-size="18" text-anchor="middle" font-weight="700">Observability</text><text x="385" y="108" fill="#aab4c4" font-size="14" text-anchor="middle">metrics · logs · traces</text>
+      <rect x="275" y="175" width="220" height="84" rx="15" fill="#182538" stroke="#55709a"/><text x="385" y="211" fill="#f3f5f8" font-size="18" text-anchor="middle" font-weight="700">Alert group</text><text x="385" y="238" fill="#aab4c4" font-size="14" text-anchor="middle">firing condition</text>
+      <rect x="535" y="86" width="190" height="160" rx="18" fill="#15332f" stroke="#75f0c1"/><text x="630" y="126" fill="#75f0c1" font-size="20" text-anchor="middle" font-weight="700">Investigator</text><text x="630" y="161" fill="#d2e7e0" font-size="14" text-anchor="middle">read-only queries</text><text x="630" y="187" fill="#d2e7e0" font-size="14" text-anchor="middle">validated citations</text><text x="630" y="220" fill="#75f0c1" font-size="13" text-anchor="middle">no write path</text>
+      <rect x="770" y="96" width="135" height="140" rx="16" fill="#242235" stroke="#8d82c7"/><text x="837" y="135" fill="#eeeaff" font-size="17" text-anchor="middle" font-weight="700">Report</text><text x="837" y="167" fill="#c4bbf0" font-size="13" text-anchor="middle">cause · evidence</text><text x="837" y="191" fill="#c4bbf0" font-size="13" text-anchor="middle">uncertainty</text><text x="837" y="215" fill="#c4bbf0" font-size="13" text-anchor="middle">proposal</text>
+      <rect x="950" y="42" width="150" height="112" rx="15" fill="#292218" stroke="#715d3d"/><text x="1025" y="79" fill="#ffcf75" font-size="16" text-anchor="middle" font-weight="700">Local operator</text><text x="1025" y="108" fill="#eadfc8" font-size="13" text-anchor="middle">review · approve/reject</text><text x="1025" y="132" fill="#eadfc8" font-size="12" text-anchor="middle">single local user</text>
+      <rect x="950" y="193" width="150" height="112" rx="15" fill="#302027" stroke="#a86872"/><text x="1025" y="231" fill="#ffb0b4" font-size="16" text-anchor="middle" font-weight="700">Guarded executor</text><text x="1025" y="260" fill="#f1d4d5" font-size="13" text-anchor="middle">local lab only</text><text x="1025" y="284" fill="#f1d4d5" font-size="12" text-anchor="middle">revalidates before write</text>
+      <path d="M238 125H275M238 220H275M495 90C516 90 516 132 535 145M495 215C516 215 516 202 535 202M725 166H770" fill="none" stroke="#9db0ca" stroke-width="2" marker-end="url(#arrow)"/><path d="M905 124C932 124 925 98 950 98M1025 154V193" fill="none" stroke="#75f0c1" stroke-width="2" marker-end="url(#mint-arrow)"/>
+      <text x="24" y="336" fill="#7f8ba0" font-size="14">Benchmark scores only after reports are captured; agent never sees expected cause.</text>
+    </svg>
+  </div>
+  <p class="small">After the investigation report is saved, an optional Liquid D1.1 typed review checks the cited report and evidence excerpts. Its answer is advisory; it does not rewrite the report or pass approval to the operator.</p>
+  <div class="boundary"><article class="card"><h3 class="mint">Investigator</h3><p>Collects operational evidence and submits a structured report. Tools are read-only; benchmark truth stays unavailable during investigation.</p></article><article class="card"><h3 class="amber">Operator boundary</h3><p>A distinct local tool handles review and any approved local-lab write. It is not production authentication or an externally hosted control plane.</p></article></div>
+</section>
+
+<section class="slide" aria-label="Slide 3 of 11">
+  <div class="eyebrow">02 / Evidence path</div><h2>A diagnosis is an auditable chain.</h2>
+  <div class="steps">
+    <div class="step"><b>01 · Observe</b><span>Read alert, telemetry, deploy and dependency evidence through scoped tools.</span></div>
+    <div class="step"><b>02 · Reason</b><span>Compare hypotheses against returned evidence and preserve unknowns.</span></div>
+    <div class="step"><b>03 · Cite</b><span>Reference evidence IDs; validator rejects citations that were never returned.</span></div>
+    <div class="step"><b>04 · Score later</b><span>Offline scoring compares report fields with isolated ground truth.</span></div>
+  </div>
+  <div class="grid two">
+    <article class="card"><h3 class="blue">Report carries</h3><p>Service and mechanism, explanation, timeline, confidence, remediation proposal, evidence references and explicit unknowns.</p></article>
+    <article class="card"><h3 class="mint">Evaluation checks</h3><p>Schema and citation validity; strict and alternative RCA; service-only match; remediation correctness; harmful proposals; and failure status.</p></article>
+  </div>
+  <p class="callout">Crashes, timeouts, budget exhaustion, invalid reports, detection misses and unrun cases remain visible. A missing result is not a correct diagnosis.</p>
+</section>
+
+<section class="slide" aria-label="Slide 4 of 11">
+  <div class="eyebrow">03 / E15 · typed second review · 2026-11-14</div><h2>The report gets a typed second check.</h2>
+  <p class="lead">One saved Liquid D1.1 response reviewed a GLM report on a notifications timeout regression. It returned a typed choice; it did not run tools or change the report.</p>
+  <div class="grid two">
+    <article class="card"><h3 class="mint">Agentic investigation · GLM-5.3-flash</h3><p><b>Reported cause:</b> deploy #102 set provider timeout to 25 ms with retries disabled. The report linked client-side timeouts to 502s and about 90% errors.</p><p><b>Evidence:</b> 6 cited IDs were included; E5 was excerpted. The report marked the supplied evidence partial.</p><p><b>Unknowns:</b> prior timeout value, longer-window latency, and delayed versus lost events.</p></article>
+    <article class="card"><h3 class="blue">Liquid D1.1 · typed result</h3><p><b>Choice:</b> supported · 93.1% supported, 6.9% needs more investigation. Decision concentration: <b>86.2%</b> (model output, not accuracy or calibration).</p><p>One saved response; no accuracy result or provider ranking.</p><p class="small">Reported usage: US$0.00003656 for this successful response. Three compatibility calls: US$0.00010968 combined; first two adapter-validation responses failed.</p></article>
+  </div>
+  <p class="callout"><b>Decision boundary:</b> advisory only; it cannot authorize rollback. The separate local operator reviews any proposal. Liquid was the only provider, with no fallback.</p>
+  <p class="caption">Source: <a href="EVIDENCE.md#e15-liquid-decision-check-and-mimo-tool-compatibility-2026-11-14">E15 · Liquid decision check</a> · Model <code class="mono">liquid/d1.1-20261027</code> · HTTP 200.</p>
+</section>
+
+<section class="slide" aria-label="Slide 5 of 11">
+  <div class="eyebrow">03 / Durability and budgets</div><h2>Bounded work; honest cost language.</h2>
+  <div class="statrow">
+    <div class="stat"><strong>30</strong><span>model calls per condition, including finalization</span></div>
+    <div class="stat"><strong>120 s</strong><span>investigation deadline per condition</span></div>
+    <div class="stat"><strong>64 KiB</strong><span>maximum serialized local request envelope</span></div>
+    <div class="stat"><strong>4,096</strong><span>output token cap per response</span></div>
+  </div>
+  <div class="grid two">
+    <article class="card"><h3 class="blue">GLM-5.3-flash · Morph</h3><p>Per-request reservation assumption: <b class="mint">$0.01</b>. Condition ceiling: <b class="mint">$0.30</b>.</p></article>
+    <article class="card"><h3 class="mint">Claude Haiku 5.5 · Anthropic</h3><p>Per-request reservation assumption: <b class="mint">$0.015</b>. Condition ceiling: <b class="mint">$0.45</b>.</p></article>
+  </div>
+  <p class="small">Campaign reservation: $10. These USD values use advertised prices and a bounded local envelope; they are conditional local controls, not provider billing guarantees. Unknown outcomes retain reservations. Parsed usage is not an invoice.</p>
+  <p class="callout">At the stop, the local campaign reservation had headroom, but provider account credits were unavailable. No account billing totals or key identifiers are reported. The request journal refuses automatic retry when an attempt may have reached a provider.</p>
+</section>
+
+<section class="slide" aria-label="Slide 6 of 11">
+  <div class="eyebrow">04 / M4 method and checkpoint</div><h2>One physical case, six paired observations.</h2>
+  <div class="statrow"><div class="stat"><strong>20 × 5</strong><span>portable faults by independent repetition</span></div><div class="stat"><strong>100</strong><span>planned physical attempts</span></div><div class="stat"><strong>6</strong><span>condition records per detected incident</span></div><div class="stat"><strong>2</strong><span>read-only observers per wave in revised P2</span></div></div>
+  <table><thead><tr><th>Model / provider</th><th>Tool agent</th><th>Fixed single-prompt baseline</th><th>Tool agent, no runbooks</th></tr></thead><tbody><tr><td>GLM-5.3-flash / Morph</td><td>Paired per incident</td><td>Paired per incident</td><td>Paired per incident</td></tr><tr><td>Claude Haiku 5.5 / Anthropic</td><td>Paired per incident</td><td>Paired per incident</td><td>Paired per incident</td></tr></tbody></table>
+  <p class="small">Physical fault injection remained serial; observer conditions ran in waves of two. Concurrency changed from the original six under a prospective amendment after the earlier cohort was explicitly aborted. Do not pool or replace that cohort. Conditions observed an ongoing fault, so timing and control-plane load can still differ.</p>
+  <p class="callout"><b>Counting rule:</b> 600 is the number of planned paired condition records at full completion, not 600 independent physical faults. Invalid injection, detection miss, provider failure, invalid report, deadline, crash and unrun status each stay distinct.</p>
+</section>
+
+<section class="slide" aria-label="Slide 7 of 11">
+  <div class="eyebrow">05 / Prospective 20-fault follow-up · in progress</div><h2>A narrower comparison is underway.<br><span class="amber">Results are pending.</span></h2>
+  <div class="statrow"><div class="stat"><strong>20 planned</strong><span>physical attempts · one deterministic spec per fault family</span></div><div class="stat"><strong>3 × 20</strong><span>new MiMo strategy condition records planned</span></div><div class="stat"><strong>60</strong><span>historical GLM condition rows reused for pairing</span></div><div class="stat"><strong>PENDING</strong><span>comparison outcomes; no result metrics included</span></div></div>
+  <div class="grid two"><article class="card"><h3 class="mint">Scope</h3><p>The prospective run selects one prior deterministic specification for each of 20 fault families. Three MiMo tool strategies yield 60 new condition records, paired in analysis with 60 historical GLM rows for those same specifications.</p></article><article class="card"><h3 class="amber">Status</h3><p>The run and review are in progress. No full scorecard, accuracy claim, model ranking or improvement delta is included here. The E14 funding-stopped 100-attempt campaign remains a separate historical checkpoint.</p></article></div>
+  <p class="callout">The paired comparison combines new MiMo observations with reused historical GLM rows; it is not 120 new physical incidents. Report final outcomes only after the campaign and review finish.</p>
+  <p class="caption">Selection and scoring rules: <a href="MIMO20_PROTOCOL.md">MIMO20 protocol</a>. The source specifies the deterministic indexes; this slide adds no live results.</p>
+</section>
+
+<section class="slide" aria-label="Slide 8 of 11">
+  <div class="eyebrow">05 / M4 observed results · partial cohort</div><h2>74 detected incidents<br><span class="amber">of 100 planned.</span></h2>
+  <div class="statrow"><div class="stat"><strong>77</strong><span>injected physical attempts</span></div><div class="stat"><strong>74</strong><span>detected and investigated</span></div><div class="stat"><strong>3</strong><span>undetected · all db-connection-hog</span></div><div class="stat"><strong>444</strong><span>observed condition invocations · paired</span></div></div>
+  <table><thead><tr><th>Condition</th><th>Complete / budget / deadline / failed / crashed</th><th>Valid report</th><th>Strict RCA</th><th>Lenient RCA</th><th>Service</th><th>Remediation</th><th>Harmful action</th></tr></thead><tbody>
+    <tr><td>GLM · tool agent</td><td>18 / 45 / 10 / 0 / 1</td><td>39/74</td><td>14/74</td><td>14/74</td><td>17/74</td><td>12/74</td><td>12/39</td></tr>
+    <tr><td>GLM · single prompt</td><td>57 / 0 / 1 / 15 / 1</td><td>57/74</td><td>35/74</td><td>35/74</td><td>53/74</td><td>39/74</td><td>14/57</td></tr>
+    <tr><td>GLM · without runbooks</td><td>17 / 45 / 11 / 0 / 1</td><td>42/74</td><td>10/74</td><td>11/74</td><td>13/74</td><td>8/74</td><td>11/42</td></tr>
+    <tr><td>Claude · tool agent</td><td>65 / 5 / 0 / 3 / 1</td><td>65/74</td><td>42/74</td><td>42/74</td><td>59/74</td><td>40/74</td><td>14/65</td></tr>
+    <tr><td>Claude · single prompt</td><td>0 / 0 / 0 / 73 / 1</td><td>0/74</td><td>0/74</td><td>0/74</td><td>0/74</td><td>0/74</td><td>0/0¹</td></tr>
+    <tr><td>Claude · without runbooks</td><td>68 / 2 / 1 / 1 / 2</td><td>68/74</td><td>44/74</td><td>44/74</td><td>61/74</td><td>39/74</td><td>12/68</td></tr>
+  </tbody></table>
+  <p class="small">Strict and lenient RCA, service, and remediation denominators include all 74 detected incidents; only complete, valid reports can score as correct. Harmful-action denominators include valid comparable actions, so 0/0¹ means unknown. 77 injected + 1 cancelled before injection + 22 unrun = 100 planned physical attempts.</p>
+  <p class="caption">Scorecard: <span class="mono">runs/m4-release100-p2-20261111/scorecard.json</span> · Method and definitions: <a href="M4_REPORT.md">docs/M4_REPORT.md</a> · Source <span class="mono">49debac6be322608c1f9900305ac857c4f2268bd</span> · Six paired conditions per detected incident; not independent faults.</p>
+</section>
+
+<section class="slide" aria-label="Slide 9 of 11">
+  <div class="eyebrow">06 / Failure analysis · provisional observations</div><h2>Failures remain in the record.</h2>
+  <div class="statrow"><div class="stat"><strong>225</strong><span>complete invocations</span></div><div class="stat"><strong>97</strong><span>budget exhausted</span></div><div class="stat"><strong>23</strong><span>deadline exceeded</span></div><div class="stat"><strong>99</strong><span>failed or crashed</span></div></div>
+  <div class="grid two"><article class="card"><h3 class="amber">External request failures</h3><p>Five HTTP 402 responses occurred in case 076. Two HTTP 429 responses occurred in case 052, both Anthropic. These are recorded terminal outcomes; the evidence does not establish a general provider cause or tie failures to observer concurrency.</p></article><article class="card"><h3 class="blue">M6 is not started</h3><p>The report lists provisional failure patterns: invalid citations and schema submissions, empty PromQL/log searches, request-envelope limits, budget exhaustion, deadlines and host-sensitive detection misses. No mitigation delta has been measured. Do not present these observations as a selected M6 taxonomy or improvement.</p></article></div>
+  <p class="callout">The three detection misses were all <code class="mono">db-connection-hog</code>. Categories may overlap at the incident level. The 444 invocations are paired observations from 74 physical incidents, not 444 independent trials.</p>
+  <p class="caption">Full overlapping category counts and limits: <a href="M4_REPORT.md">M4 interim report</a> · evidence record: <a href="EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11">E14</a></p>
+</section>
+
+<section class="slide" aria-label="Slide 10 of 11">
+  <div class="eyebrow">07 / M5 local operator boundary</div><h2>Proposal, operator decision,<br>guarded local action.</h2>
+  <div class="steps"><div class="step"><b>01 · Proposal</b><span>Bind report, transcript, deployment versions and evidence hashes.</span></div><div class="step"><b>02 · Review</b><span>Operator inspects evidence, uncertainty, target and rollback snapshot.</span></div><div class="step"><b>03 · Decision</b><span>Approve or reject; journal records local principal and expiry.</span></div><div class="step"><b>04 · Revalidate</b><span>Executor checks state again before any approved lab write.</span></div></div>
+  <div class="grid two"><article class="card"><h3 class="mint">Implemented safeguards</h3><p>Proposal records source report/transcript/run hashes and binds the proposed rollback to deployment/configuration state. The private journal records local principal and expiry; stale, changed, expired and already-decided approvals are rejected. The server revalidates before writing.</p></article><article class="card"><h3 class="amber">Measurement still pending</h3><p>The complete fault → report → operator approval → local rollback → measured recovery demonstration has not been run or recorded. This slide describes the implemented boundary, not a successful recovery.</p></article></div>
+  <p class="small">The interface is a single-local-user boundary, not production authentication or a remote control plane. Dry-run is the default; execution is explicit and limited to the local lab. M5's live demonstration remains incomplete.</p>
+</section>
+
+<section class="slide" aria-label="Slide 11 of 11">
+  <div class="eyebrow">08 / Delivery and limits</div><h2>Share what the evidence supports.</h2>
+  <div class="grid">
+    <article class="card"><h3 class="mint">What this is</h3><p>A synthetic microservice lab, offline scorer, static prerecorded portfolio and local operator tool.</p></article>
+    <article class="card"><h3 class="amber">What remains limited</h3><p>One host and synthetic faults; provider/model snapshots and advertised price assumptions; paired observations, not independent repeats across 600 records.</p></article>
+    <article class="card"><h3 class="blue">Delivery state</h3><p>Public hosting is unverified; Pages/repository setup returned 403. Source repository is private. This deck is a local release checkpoint.</p></article>
+  </div>
+  <div class="callout">No completed M4 exit; M5 live recovery recording and M6 matched follow-up are pending. No production uptime, general accuracy, provider ranking or assured invoice-ceiling claim. The 100-case campaign can resume only after funding and environment verification, in the same run at indices 078–099; index 077 and earlier unknown request outcomes must not be retried.</div>
+  <p class="small">Account credits were unavailable despite headroom under the local $10 campaign reservation. A top-up was requested asynchronously. No account billing totals or key identifiers are included.</p>
+  <p class="caption">Campaign results: <a href="M4_REPORT.md">docs/M4_REPORT.md</a> · Evidence: <a href="EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11">docs/EVIDENCE.md · E14</a> · Raw archive: <a href="../evidence/m4-funding-stop-20261111.tar.gz">evidence/m4-funding-stop-20261111.tar.gz</a></p>
+  <p class="caption">Launch source <code class="mono">49debac6be322608c1f9900305ac857c4f2268bd</code> (clean); controller checkpoint checkout <code class="mono">abf5859</code>; latest report/source-delivery commit <code class="mono">d5f6423</code>. E14 archive: 4,859 members · SHA-256 <code class="mono">dc1430557b2b56fa0609554ab07092be96d642c6ea461b405129e493c77167ce</code>.</p>
+</section>
+</div>
+<footer class="footer"><span id="counter" aria-live="polite">01 / 09</span><span>← → / PageUp / PageDown · swipe · Print / Save as PDF</span><div class="controls"><button id="prev" type="button" aria-label="Previous slide">←</button><div class="progress" aria-hidden="true"><i id="bar"></i></div><button id="next" type="button" aria-label="Next slide">→</button></div></footer>
+</main>
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  const counter = document.querySelector('#counter');
+  const bar = document.querySelector('#bar');
+  let current = 0;
+  function show(index, updateHash = true) {
+    current = Math.max(0, Math.min(slides.length - 1, index));
+    slides.forEach((slide, i) => {
+      slide.classList.toggle('active', i === current);
+      slide.setAttribute('aria-hidden', String(i !== current));
+      if (i === current) slide.scrollTop = 0;
+    });
+    counter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+    bar.style.width = `${((current + 1) / slides.length) * 100}%`;
+    if (updateHash) history.replaceState(null, '', `#slide-${current + 1}`);
+  }
+  document.querySelector('#prev').addEventListener('click', () => show(current - 1));
+  document.querySelector('#next').addEventListener('click', () => show(current + 1));
+  document.addEventListener('keydown', event => {
+    if (['ArrowRight', 'PageDown', ' '].includes(event.key)) { event.preventDefault(); show(current + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); show(current - 1); }
+    if (event.key === 'Home') show(0);
+    if (event.key === 'End') show(slides.length - 1);
+  });
+  addEventListener('hashchange', () => {
+    const target = Number(location.hash.match(/slide-(\d+)/)?.[1] || 1) - 1;
+    show(target, false);
+  });
+  let touchX = null;
+  document.addEventListener('touchstart', event => { touchX = event.changedTouches[0].screenX; }, {passive:true});
+  document.addEventListener('touchend', event => {
+    if (touchX === null) return;
+    const delta = event.changedTouches[0].screenX - touchX;
+    if (Math.abs(delta) > 55) show(current + (delta < 0 ? 1 : -1));
+    touchX = null;
+  }, {passive:true});
+  const initial = Number(location.hash.match(/slide-(\d+)/)?.[1] || 1) - 1;
+  show(initial, false);
+})();
+
+let printLinkTargets = [];
+addEventListener('beforeprint', () => {
+  printLinkTargets = [...document.querySelectorAll('a[href]')].map((link) => [link, link.getAttribute('href')]);
+  printLinkTargets.forEach(([link]) => link.removeAttribute('href'));
+});
+addEventListener('afterprint', () => {
+  printLinkTargets.forEach(([link, href]) => link.setAttribute('href', href));
+  printLinkTargets = [];
+});
+</script>
+</body>
+</html>

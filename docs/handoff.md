@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-11-11. Start with this file, then read `AGENTS.md`,
+Updated 2026-11-14. Start with this file, then read `AGENTS.md`,
 `docs/DESIGN.md`, `docs/EVIDENCE.md`, and the [release completion ledger](RELEASE_STATUS.md).
 E11 and the original [M3 report](M3_REPORT.md) preserve the 2026-11-10
 investigation results; do not rewrite them to reflect later code changes.
@@ -20,12 +20,30 @@ surface is the static, prerecorded portfolio demo.
 | M1 system under test, observability, SLO alerts | Done; E1–E6 |
 | M2 fault library, runner, detection measurement | Done; E7–E10 |
 | M3 read-only investigation report and replay | Narrow exit met; E11 remains the historical live-model record |
-| M4 scorer, baseline, and ablation | Tools implemented; historical pilots are in E13; P2 funding-stopped at a partial checkpoint in E14; 100-attempt exit pending |
+| M4 scorer, baseline, and ablation | Tools implemented; historical pilots are in E13; P2 funding-stopped at a partial checkpoint in E14; original 100-attempt exit pending; separate 20-specification MiMo reference in progress |
 | M5 operator-reviewed rollback | Proposal, local approval interface, journal and guarded executor implemented; end-to-end fault-to-recovery demonstration is pending |
 | M6 improvement loop | Pending after a measured evaluation and separately labeled follow-up |
 
 The [release completion ledger](RELEASE_STATUS.md) has the current detailed
 acceptance state. Keep these limitations visible:
+
+- The active reference is governed by [MIMO20_PROTOCOL.md](MIMO20_PROTOCOL.md),
+  which supersedes the earlier prospective 100-attempt continuation estimate
+  for this follow-up. It selects one specification from each of 20 portable
+  fault families and runs three MiMo conditions, reusing historical GLM
+  observations for a noncontemporaneous matched comparison. The campaign was
+  launched from clean commit `1b75219`; it is in progress and has no final
+  cohort outcomes yet. It does not complete the original M4 100-attempt exit.
+- New paid calls share a $2 allocation: $1.50 MiMo, $0.25 cumulative Liquid
+  reviews and $0.25 buffer. MiMo's per-request reservation, $0.33 per-case
+  reservation, hard $1.50 campaign cap, one attempt per call, HTTP 402 stop,
+  and physical-run lock are defined in the active protocol. These are
+  conditional local limits, not an invoice guarantee. Do not launch extra
+  calls or retry failures; preserve unknown charges and the stop snapshot.
+- E15 records one successful Liquid D1.1 advisory response on a historical
+  report after two retained validation failures. It returned `supported` with
+  six cited items and partial evidence; this is compatibility evidence, not
+  accuracy or calibration. The three calls reported $0.00010968 total.
 
 - The current M4 profile is 20 portable faults × 5 repetitions = 100 physical
   incidents across six conditions = 600 planned condition records. Six
@@ -198,7 +216,7 @@ runs/        Local run artifacts; git-ignored
   `db-connection-hog` misses and E10 notes Postgres reached 40/45 connections.
   Use `docs/EVIDENCE.md` for exact context and limitations.
 
-## Current continuation — 2026-11-11
+## Historical continuation checkpoint — 2026-11-11
 
 E13/E13a archive the earlier pilots and the explicitly aborted six-observer
 scale cohort. Read those entries and Amendment A in `M4_PROTOCOL.md` before
@@ -217,11 +235,9 @@ responses in case 052 remain recorded; their causes are not generalized. The
 conditions. This is not a completed 100-attempt evaluation. See the
 [interim report](M4_REPORT.md) and [E14](EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11).
 
-A top-up was requested asynchronously. Resume only the same original run after
-funding and the environment are verified; it may continue only at indices
-078–099. Never retry index 077 or earlier unknown request outcomes. Preserve
-the funding-stop snapshot, and publish no full-campaign conclusion until all
-planned outcomes and ledgers are reviewed.
+That historical continuation remained funding-stopped; do not mutate or
+overwrite its snapshot. Its earlier proposed resume is superseded for new work
+by the separately identified 2026-11-14 reference protocol below.
 
 Next, complete any permitted continuation and review its failure taxonomy.
 Then run and document the automated local operator recovery demo
@@ -233,3 +249,25 @@ is private. Do not publish the cloud environment.
 The portfolio is a static prerecorded bundle, not a live incident console.
 Public hosting remains unverified, and the source repository is private; retain
 the source-access limitation and do not publish the cloud environment.
+
+## Current follow-up — 2026-11-14
+
+E15 documents a Liquid D1.1 decision check and a separate MiMo tool-call
+compatibility smoke. The D1.1 check used the existing `notifications-timeout-config`
+GLM tool-agent report. Two response-validation failures are preserved; the
+third response came from canonical `liquid/d1.1-20261027`, returned
+`supported`, included six cited items with partial evidence, and reported
+$0.00003656. The three calls reported $0.00010968 total. This is one advisory
+compatibility example, not a diagnostic accuracy result. No remediation was
+executed.
+
+The active [MIMO20 protocol](MIMO20_PROTOCOL.md) fixes a selected incident for
+each portable fault family and three MiMo conditions, with historical GLM rows
+reused for matched analysis. It launched from clean commit `1b75219`. The run is
+still in progress; don't publish cohort outcomes until every planned record,
+charge and stop condition is reviewed. The protocol's explicit execution flag,
+campaign cap, pre-request reservation, one-attempt policy, durable HTTP 402
+stop and serial physical-run lock are required. Do not start parallel campaign
+work or issue retries. Keep $2 cumulative new spend within the allocations
+listed above; the limits depend on provider-reported prices and do not promise
+an invoice ceiling.

@@ -611,3 +611,66 @@ M5 recovery or M6 improvement validation. Any funded same-identity continuation
 must preserve this snapshot, verify the frozen environment and skip every
 existing physical folder, including the cancelled attempt. Unknown requests and
 failed cases are never retried to replace their results.
+
+### E15. Liquid decision check and MiMo tool compatibility (2026-11-14)
+
+These are compatibility checks, not diagnostic benchmark results. They ran on a
+managed Linux x86-64 environment exposing five CPUs on an AMD EPYC 9V74. The
+follow-up checkout was dirty at collection; its base commit was
+`d5f6423022503678b2fc0eed25956b67081cbe37`. The archive contains source snapshots
+collected after the calls, not proof that those bytes were identical at each
+call. Their SHA-256 values at collection were `45ba098d15d418ed1e6b19dd69046fea37429a7221f664bfce5509c288a153e6`
+for `agent/pageragent/decision.py` and
+`ab38140304104ee5d0588395c00d365543dff216135bf35de67875b30e4f483f` for
+`agent/pageragent/openrouter.py`.
+
+The three Liquid checks used the same existing report and cited transcript from
+`/workspace/prod-pager/runs/m4-release100-p2-20261111/conditions/glm-tool_agent/incidents/004-notifications-timeout-config/agent`.
+They each made one request to OpenRouter's alpha Decisions endpoint, requested
+`liquid/d1.1` with Liquid routing and no fallback, and used a conditional $0.005
+reservation. The command below was run once for each of the three output names
+`decision-compat-20261114`, `decision-compat-v2-20261114`, and
+`decision-compat-v3-20261114`, with client fixes between runs:
+
+```bash
+PYTHONPATH=agent:bench /workspace/prod-pager/.venv/bin/python -m pageragent.decision \
+  --agent-dir /workspace/prod-pager/runs/m4-release100-p2-20261111/conditions/glm-tool_agent/incidents/004-notifications-timeout-config/agent \
+  --out runs/decision-compat-v3-20261114 --live
+```
+
+Each journal records a parsed provider charge of $0.00003656, not an invoice.
+The first two outcomes are retained as invalid responses: the first has no saved
+response body, and the second saved an HTTP 200 response that the client rejected
+because it returned the canonical model version rather than the requested alias.
+After accepting the exact verified canonical version, the third succeeded with
+`liquid/d1.1-20261027`, provider Liquid, 1,828 input tokens and zero output tokens.
+Its advisory choice was `supported` (0.9308953803160924 versus
+0.06910461968390755 for `needs_more_investigation`), with reported confidence
+0.8617907606321848. Confidence is decision concentration, not measured accuracy
+or calibration. Six cited evidence IDs were included; at least one evidence item
+was excerpted, so the state was marked partial. The source report and transcript
+hashes recorded in the review are respectively
+`e8142059ba42fa2206b8d4ecbe4566ff51d3b64135d830bca94c07190d8a407c` and
+`8f9ac430843fc839d30f37fbfa39005e68dcff12ea128c26199d52642688e58c`.
+The first response body cannot be recovered from its journal.
+
+The MiMo check was a single tool-call smoke test: `xiaomi/mimo-v2.6-flash`,
+provider order `darkbloom,xiaomi,deepinfra` with fallback, medium effort, at
+most 1,024 completion tokens, one attempt and a $0.011 conditional request
+reservation against a $0.02 limit. The recorded Darkbloom response called
+`record_value` with `value: ok`; its parsed usage was 93 input and 32 output
+tokens and $0.0000180774. The exact inline command was not retained, so the
+result and budget ledger establish the recorded outcome but do not provide a
+fully reproducible invocation.
+
+The raw compatibility artifacts and public documentation receipts are in
+[`evidence/decision-compat-20261114.tar.gz`](../evidence/decision-compat-20261114.tar.gz)
+(SHA-256 `abca674caba90bba9ad9f297bb3607fef4046d1c85fb7280525cb5f8390de7a1`).
+Its manifest records original and archived hashes; `Set-Cookie` headers were
+removed from the shareable HTTP receipts. Members were checked using the site
+secret policy and 32 MiB member limit. Public documentation describes the
+[Decisions API](https://openrouter.ai/docs/client-sdks/python/sdks/decisions/README.md)
+and [Liquid adapter](https://openrouter.ai/docs/guides/community/multimodal-decisions.md);
+the retained GET receipts document access at collection time. These single-case
+checks do not establish reliability, accuracy, calibration, or provider billing
+beyond the parsed response amounts, and no remediation was executed.

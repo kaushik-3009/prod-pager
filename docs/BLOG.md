@@ -14,6 +14,34 @@ The two one-case M4 pilots then tested the process and scorer, not model quality
 
 Six rows from one physical incident are paired observations, not six independent faults. The pilots also differ in fault, source state and concurrency. They support neither a model ranking nor a general success rate.
 
+## A second opinion is downstream of the investigation
+
+The main product question remains whether an investigator can gather useful
+signals, test competing hypotheses and produce a report whose citations lead
+back to the telemetry and operational history. A second model can help an
+operator challenge that report, but it has a narrower role: decide whether the
+cited evidence supports the report or whether more investigation is needed.
+It does not produce the original evidence, score against truth, or approve an
+action. The operator reviews the report and proposed action last.
+
+E15 records one successful Liquid D1.1 compatibility response on a historical
+`notifications-timeout-config` report. It returned `supported` for six cited
+items, with at least one excerpted and the review marked partial. Two earlier
+responses failed client validation and remain in the record. All three calls
+reported $0.00010968 together. This demonstrates one working typed decision
+path and retained error handling; it does not measure diagnostic accuracy,
+reliability or calibration. See [E15](EVIDENCE.md#e15-liquid-decision-check-and-mimo-tool-compatibility-2026-11-14).
+
+The next reference campaign selects one specification from each of 20
+portable fault families, reuses historical GLM observations, and runs three
+MiMo conditions. It is in progress, with no aggregate result claimed yet. The
+active [MIMO20 protocol](MIMO20_PROTOCOL.md) fixes selection, model routes,
+condition limits and funding stops. Its $2 global allocation separates $1.50
+for MiMo, $0.25 for cumulative Liquid reviews and $0.25 buffer. A hard
+HTTP 402 stop preserves the run instead of retrying paid requests. The earlier
+100-attempt continuation proposal remains historical and is superseded for
+this follow-up.
+
 ## When a campaign should stop
 
 The first scale cohort followed the predeclared 100-incident plan with six observers per physical case. Its first queue-poison incident paged in 44 seconds, but all three Morph conditions encountered upstream HTTP 429 errors. The other observers produced one complete cited report, one invalid submission and one budget-exhausted run. After those six outcomes were saved, the operator stopped the campaign. The next injection was cancelled before it began; 98 physical cases and their condition records remained unrun.
@@ -34,4 +62,9 @@ Browser testing found a different kind of release defect: at a 390-pixel viewpor
 
 ## What remains to be measured
 
-The amended P2 cohort is funding-stopped and incomplete. The 100-case evaluation exit remains pending until any permitted continuation is complete and reviewed. M5's actual local operator recovery recording and the M6 matched follow-up also remain pending.
+The amended P2 cohort is funding-stopped and incomplete; its history is
+preserved in E14 and is not replaced by the new reference. The 100-case M4
+evaluation exit remains pending. The smaller 20-specification follow-up is
+underway and also requires its planned outcomes and spending ledger to be
+reviewed before reporting results. M5's actual local operator recovery
+recording and the M6 matched follow-up remain pending.
