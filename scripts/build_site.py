@@ -22,6 +22,8 @@ OUT = ROOT / "dist" / "site"
 MAX_ARCHIVE_MEMBER_BYTES = 32 * 1024 * 1024
 PRESENTATIONS = ("presentation.html", "release-checkpoint.html")
 EVIDENCE_NAMES = {
+    "mimo20-reference-20261114.tar.gz",
+    "decision-study-20261114.tar.gz",
     "decision-compat-20261114.tar.gz",
     "m4-funding-stop-20261111.tar.gz",
     "static-image-security-20261111.tar.gz",

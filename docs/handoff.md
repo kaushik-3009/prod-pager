@@ -20,32 +20,39 @@ surface is the static, prerecorded portfolio demo.
 | M1 system under test, observability, SLO alerts | Done; E1–E6 |
 | M2 fault library, runner, detection measurement | Done; E7–E10 |
 | M3 read-only investigation report and replay | Narrow exit met; E11 remains the historical live-model record |
-| M4 scorer, baseline, and ablation | Tools implemented; historical pilots are in E13; P2 funding-stopped at a partial checkpoint in E14; original 100-attempt exit pending; separate 20-specification MiMo reference in progress |
-| M5 operator-reviewed rollback | Proposal, local approval interface, journal and guarded executor implemented; end-to-end fault-to-recovery demonstration is pending |
-| M6 improvement loop | Pending after a measured evaluation and separately labeled follow-up |
+| M4 scorer, baseline, and ablation | Tools implemented; historical P2 is funding-stopped/incomplete in E14; reduced 20-specification reference and review study completed in E16 |
+| M5 operator-reviewed rollback | Proposal, local approval interface, journal and guarded executor implemented; fresh GLM-backed demo run is in progress, end-to-end recovery recording pending |
+| M6 improvement loop | Two-pair targeted pilot planned after M5 review |
 
 The [release completion ledger](RELEASE_STATUS.md) has the current detailed
 acceptance state. Keep these limitations visible:
 
-- The active reference is governed by [MIMO20_PROTOCOL.md](MIMO20_PROTOCOL.md),
-  which supersedes the earlier prospective 100-attempt continuation estimate
-  for this follow-up. It selects one specification from each of 20 portable
-  fault families and runs three MiMo conditions, reusing historical GLM
-  observations for a noncontemporaneous matched comparison. The campaign was
-  launched from clean commit `1b75219`; it is in progress and has no final
-  cohort outcomes yet. It does not complete the original M4 100-attempt exit.
-- New paid calls share a $2 allocation: $1.50 MiMo, $0.25 cumulative Liquid
-  reviews and $0.25 buffer. MiMo's per-request reservation, $0.33 per-case
-  reservation, hard $1.50 campaign cap, one attempt per call, HTTP 402 stop,
-  and physical-run lock are defined in the active protocol. These are
-  conditional local limits, not an invoice guarantee. Do not launch extra
-  calls or retry failures; preserve unknown charges and the stop snapshot.
-- E15 records one successful Liquid D1.1 advisory response on a historical
-  report after two retained validation failures. It returned `supported` with
-  six cited items and partial evidence; this is compatibility evidence, not
-  accuracy or calibration. The three calls reported $0.00010968 total.
+- The completed [MIMO20 study](MIMO20_REPORT.md) follows
+  [MIMO20_PROTOCOL.md](MIMO20_PROTOCOL.md): one selected physical specification
+  per portable fault family, three MiMo conditions, and existing GLM rows for
+  a noncontemporaneous comparison. It ran from clean commit `1b75219`. All 20
+  incidents were detected. Each tool-agent condition had 0/20 valid reports;
+  single prompt had 3/20 valid, 1/20 strict and 3/20 remediation-correct
+  outcomes. This reduced follow-up is complete; the old 100-attempt P2 remains
+  an archived, incomplete historical cohort, not the active scope.
+- MiMo's ledger records 281 parsed responses costing $0.148494375216 and 51
+  unknown reservations totaling $0.561; all conditions are terminal, and no
+  402 stop occurred. Providers were Darkbloom (240 responses) and Xiaomi (41);
+  none used DeepInfra. Across MiMo and Liquid, new paid work stays under the
+  $2 protocol allocation. Keep measured charges distinct from unknown
+  reservations; they are not an invoice total.
+- E16 records ten Liquid reviews of available historical GLM reports: all ten
+  returned `supported`; six matched both primary service and mechanism, and
+  four met strict completion-gated scoring. Ten missing reports were skipped.
+  This is not a false-positive or accuracy measure. E15's three compatibility
+  calls remain retained; E16's ten reviews add $0.00044878, for $0.00055846
+  across both batches. No Liquid calls were made for the MiMo cohort.
+- The completed MiMo run plus E15/E16 Liquid reviews report $0.148494375216 in
+  parsed MiMo charges and $0.00055846 in Liquid charges, plus $0.561 unknown
+  MiMo reservations. Do not report the parsed values as account billing or
+  treat unknown reservations as free.
 
-- The current M4 profile is 20 portable faults × 5 repetitions = 100 physical
+- The original full M4 profile was 20 portable faults × 5 repetitions = 100 physical
   incidents across six conditions = 600 planned condition records. Six
   condition records attached to one injected incident are paired observations,
   not six independent faults. This is narrower than the older DESIGN §9 plan of
@@ -54,7 +61,8 @@ acceptance state. Keep these limitations visible:
 - P2 stopped before the planned 100 physical attempts. Its outcomes, provider
   failures, funding limitation and safe continuation boundary are recorded in
   the [M4 interim report](M4_REPORT.md) and [E14](EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11).
-  The M4 completion gate remains pending.
+  This 100-attempt historical P2 target remains incomplete, but is not the
+  active gate for the reduced MIMO20 follow-up, which is complete in E16.
 - The live M5 rollback recovery flow has not been demonstrated. The public site
   contains no approval, deployment, or remediation controls.
 - GitHub Pages and repository creation returned 403 in the release setup. The
@@ -240,10 +248,8 @@ That historical continuation remained funding-stopped; do not mutate or
 overwrite its snapshot. Its earlier proposed resume is superseded for new work
 by the separately identified 2026-11-14 reference protocol below.
 
-Next, complete any permitted continuation and review its failure taxonomy.
-Then run and document the automated local operator recovery demo
-(`scripts/demo_rollback.py`, `M5_DEMO.md`); do not describe it as a human
-approval click. M5's actual demo and M6's matched follow-up remain pending.
+At this historical checkpoint, the next items were the local operator demo and
+M6. Their current status is in the dated follow-up below.
 GitHub Pages and repository creation still return 403; the source repository
 is private. Do not publish the cloud environment.
 
@@ -253,22 +259,32 @@ the source-access limitation and do not publish the cloud environment.
 
 ## Current follow-up — 2026-11-14
 
-E15 documents a Liquid D1.1 decision check and a separate MiMo tool-call
-compatibility smoke. The D1.1 check used the existing `notifications-timeout-config`
-GLM tool-agent report. Two response-validation failures are preserved; the
-third response came from canonical `liquid/d1.1-20261027`, returned
-`supported`, included six cited items with partial evidence, and reported
-$0.00003656. The three calls reported $0.00010968 total. This is one advisory
-compatibility example, not a diagnostic accuracy result. No remediation was
-executed.
+E15 and E16 record the completed decision compatibility and shadow-review
+checks. Across three compatibility calls, two responses failed validation and
+the third returned canonical `liquid/d1.1-20261027`, `supported`, six cited
+items with partial evidence, and reported $0.00003656. The ten-report GLM
+review batch returned `supported` ten times; six reports matched both primary
+service and mechanism, four met strict completion-gated scoring and ten
+reports were missing and skipped. Together the batches reported $0.00055846.
+No Liquid judgments replaced offline truth scores, and no calls reviewed MiMo
+outputs. The successful decision and these small samples are not accuracy or
+calibration results.
 
-The active [MIMO20 protocol](MIMO20_PROTOCOL.md) fixes a selected incident for
-each portable fault family and three MiMo conditions, with historical GLM rows
-reused for matched analysis. It launched from clean commit `1b75219`. The run is
-still in progress; don't publish cohort outcomes until every planned record,
-charge and stop condition is reviewed. The protocol's explicit execution flag,
-campaign cap, pre-request reservation, one-attempt policy, durable HTTP 402
-stop and serial physical-run lock are required. Do not start parallel campaign
-work or issue retries. Keep $2 cumulative new spend within the allocations
-listed above; the limits depend on provider-reported prices and do not promise
-an invoice ceiling.
+The [MIMO20 study](MIMO20_REPORT.md) completed from clean commit `1b75219`:
+20/20 physical incidents detected, 60 MiMo condition observations, with 20
+tool-agent deadlines and zero valid reports in each tool-agent condition. The
+single-prompt condition had three valid reports, one strict RCA match and three
+correct remediations; failures and deadlines are retained. The ledger records
+281 parsed responses ($0.148494375216) and 51 unknown reservations ($0.561),
+with no 402 stop or active request. The three conditions used Darkbloom 240
+times and Xiaomi 41 times, with no DeepInfra responses. Matched specifications
+and seeds are distinct physical replays; these data do not establish broad
+provider rankings or production performance. The original P2 100-attempt
+cohort remains archived and incomplete; the reduced 20-case follow-up is
+complete and does not silently repair P2.
+
+M5's fresh GLM investigation uses clean source `7d24`, with a $0.33 cap, and
+is currently in recovery. Do not exceed the cap or describe the recovery as
+complete until its report, explicit guarded local action and measured recovery
+are recorded. After M5 review, run the planned two-pair targeted M6 pilot; it
+remains pending. Neither effort changes the archived E14 or MIMO20 outcomes.

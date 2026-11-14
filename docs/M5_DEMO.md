@@ -18,7 +18,19 @@ uses a 120-second investigation deadline, one attempt per request and at most
 4096 output tokens per request. It sets 30 calls and a 96 KiB maximum request envelope. An earlier
 64 KiB attempt stopped when its envelope reached 66,225 bytes after 21 parsed
 calls (101.9 seconds), with no report or action; its measured ledger total was
-$0.00961729956. The 96 KiB attempt is separate and may also fail.
+$0.00961729956. A separate 96 KiB attempt reached the 120-second deadline after
+29 parsed calls and 38 tool calls; its final call started at about 91.7 seconds
+and was interrupted. It produced no report or action, and its ledger retained
+$0.01129282209 measured plus one $0.011 unknown reservation. Both attempts
+remain part of the shared budget accounting.
+
+A prospective third, separately labeled attempt can set
+`--reserve-final-seconds 60 --allow-budget-exhausted` to give the final report
+call more time and explicitly permit a valid cited budget-exhausted report for
+operator review. This setting demonstrates the action workflow if the report,
+approval and recovery checks pass; it does not turn budget exhaustion into an
+investigator success. A complete report remains required by default, and the
+third attempt may also fail.
 The approved route is GLM 5.3 Flash through the ordered provider list
 `morph,relace,darkbloom`; fallback is limited to those providers. The conservative conditional bound is $0.011 per
 request and $0.33 total for this demo. These are pricing assumptions, not a

@@ -11,51 +11,48 @@ planned item is not evidence that an integration or measurement already runs.
   reports, fixed single-prompt baseline and no-runbook condition.
 - **Implemented:** local operator proposal, approval journal, review page and
   guarded rollback executor. The end-to-end recovery demo is pending.
-- **Implemented, not live-validated:** Liquid D1.1 typed-choice advisory request
-  using OpenRouter's alpha Decisions API. No live result is recorded.
-- **Retained but incomplete:** prior M4 cohort and outcomes. The 100-attempt
-  completion gate remains open; see [M4 interim report](M4_REPORT.md).
+- **Implemented and live-checked:** Liquid D1.1 typed-choice review. The
+  [20-fault study report](MIMO20_REPORT.md) records ten GLM report reviews and
+  their limits; this is not a calibrated decision model.
+- **Completed reference study:** 20 selected physical incidents and 60 MiMo
+  condition outcomes, reported in [MIMO20_REPORT.md](MIMO20_REPORT.md). The
+  historic 100-attempt P2 campaign remains funding-stopped in [M4_REPORT.md](M4_REPORT.md);
+  it is retained context, not the active follow-up gate.
 
 ## Priorities
 
-### 1. Finish the small MiMo reference and close the accounting loop
+### 1. Finish the M5 recovery recording
 
-The active [MIMO20 protocol](MIMO20_PROTOCOL.md) selects **20 carefully
-selected specifications, one per portable fault**, for a new MiMo reference
-cohort in three conditions: tool agent, single prompt and no runbooks. The run
-is in progress; no cohort outcomes are claimed yet. It reuses the existing GLM
-outputs for a noncontemporaneous matched comparison and makes no new GLM or
-Haiku calls. Prior Haiku/Inkling/Jev results remain historical records.
-Record actual charges, failures and every planned condition before drawing a
-comparison. The earlier 100-attempt continuation estimate is historical, not
-the active scope.
+The fresh GLM run for the local rollback demonstration is in progress from
+clean source `7d24`. Keep the run within its $0.33 cap and inspect the completed
+report before proceeding through the separately guarded operator steps. The
+demonstration is pending until the fault, report, explicit local decision,
+rollback and measured recovery are captured. See [M5 demo](M5_DEMO.md).
 
-The global new paid-call cap is **$2**. The prospective allocations are $1.50
-for MiMo, $0.25 for Liquid D1.1 review and $0.25 as buffer. These are spending
-limits for the planned work, not measured costs or provider-enforced billing
-ceilings. The benchmark is in progress; no cohort outcomes are claimed here.
-Record actual amounts from its run ledger. See the active
-[protocol](MIMO20_PROTOCOL.md) and [E15](EVIDENCE.md#e15-liquid-decision-check-and-mimo-tool-compatibility-2026-11-14);
-the older [continuation proposal](CONTINUATION_PLAN.md) is retained for history.
+### 2. Run a small, targeted M6 pair after M5 review
 
-### 2. Validate the decision layer against known cases
+The next improvement measurement is a two-pair pilot focused on two observed
+failure modes from [MIMO20_REPORT.md](MIMO20_REPORT.md). It remains pending
+until M5 is reviewed. Keep each pair separately labeled, retain unsuccessful
+outcomes, and compare the changed behavior with its matching baseline. Do not
+claim a general improvement from four cases.
 
-The E15 compatibility example exists; next, capture a bounded, separately
-labeled shadow-review cohort and compare each choice with the cited report's
-evidence and the offline benchmark outcome.
-Measure missing/conflicting evidence and abstention (`needs_more_investigation`)
-as first-class outcomes. Do not let a review change a historical report or its
-score. Keep cost and unknown request outcomes in the ledger. Add calibration
-only after there is a complete, reviewed sample.
+### 3. Extend decision review carefully
 
-### 3. Diff reports across changes
+The completed sample returned `supported` for all ten available historical
+GLM reports, but four did not meet strict scoring; ten missing reports were
+skipped. This does not establish false positives, accuracy or calibration.
+Future work should test evidence sufficiency and abstention separately, without
+letting Liquid change reports or acting as the truth scorer.
+
+### 4. Diff reports across changes
 
 Build an offline report-diff view for paired incident runs. Show which cited
 signals, hypotheses, unknowns and proposed actions changed, with links to both
 transcripts. This helps an operator inspect whether a prompt, tool or model
 change improved the explanation without hiding regressions in other fields.
 
-### 4. Add a read-only MCP bridge
+### 5. Add a read-only MCP bridge
 
 Expose report lookup and cited transcript evidence as read-only resources for
 coding agents. Keep fault ground truth and scorer data outside that interface.
@@ -63,7 +60,7 @@ Require explicit run selection and preserve the source artifact hashes. Pager
 does not currently provide an MCP server; the coding-agent workflow in
 [Integrations](INTEGRATIONS.md) uses repository artifacts directly.
 
-### 5. Import operator snapshots
+### 6. Import operator snapshots
 
 Add an explicit local import for sanitized metrics, logs, traces and deploy
 history snapshots so an operator can investigate a saved incident without
@@ -71,7 +68,7 @@ connecting the investigator to live production systems. Preserve timestamps,
 source labels and provenance; reject malformed or oversized bundles. This is a
 future feature, not a current live monitoring integration.
 
-### 6. Consider read-only Slack ingestion
+### 7. Consider read-only Slack ingestion
 
 If a real need emerges, evaluate an opt-in importer for alert context and
 thread text. Treat messages as untrusted evidence, redact secrets, retain

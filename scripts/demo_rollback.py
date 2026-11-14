@@ -163,6 +163,7 @@ def main() -> int:
     parser.add_argument("--model", choices=["z-ai/glm-5.3-flash"], default="z-ai/glm-5.3-flash")
     parser.add_argument("--providers", default="morph,relace,darkbloom")
     parser.add_argument("--allow-budget-exhausted", action="store_true")
+    parser.add_argument("--reserve-final-seconds", type=float, default=0)
     parser.add_argument("--browser-python", default="python3", help="Python with Playwright installed")
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--chromium", default=os.environ.get("PAGER_DEMO_CHROMIUM", "/usr/bin/chromium"))
@@ -217,6 +218,8 @@ def main() -> int:
         or not 0 < args.total_cost_cap <= 0.33
     ):
         parser.error("request bound must be at least $0.011 and total cap must be at most $0.33")
+    if not math.isfinite(args.reserve_final_seconds) or not 0 <= args.reserve_final_seconds < 120:
+        parser.error("finalization reserve must be finite and in [0, 120) seconds")
     if not 1 <= args.max_request_bytes <= 98304:
         parser.error("request envelope must be between 1 and 98304 bytes")
     providers = tuple(args.providers.split(","))
@@ -238,6 +241,7 @@ def main() -> int:
         max_request_bytes=args.max_request_bytes,
         max_request_cost_usd=bounds[0],
         max_cost_usd=bounds[1],
+        reserve_final_seconds=args.reserve_final_seconds,
     )
     model = OpenRouterModel(
         args.model,
@@ -419,6 +423,7 @@ def run_demo(
             "graph_budget": asdict(budget),
             "ledger_cap_usd": args.total_cost_cap,
             "deadline_s": 120,
+            "allow_budget_exhausted": args.allow_budget_exhausted,
             "max_tokens": 4096,
             "max_attempts": 1,
             "allow_provider_fallbacks": True,

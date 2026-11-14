@@ -677,7 +677,7 @@ beyond the parsed response amounts, and no remediation was executed.
 
 ### E16. Twenty-fault reference and shadow decision study (2026-11-14)
 
-**Interim entry: MiMo physical replays are in progress.** The active scope and
+**Completed 20-case reference; historical 100-attempt cohort remains incomplete.** The scope and
 pre-outcome selection are in [the protocol](MIMO20_PROTOCOL.md); the follow-up
 [report](MIMO20_REPORT.md) distinguishes this study from the unfinished original
 100-attempt campaign. The new controller runs from clean
@@ -692,8 +692,9 @@ The immutable selection covers 20 specifications, one per portable fault family,
 with three MiMo conditions and 60 reused historical GLM condition rows. There
 are no new Haiku calls. Selection SHA-256:
 `37465edd8a343ce30b7a58c1df11e81a53715c4c106969c18fd5b3eeaf5035d4`.
-MiMo outcomes and spending are pending the controller's final receipts and
-must not be inferred from this interim entry.
+MiMo completed 20 physical attempts, all detected, without recorded revert errors.
+The 60 condition outcomes were three complete, six failed and 51 deadline-exceeded.
+This is a targeted, noncontemporaneous matched-spec study, not a 100-attempt exit.
 
 The separate Liquid batch has completed over the 20 selected historical GLM
 tool-agent paths: 10 reports were present and reviewed, and 10 missing reports
@@ -733,4 +734,64 @@ batch ledger and manifest. Manifest SHA-256:
 `3e93f9d7b6e8f8bf527203d9fc29fd3d091f64aa68a5913b6a7d963a1732ce19`;
 batch selection-settings SHA-256:
 `5f31d0f5317792c4978a7d9dde273875ca8a71dd4c3f22c4dbd8319a4413c266`.
-The final entry will link the curated archives and complete MiMo receipts.
+The completed receipts follow.
+
+
+**Completed MiMo reference results.** The clean controller receipt records:
+
+```bash
+env PATH=/workspace/.tools/go/bin:/workspace/.tools/k6-v2.3.0-linux-amd64:$PATH \
+  PYTHONPATH=bench:agent PAGER_COMPOSE_FILE=/workspace/prod-pager/runtime/cloud-base.json \
+  /workspace/prod-pager/.venv/bin/python -u scripts/run_reference_campaign.py --execute \
+  --source /workspace/prod-pager/runs/m4-release100-p2-20261111 \
+  --selection runtime/mimo20-selection.json --price-snapshot runtime/provider-prices-20261114.json \
+  --out runs/mimo20-reference-20261114
+```
+
+The 20 physical attempts were detected, and no revert error was recorded.
+Each condition has 20 observed investigations. Tool agent and no-runbooks each
+had 20 deadlines, zero valid reports and 0/20 strict RCA. Single prompt had
+three complete, six failed and 11 deadlines; three reports were valid, three of
+three had the primary service, one of three had the mechanism, strict RCA was
+1/20 and remediation 3/20. Strict RCA includes completion status; it is not
+simply a diagnostic-field check. All failed and deadline outcomes remain in the
+denominator. Physical detection latency had nearest-rank p50 44.1 s and p90
+68.1 s across 20 cases. Do not use the single-prompt scorer's zero-valued
+timeout initial states as measured zero-duration investigations.
+
+There were 281 parsed responses, 240 reported by Darkbloom and 41 by Xiaomi.
+Their parsed charges total $0.148494375216; the ledger retained 51 unknown
+request reservations totaling $0.561, with no outstanding reservation or 402
+stop. Unknown charges are not zero and parsed charges are not an invoice.
+Per-condition tokens, cost coverage, request counts and failure observations
+are in the [follow-up report](MIMO20_REPORT.md) and archived analyses.
+
+The additional Liquid shadow batch examined the 20 selected MiMo tool-agent
+paths: all 20 lacked reports and **no new decision calls were made**. The
+historical GLM batch above remains the only set of ten completed shadow reviews.
+This yields no evidence about Liquid's assessments of MiMo reports.
+
+Offline analysis commands, run after completion:
+
+```bash
+PYTHONPATH=bench:agent /workspace/prod-pager/.venv/bin/python scripts/analyze_reference.py \
+  --old /workspace/prod-pager/runs/m4-release100-p2-20261111 \
+  --new /workspace/prod-pager-bench20/runs/mimo20-reference-20261114 \
+  --selection runtime/mimo20-selection.json --decision-batch runs/liquid-glm20-20261114 \
+  --out runtime/mimo20-comparison.json
+PYTHONPATH=bench:agent /workspace/prod-pager/.venv/bin/python scripts/analyze_campaign.py \
+  /workspace/prod-pager-bench20/runs/mimo20-reference-20261114 \
+  --out runtime/mimo20-failure-analysis.json
+```
+
+Raw reference evidence is in [mimo20-reference-20261114.tar.gz](../evidence/mimo20-reference-20261114.tar.gz),
+SHA-256 `7163f54a1ae47eaf50f3caecaca3b30c814b1cb9a62e602888f136e4c4cc92a3`.
+It has 681 indexed content files; readback found zero hash mismatches, zero
+redacted members and no site-policy secret finding. The largest member is
+2,146,417 bytes, below the 32 MiB member limit. The archive contains the
+controller log and both offline analyses. The separate
+[decision-study-20261114.tar.gz](../evidence/decision-study-20261114.tar.gz),
+SHA-256 `b85dd625e2b86b29c1b02f2dad45c227246ba90e45bbc1f972a49fe02f7226a0`,
+contains both decision batches; its 48 indexed content members also passed
+readback hashes and the site secret policy. The limited, noncontemporaneous
+selection and all provider and billing uncertainty remain material.

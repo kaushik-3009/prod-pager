@@ -81,6 +81,15 @@ output tokens. The client uses a conditional $0.005 local reservation; this is
 not an invoice guarantee. See [E15](EVIDENCE.md#e15-liquid-decision-check-and-mimo-tool-compatibility-2026-11-14).
 Live use is paid and requires `OPENROUTER_API_KEY`.
 
+For the completed study, Liquid reviewed the ten available reports from the
+historical GLM tool-agent cases; the ten missing reports were skipped without
+a request. All ten returned `supported`, six reports matched both primary
+service and mechanism, and four met the scorer's strict completion-gated
+outcome. Two reports with matching fields exhausted their budgets. This is not
+a false-positive rate or an accuracy measure because Liquid does not receive
+benchmark truth. No Liquid calls were made on the new MiMo cohort. See the
+[study report](MIMO20_REPORT.md).
+
 ## Investigation and benchmark entry points
 
 `pager investigate` defaults to OpenRouter GLM-5.3-flash, with fallback confined
@@ -88,8 +97,11 @@ to Morph, Relace and Darkbloom. Supply an alert JSON file, a fresh output path
 and an incident ID; use `pager investigate --help` for the complete options.
 Explicit backend/model/provider options support separately labeled experiments.
 
-`pager benchmark` alone shows help. A live benchmark requires both `--execute`
-and an explicit profile. The current matched-reference workflow is:
+`pager benchmark` alone shows help. The 20-specification reference is complete;
+see the [study report](MIMO20_REPORT.md) and [E16](EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14)
+for its results and artifacts. Do not rerun it as a coding-agent task. A new
+paid benchmark requires both `--execute` and an explicit profile; this is not
+a normal report-inspection command. The explicit selector form is:
 
 ```bash
 .venv/bin/pager benchmark --execute --profile reference20 -- \
@@ -100,9 +112,11 @@ and an explicit profile. The current matched-reference workflow is:
 ```
 
 That profile needs a source checkout and the frozen selection/source artifacts
-described in [the protocol](MIMO20_PROTOCOL.md). The explicit `legacy` profile
-retains historical benchmark reproduction, including its original model choices;
-it is not the current reference profile.
+described in [the protocol](MIMO20_PROTOCOL.md); the completed run is already
+archived. The explicit `legacy` profile retains historical benchmark
+reproduction, including its original model choices; it is not the current
+reference profile. The investigator currently defaults to GLM-5.3-flash with
+Morph, Relace and Darkbloom as allowed fallback routes.
 
 The other unified commands delegate to existing tools: `pager investigate`
 can call paid models, while `pager benchmark` and `pager ops` can change the

@@ -137,7 +137,9 @@ def test_demo_budget_allows_thirty_reserved_calls_and_rejects_larger_cap(
     monkeypatch.setattr(
         demo,
         "run_demo",
-        lambda args, budget, *rest: captured.update(ledger=args.total_cost_cap, budget=budget) or 0,
+        lambda args, budget, *rest: (
+            captured.update(ledger=args.total_cost_cap, budget=budget, allow=args.allow_budget_exhausted) or 0
+        ),
     )
     base = [
         "demo_rollback.py",
@@ -151,6 +153,14 @@ def test_demo_budget_allows_thirty_reserved_calls_and_rejects_larger_cap(
     assert demo.main() == 0
     assert captured["ledger"] == 0.33 and captured["budget"].max_cost_usd == 0.33
     assert captured["budget"].max_request_bytes == 98304
+    assert captured["budget"].reserve_final_seconds == 0 and captured["allow"] is False
+    monkeypatch.setattr(sys, "argv", [*base, "--reserve-final-seconds", "60", "--allow-budget-exhausted"])
+    assert demo.main() == 0
+    assert captured["budget"].reserve_final_seconds == 60 and captured["allow"] is True
+    for value in ("-1", "120", "nan", "inf"):
+        monkeypatch.setattr(sys, "argv", [*base, "--reserve-final-seconds", value])
+        with pytest.raises(SystemExit):
+            demo.main()
     inv = graph.Investigator(ScriptedModel([]), [], "", budget=captured["budget"])
     usage = graph.initial_state("incident", "test")["usage"]
     usage["llm_calls"] = 29

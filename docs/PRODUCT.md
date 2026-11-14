@@ -39,6 +39,14 @@ failures. This is not a diagnostic accuracy, reliability or calibration
 measurement. The operator rollback path is implemented, but a complete
 fault-to-recovery demonstration is pending.
 
+In the completed study, Liquid reviewed the 10 available reports from the
+selected historical GLM tool-agent cases; 10 other cases had no report and
+were skipped without a call. All ten reviews returned `supported`; six reports
+matched both primary service and mechanism, and four passed the scorer's
+strict completion-gated outcome. This does not measure a false-positive rate:
+the decision receives bounded cited evidence, not benchmark truth. No Liquid
+reviews were made on the new MiMo reports.
+
 ## Concrete lab scenarios
 
 The [M3 report](M3_REPORT.md) retains selected historical investigations:
@@ -81,10 +89,16 @@ system. The public site is not claimed to be hosted. The active protocol
 selects one specification from each of 20 portable fault families for a
 three-condition MiMo reference cohort, using historical GLM observations for
 a noncontemporaneous matched comparison. No new GLM or Haiku calls are part of
-that campaign. The reference run is in progress; no cohort results are claimed
-here. See [MIMO20_PROTOCOL.md](MIMO20_PROTOCOL.md) and [E15](EVIDENCE.md#e15-liquid-decision-check-and-mimo-tool-compatibility-2026-11-14).
-The older 100-attempt proposal is preserved as historical context in
-[CONTINUATION_PLAN.md](CONTINUATION_PLAN.md).
+that campaign. The completed reference detected all 20 physical incidents and
+recorded 60 MiMo condition outcomes. Tool-agent and no-runbook runs had no
+valid reports (0/20 each); the single-prompt condition had 3/20 valid reports,
+1/20 strict root-cause match and 3/20 remediations. See the [study report](MIMO20_REPORT.md)
+and [E16](EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14)
+for failures, cost coverage and protocol context. These observations are from
+one selected case per fault family on one host; they do not support a broad
+model ranking or production performance claim. The earlier 100-attempt P2
+cohort remains an archived, incomplete historical run ([M4 report](M4_REPORT.md)),
+not the active follow-up scope.
 
 Pager does not claim production diagnostic accuracy, real-world MTTR, customer
 adoption, autonomous remediation, or live integrations with Slack, PagerDuty,

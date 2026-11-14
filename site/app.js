@@ -177,39 +177,24 @@
     const table = add(scroll, 'table', 'reference-table');
     add(table, 'caption', '', 'Reference comparison by model and strategy');
     const head = add(add(table, 'thead'), 'tr');
-    ['Model / strategy', 'Planned', 'Observed', 'Complete', 'Valid reports', 'Strict RCA', 'Field RCA', 'Remediation', 'Deadlines', 'Budget', 'Failed', 'Crashed', 'Parsed usage'].forEach((label) => add(head, 'th', '', label));
+    ['Model / strategy', 'Observed / planned', 'Valid reports', 'Strict RCA', 'Field match', 'Remediation', 'Investigation outcomes', 'Parsed usage'].forEach((label) => add(head, 'th', '', label));
     const body = add(table, 'tbody');
     populated.forEach(({ model, strategy }) => {
       const row = add(body, 'tr');
       const label = add(row, 'th', 'reference-row-label');
       add(label, 'strong', '', model.label || model.id || 'Recorded model');
       add(label, 'small', '', `${strategy.label || strategy.id || 'Strategy'}${model.historical ? ' · historical' : ''}`);
-      [
-        strategy.planned,
-        strategy.observed,
-        strategy.complete,
-        strategy.validReports,
-        strategy.strictRca,
-        strategy.fieldRca,
-        strategy.remediation,
-        strategy.deadlineExceeded,
-        strategy.budgetExhausted,
-        strategy.failed,
-        strategy.crashed,
-        strategy.costMeasuredUsd,
-      ].forEach((value, index) => {
-        const cell = add(row, 'td', index === 11 ? 'reference-cost' : '');
-        cell.textContent = index === 11
-          ? formatCost(value)
-          : index >= 4 && index <= 7
-            ? formatRatio(value, strategy.observed)
-            : formatMetric(value);
-        if (index >= 4 && index <= 7 && typeof value === 'number' && typeof strategy.observed !== 'number') {
-          cell.title = 'Count supplied; observed invocation denominator is not available in this snapshot.';
-        }
+      add(row, 'td', '', formatRatio(strategy.observed, strategy.planned));
+      [strategy.validReports, strategy.strictRca, strategy.fieldRca, strategy.remediation].forEach((value) => {
+        add(row, 'td', '', formatRatio(value, strategy.observed));
       });
-      const costCell = row.lastElementChild;
-      if (strategy.billingUncertain) add(costCell, 'small', '', 'coverage uncertain');
+      const outcomes = [
+        [strategy.complete, 'complete'], [strategy.budgetExhausted, 'budget exhausted'],
+        [strategy.deadlineExceeded, 'deadline'], [strategy.failed, 'failed'], [strategy.crashed, 'crashed'],
+      ].filter(([count]) => Number(count) > 0).map(([count, name]) => `${count} ${name}`).join(' · ');
+      add(row, 'td', 'reference-outcomes', outcomes || 'No terminal invocation recorded');
+      const cost = add(row, 'td', 'reference-cost', formatCost(strategy.costMeasuredUsd));
+      if (strategy.billingUncertain) add(cost, 'small', '', 'coverage uncertain');
     });
   }
 
@@ -235,12 +220,19 @@
     const status = add(root, 'div', `reference-state reference-state-${statusLabel(data.status).replaceAll(' ', '-')}`);
     add(status, 'span', 'reference-status-mark', statusLabel(data.status));
     const selection = data.selection || {};
-    add(status, 'p', '', `${formatMetric(selection.newPhysicalPlanned ?? selection.faults)} physical attempts planned · ${formatMetric(selection.strategies)} MiMo strategies`);
+    add(status, 'p', '', selection.newPhysicalCompleted !== undefined
+      ? `${selection.newPhysicalCompleted}/${selection.newPhysicalPlanned} physical attempts recorded · ${selection.newDetected} detected · ${selection.strategies} MiMo strategies`
+      : `${formatMetric(selection.newPhysicalPlanned ?? selection.faults)} physical attempts planned · ${formatMetric(selection.strategies)} MiMo strategies`);
     if (data.source?.gitSha) {
       const cleanText = data.source.clean === true ? 'clean' : data.source.clean === false ? 'dirty' : 'worktree state not recorded';
       add(status, 'p', 'reference-source', `Source ${String(data.source.gitSha).slice(0, 12)} · ${cleanText}`);
     }
     renderModels(root, Array.isArray(data.models) ? data.models : []);
+    if (data.accounting) {
+      const accounting = add(root, 'p', 'reference-table-note');
+      const a = data.accounting;
+      accounting.textContent = `New MiMo ledger: ${a.mimoMeasuredRequests} measured responses · ${formatCost(a.mimoMeasuredUsd)} reported usage. ${a.mimoUnknownRequests} unknown requests retain ${formatCost(a.mimoUnknownReservedUsd)} in reservations.`;
+    }
     renderDecision(root, data.decision);
   }
 
@@ -423,7 +415,7 @@
       reportSummary.crashed ? `${reportSummary.crashed} crashes` : '',
       reportSummary.budgetExhausted ? `${reportSummary.budgetExhausted} budget exhausted` : '',
     ].filter(Boolean).join(' · ');
-    metric(summary, 'Valid cited reports', `${reportSummary.valid ?? 0}/${reportN}`, failures);
+    metric(summary, 'Valid reports / planned rows', `${reportSummary.valid ?? 0}/${reportN}`, failures);
 
     const meta = add(results, 'div', 'evaluation-meta');
     const detection = cohort.detectionSummary;
@@ -451,7 +443,7 @@
     const table = add(wrap, 'table', 'evaluation-table');
     const thead = add(table, 'thead');
     const head = add(thead, 'tr');
-    ['Condition', 'Agent status', 'Valid report', 'Strict RCA', 'Remediation', 'Parsed response usage'].forEach((label) => add(head, 'th', '', label));
+    ['Condition', 'Agent status', 'Report coverage', 'Strict RCA', 'Remediation', 'Parsed response usage'].forEach((label) => add(head, 'th', '', label));
     const tbody = add(table, 'tbody');
     (cohort.conditions || []).forEach((condition) => {
       const row = add(tbody, 'tr');

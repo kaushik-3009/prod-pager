@@ -55,6 +55,11 @@ compatibility check returned `supported` for a historical report, with six
 cited evidence items and a partial-evidence marker. This is a single advisory
 judgment, not a diagnostic accuracy or calibration result. See [E15](docs/EVIDENCE.md#e15-liquid-decision-check-and-mimo-tool-compatibility-2026-11-14).
 It cannot rewrite the report, approve a change or execute remediation.
+In the larger study, Liquid reviewed ten available historical GLM reports:
+all ten returned `supported`, six matched service and mechanism, and four met
+strict scoring. Ten missing reports were skipped. Liquid did not review the
+MiMo cases; this sample does not establish false-positive rate or accuracy.
+See [MIMO20 report](docs/MIMO20_REPORT.md).
 
 The operator boundary is separate by design. `pagerops` can bind a rollback
 proposal to the source report, transcript and exact local deployment state;
@@ -119,14 +124,22 @@ turn synthetic faults into claims about production accuracy.
 
 The retained M4 checkpoint is incomplete: 77 physical attempts were
 injected, 74 detected, and six paired conditions produced 444 invocations. The
-planned 100-attempt exit was not completed, so those results do not establish
-a general accuracy rate or model ranking. See the [interim report](docs/M4_REPORT.md),
+planned 100-attempt exit was not completed; P2 is archived historical evidence,
+not the active reduced follow-up scope. Those results do not establish a
+general accuracy rate or model ranking. See the [interim report](docs/M4_REPORT.md),
 [evidence ledger](docs/EVIDENCE.md), and [release status](docs/RELEASE_STATUS.md).
 
-A separate reference campaign is in progress: one preselected specification
-per portable fault (20 total), with three MiMo conditions. It reuses existing
-GLM observations for comparison and makes no new GLM or Haiku calls. No cohort
-outcome is claimed here; see the [active protocol](docs/MIMO20_PROTOCOL.md).
+The completed 20-fault reference study detected all 20 selected incidents and
+produced 60 MiMo condition records. Both tool-agent conditions had 0/20 valid
+reports; the single-prompt condition had 3/20 valid reports and 1/20 strict
+root-cause matches. The MiMo ledger records $0.148494375216 parsed charges and
+51 unknown reservations totaling $0.561. These are study outcomes, not a
+general accuracy claim. See the [study report](docs/MIMO20_REPORT.md) and
+[E16](docs/EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14).
+The available historical GLM rows were reused for a noncontemporaneous matched
+comparison; they were not fresh GLM investigations.
+The original 100-attempt P2 cohort remains archived and incomplete; its
+failures and funding stop are preserved in the [M4 report](docs/M4_REPORT.md).
 
 ## Repository map
 

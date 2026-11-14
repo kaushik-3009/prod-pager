@@ -282,10 +282,10 @@ pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .pending-mark { color: var(--warning); font: 9px var(--mono); letter-spacing: .08em; }
 .reference-table-note { margin: 12px 0 7px; color: var(--muted); font-size: 9px; }
 .reference-table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--line-dark); background: var(--white); }
-.reference-table { width: 100%; min-width: 1120px; border-collapse: collapse; font-size: 9px; }
+.reference-table { width: 100%; min-width: 1060px; border-collapse: collapse; font-size: 11px; }
 .reference-table caption { padding: 9px 10px; color: var(--ink); background: var(--white); text-align: left; font: 500 14px var(--serif); }
 .reference-table th, .reference-table td { min-width: 68px; padding: 8px 9px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
-.reference-table thead th { color: var(--muted); background: var(--paper-deep); font: 8px var(--mono); white-space: nowrap; }
+.reference-table thead th { color: var(--muted); background: var(--paper-deep); font: 9px var(--mono); white-space: nowrap; }
 .reference-table .reference-row-label { min-width: 180px; }
 .reference-row-label strong, .reference-row-label small { display: block; }
 .reference-row-label small { margin-top: 4px; color: var(--muted); font-size: 8px; font-weight: 400; }
@@ -434,7 +434,7 @@ pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
   .evaluation-metric:nth-child(4) { border-top: 1px solid var(--line); }
   .evaluation-table { min-width: 820px; }
   .reference-heading { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .reference-table { min-width: 1120px; }
+  .reference-table { min-width: 1060px; }
   .reference-panel { padding: 15px; }
   .ledger-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ledger-grid .evaluation-metric:nth-child(3) { border-left: 0; border-top: 1px solid var(--line); }

@@ -32,15 +32,27 @@ reported $0.00010968 together. This demonstrates one working typed decision
 path and retained error handling; it does not measure diagnostic accuracy,
 reliability or calibration. See [E15](EVIDENCE.md#e15-liquid-decision-check-and-mimo-tool-compatibility-2026-11-14).
 
-The next reference campaign selects one specification from each of 20
-portable fault families, reuses historical GLM observations, and runs three
-MiMo conditions. It is in progress, with no aggregate result claimed yet. The
-active [MIMO20 protocol](MIMO20_PROTOCOL.md) fixes selection, model routes,
-condition limits and funding stops. Its $2 global allocation separates $1.50
-for MiMo, $0.25 for cumulative Liquid reviews and $0.25 buffer. A hard
-HTTP 402 stop preserves the run instead of retrying paid requests. The earlier
-100-attempt continuation proposal remains historical and is superseded for
-this follow-up.
+The selected 20-fault reference completed with 20/20 detection and 60 MiMo
+condition observations. The two tool-using conditions each produced 0/20 valid
+reports; the single-prompt baseline produced 3/20 valid reports, 1/20 strict
+root-cause matches and 3/20 exact remediations. The 281 parsed model responses
+totaled $0.148494375216; 51 unknown reservations totaling $0.561 remain
+explicit. There was no 402 stop, and no request remains active. These outcomes
+are a result from this selected one-host study, not a production or broad model
+accuracy claim. The [report](MIMO20_REPORT.md), [protocol](MIMO20_PROTOCOL.md)
+and [E16](EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14)
+preserve the selection, paired-record definitions, costs and archived evidence.
+
+Liquid reviewed the ten available historical GLM tool-agent reports; it
+returned `supported` for all ten, while ten missing reports were skipped. Six
+of the ten matched both primary service and mechanism, and four met strict
+completion-gated scoring (two otherwise matching reports had exhausted their
+budgets). Three additional mechanism labels were broader and one service was
+an accepted component alternative. This is not a false-positive estimate or
+evidence that Liquid is right or wrong: its decision saw cited excerpts, not
+benchmark truth. No Liquid review calls were made on the new MiMo reports.
+The earlier 100-attempt P2 proposal remains historical; its funding-stopped
+outcomes are preserved in E14.
 
 ## When a campaign should stop
 
@@ -48,7 +60,7 @@ The first scale cohort followed the predeclared 100-incident plan with six obser
 
 A later one-request smoke check succeeded for Morph and Relace, while Darkbloom returned 429. That does not prove why the earlier requests failed; six-observer concurrency is a plausible contributor, not an established cause. The original aborted cohort remains separate in the archive.
 
-The prospectively amended two-observer P2 cohort also stopped before its planned 100 physical attempts. It retained 77 injected attempts, 74 detections and three `db-connection-hog` misses, plus one cancelled pre-injection attempt and 22 unrun cases. Six conditions yielded 444 observed invocations across the 74 detected incidents; those are paired observations, not 444 independent faults. Five HTTP 402 responses occurred in case 076 and two Anthropic HTTP 429 responses in case 052. The campaign's local $10 reservation still had headroom, but account credits were unavailable. Account billing totals and key identifiers are not part of the evidence. A top-up was requested asynchronously; the same run can resume only after funding and environment checks, for indices 078–099. It must not retry index 077 or earlier unknown request outcomes. See the [interim M4 report](M4_REPORT.md) and [E14](EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11); the [protocol](M4_PROTOCOL.md) explains the 100 physical attempts and 600 planned paired condition records.
+The prospectively amended two-observer P2 cohort also stopped before its planned 100 physical attempts. It retained 77 injected attempts, 74 detections and three `db-connection-hog` misses, plus one cancelled pre-injection attempt and 22 unrun cases. Six conditions yielded 444 observed invocations across the 74 detected incidents; those are paired observations, not 444 independent faults. Five HTTP 402 responses occurred in case 076 and two Anthropic HTTP 429 responses in case 052. The campaign's local $10 reservation still had headroom, but account credits were unavailable. Account billing totals and key identifiers are not part of the evidence. At that time, a top-up was requested asynchronously and a same-run continuation for indices 078–099 was proposed. The later, reduced MIMO20 follow-up is now complete; it did not resume or overwrite P2. See the [interim M4 report](M4_REPORT.md) and [E14](EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11); the [protocol](M4_PROTOCOL.md) explains the 100 physical attempts and 600 planned paired condition records.
 
 ## Keep the write boundary with the operator
 
@@ -62,9 +74,9 @@ Browser testing found a different kind of release defect: at a 390-pixel viewpor
 
 ## What remains to be measured
 
-The amended P2 cohort is funding-stopped and incomplete; its history is
-preserved in E14 and is not replaced by the new reference. The 100-case M4
-evaluation exit remains pending. The smaller 20-specification follow-up is
-underway and also requires its planned outcomes and spending ledger to be
-reviewed before reporting results. M5's actual local operator recovery
-recording and the M6 matched follow-up remain pending.
+The amended P2 cohort is funding-stopped and incomplete; its history remains
+preserved in E14 and is not replaced by the completed reference. The selected
+20-case study is complete. M5's local recovery recording is now in progress
+from clean source `7d24` with a $0.33 cap; it remains pending until the fault,
+report, guarded operator action and measured recovery are recorded. The M6
+two-pair follow-up is pending M5 review.
