@@ -432,7 +432,7 @@
     if (cohort.statusSummary) add(meta, 'span', '', `Condition statuses: ${statusSummary(cohort.statusSummary)}`);
     if (cohort.plannedConditionRecords) add(meta, 'span', '', `${cohort.conditionRecords}/${cohort.plannedConditionRecords} scorecard rows · ${cohort.observedInvocations} observed invocations`);
     if (cohort.archiveUrl) {
-      const archive = add(meta, 'a', 'evaluation-archive-link', 'Open archived evidence ↗');
+      const archive = add(meta, 'a', 'evaluation-archive-link', 'Open archived evidence');
       archive.href = cohort.archiveUrl;
     }
 
