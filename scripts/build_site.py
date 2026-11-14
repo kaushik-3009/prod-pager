@@ -229,6 +229,7 @@ def render_markdown(text: str, source_rel: str) -> str:
 def wrap_document(title: str, content: str, css_href: str, home_href: str, license_href: str) -> str:
     safe_title = html.escape(title)
     safe_css = html.escape(css_href, quote=True)
+    safe_icon = html.escape(css_href.replace("docs.css", "favicon.svg"), quote=True)
     safe_home = html.escape(home_href, quote=True)
     safe_license = html.escape(license_href, quote=True)
     title_block = (
@@ -247,6 +248,7 @@ def wrap_document(title: str, content: str, css_href: str, home_href: str, licen
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f3ec">
   <title>{safe_title} · Pager</title>
+  <link rel="icon" type="image/svg+xml" href="{safe_icon}">
   <link rel="stylesheet" href="{safe_css}">
 </head>
 <body class="document-page">
@@ -390,6 +392,7 @@ def main() -> int:
     required = [
         ROOT / "site/index.html",
         ROOT / "site/styles.css",
+        ROOT / "site/favicon.svg",
         ROOT / "site/docs.css",
         ROOT / "site/app.js",
         ROOT / "site/data/incidents.json",
@@ -414,6 +417,7 @@ def main() -> int:
         shutil.rmtree(out)
     out.mkdir(parents=True)
     shutil.copy2(ROOT / "site/styles.css", out / "styles.css")
+    shutil.copy2(ROOT / "site/favicon.svg", out / "favicon.svg")
     shutil.copy2(ROOT / "site/docs.css", out / "docs.css")
     shutil.copy2(ROOT / "site/app.js", out / "app.js")
     (out / "data").mkdir()
@@ -425,7 +429,14 @@ def main() -> int:
     (out / "index.html").write_text(index, encoding="utf-8")
     (out / "docs").mkdir(parents=True, exist_ok=True)
     for name in (*PRESENTATIONS, "release-checkpoint.pdf"):
-        shutil.copy2(ROOT / "docs" / name, out / "docs" / name)
+        if name.endswith(".html"):
+            presentation = (ROOT / "docs" / name).read_text(encoding="utf-8")
+            presentation = presentation.replace(
+                "</head>", '<link rel="icon" type="image/svg+xml" href="../favicon.svg">\n</head>'
+            )
+            (out / "docs" / name).write_text(presentation, encoding="utf-8")
+        else:
+            shutil.copy2(ROOT / "docs" / name, out / "docs" / name)
     shutil.copy2(ROOT / "LICENSE", out / "LICENSE")
     (out / "evidence").mkdir()
     for path in evidence:
