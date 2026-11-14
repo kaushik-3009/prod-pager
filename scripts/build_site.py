@@ -22,6 +22,7 @@ OUT = ROOT / "dist" / "site"
 MAX_ARCHIVE_MEMBER_BYTES = 32 * 1024 * 1024
 PRESENTATIONS = ("presentation.html", "release-checkpoint.html")
 EVIDENCE_NAMES = {
+    "vercel-deployment-20261114.json",
     "m5-rollback-20261114.tar.gz",
     "m6-finalization-20261114.tar.gz",
     "mimo20-reference-20261114.tar.gz",
@@ -232,12 +233,29 @@ def wrap_document(title: str, content: str, css_href: str, home_href: str, licen
     safe_icon = html.escape(css_href.replace("docs.css", "favicon.svg"), quote=True)
     safe_home = html.escape(home_href, quote=True)
     safe_license = html.escape(license_href, quote=True)
+    root = home_href.rpartition("/")[0] or "."
+    safe_root = html.escape(root, quote=True)
+    links = [
+        ("Product overview", "docs/PRODUCT.html"),
+        ("Install and run", "README.html"),
+        ("Coding-agent handoff", "docs/INTEGRATIONS.html"),
+        ("Deploy the website", "docs/RELEASE.html"),
+        ("Product roadmap", "docs/ROADMAP.html"),
+    ]
+    primary_nav = "".join(f'<a href="{safe_root}/{target}">{label}</a>' for label, target in links)
+    records = [
+        ("Architecture", "docs/DESIGN.html"),
+        ("Release status", "docs/RELEASE_STATUS.html"),
+        ("Evidence ledger", "docs/EVIDENCE.html"),
+        ("Reference evaluation", "docs/MIMO20_REPORT.html"),
+        ("Finalization pilot", "docs/FINALIZATION_REPORT.html"),
+    ]
+    record_nav = "".join(f'<a href="{safe_root}/{target}">{label}</a>' for label, target in records)
     title_block = (
-        '<div class="doc-context"><p class="doc-kicker">Documentation / recorded project material</p></div>'
+        '<div class="doc-context"><p class="doc-kicker">Pager documentation</p></div>'
         if content.lstrip().startswith("<h1")
         else (
-            '<header class="doc-titlebar">'
-            '<p class="doc-kicker">Documentation / recorded project material</p>'
+            '<header class="doc-titlebar"><p class="doc-kicker">Pager documentation</p>'
             f"<h1>{safe_title}</h1></header>"
         )
     )
@@ -246,29 +264,39 @@ def wrap_document(title: str, content: str, css_href: str, home_href: str, licen
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f3ec">
-  <title>{safe_title} · Pager</title>
+  <meta name="theme-color" content="#f7f8f2">
+  <title>{safe_title} · Pager Docs</title>
   <link rel="icon" type="image/svg+xml" href="{safe_icon}">
   <link rel="stylesheet" href="{safe_css}">
 </head>
 <body class="document-page">
   <a class="skip-link" href="#document">Skip to document</a>
   <header class="doc-top">
-    <a href="{safe_home}" class="doc-brand">PAGER / INCIDENT WORKBENCH</a>
+    <a href="{safe_home}" class="doc-brand"><span aria-hidden="true">P</span> pager.</a>
+    <span class="doc-section-label">Documentation</span>
     <nav class="doc-nav" aria-label="Main navigation">
-      <a href="{safe_home}#workflow">System</a>
-      <a href="{safe_home}#incidents">Recorded cases</a>
-      <a href="{safe_home}#decision-review">Decision review</a>
-      <a href="{safe_home}#results">Results</a>
+      <a href="{safe_home}#workspace">Open workspace</a>
+      <a href="{safe_root}/pager-workbench.zip" download>Download</a>
     </nav>
   </header>
-  <main class="doc-main" id="document">
-    {title_block}
-    <article class="markdown-body">{content}</article>
-  </main>
+  <div class="doc-layout">
+    <aside class="doc-sidebar" aria-label="Documentation navigation">
+      <p class="doc-nav-label">Get started</p>
+      <nav>{primary_nav}</nav>
+      <details class="doc-records"><summary>Technical records</summary><nav>{record_nav}</nav></details>
+      <a class="doc-workspace-link" href="{safe_home}#workspace">Try the incident workspace</a>
+    </aside>
+    <main class="doc-main" id="document">
+      <details class="doc-mobile-nav">
+        <summary>Browse documentation</summary><nav>{primary_nav}{record_nav}</nav>
+      </details>
+      {title_block}
+      <article class="markdown-body">{content}</article>
+    </main>
+  </div>
   <footer class="doc-bottom">
-    <a href="{safe_home}">Return to workbench</a>
-    <span>Static project record · no live service connection</span>
+    <a href="{safe_home}">Pager</a>
+    <span>Evidence you can follow. Decisions you control.</span>
     <a href="{safe_license}">MIT License</a>
   </footer>
 </body>

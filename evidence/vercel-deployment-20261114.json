@@ -1,0 +1,166 @@
+{
+  "scope": "Initial Vercel deployment. These results apply to source f1b7aa1, before the subsequent product-workspace redesign.",
+  "source_commit": "f1b7aa12374d50c4dd8a7b96737689f91ada4c2c",
+  "verified_at": "2026-11-14T17:03:04.563464-05:00",
+  "cli_version": "65.16.0",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "deployment": {
+    "id": "dpl_9Hs12cUW5pQBkhAmjcJSF7PqTmYX",
+    "url": "https://prod-pager-1zatxa7d0-kaushik3009s-projects.vercel.app",
+    "productionUrl": "https://prod-pager.vercel.app",
+    "readyState": "READY",
+    "target": "production",
+    "buildMachine": {
+      "cores": 2,
+      "memory": 8192,
+      "machine": "basic",
+      "selectionType": "fixed",
+      "selectionSource": "plan-default"
+    }
+  },
+  "command": "vercel --cwd dist/site deploy --prod --yes --project prod-pager --create-if-missing",
+  "browser": {
+    "headers": {
+      "access-control-allow-origin": "*",
+      "age": "0",
+      "cache-control": "public, max-age=0, must-revalidate",
+      "content-disposition": "inline",
+      "content-encoding": "br",
+      "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+      "content-type": "text/html; charset=utf-8",
+      "date": "Sat, 14 Nov 2026 21:49:30 GMT",
+      "etag": "W/\"360b2b488a2bb5b9b739df5cf9f3f4e8\"",
+      "last-modified": "Sat, 14 Nov 2026 21:49:30 GMT",
+      "referrer-policy": "no-referrer",
+      "server": "envoy",
+      "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+      "x-content-type-options": "nosniff",
+      "x-envoy-upstream-service-time": "598",
+      "x-frame-options": "DENY",
+      "x-vercel-cache": "MISS",
+      "x-vercel-id": "cle1::l8dx9-1794692970306-9358c80feb05"
+    },
+    "case_count": 6,
+    "reference_rows": 6,
+    "historical_options": [
+      "serial-pricing-flag",
+      "parallel-certificate",
+      "aborted-scale-run",
+      "funding-stop-p2"
+    ],
+    "responsive": [
+      {
+        "width": 390,
+        "page_overflow": false
+      },
+      {
+        "width": 768,
+        "page_overflow": false
+      },
+      {
+        "width": 1440,
+        "page_overflow": false
+      }
+    ],
+    "pages_200": [
+      "CHANGELOG.html",
+      "CONTRIBUTING.html",
+      "PROVENANCE.html",
+      "README.html",
+      "SECURITY.html",
+      "docs/ADR/0001-compose-over-kubernetes.html",
+      "docs/ADR/0002-languages-go-sut-python-agent.html",
+      "docs/ADR/0003-redis-streams-queue.html",
+      "docs/ADR/0004-otlp-direct-no-collector.html",
+      "docs/ADR/0005-http-json-not-grpc.html",
+      "docs/ADR/0006-slo-burn-rate-alerts-time-compressed.html",
+      "docs/ADR/0007-durable-workflow-langgraph-sqlite.html",
+      "docs/ADR/0008-faults-as-versions-and-ground-truth-hygiene.html",
+      "docs/ADR/0009-per-incident-reset.html",
+      "docs/ADR/0010-ground-truth-taxonomy-and-tolerance.html",
+      "docs/ADR/0011-calibrate-faults-not-alerts.html",
+      "docs/ADR/0012-synthetic-edge-probe.html",
+      "docs/ADR/0013-agent-loop-evidence-and-report.html",
+      "docs/ADR/0014-openrouter-glm-flash-second-model.html",
+      "docs/ADR/0015-cloud-provider-validation.html",
+      "docs/ADR/0016-guarded-campaign-and-operator-boundary.html",
+      "docs/ADR/0017-shadow-decision-model.html",
+      "docs/ADR/0018-finalization-time-reserve.html",
+      "docs/BLOG.html",
+      "docs/CLOUD.html",
+      "docs/CONTINUATION_PLAN.html",
+      "docs/DESIGN.html",
+      "docs/EVIDENCE.html",
+      "docs/FINALIZATION_PROTOCOL.html",
+      "docs/FINALIZATION_REPORT.html",
+      "docs/INTEGRATIONS.html",
+      "docs/M3_REPORT.html",
+      "docs/M4_PROTOCOL.html",
+      "docs/M4_REPORT.html",
+      "docs/M5_DEMO.html",
+      "docs/MIMO20_PROTOCOL.html",
+      "docs/MIMO20_REPORT.html",
+      "docs/PORTFOLIO.html",
+      "docs/PRODUCT.html",
+      "docs/RELEASE.html",
+      "docs/RELEASE_STATUS.html",
+      "docs/RELEASE_VALIDATION.html",
+      "docs/ROADMAP.html",
+      "docs/THIRD_PARTY.html",
+      "docs/handoff.html",
+      "docs/presentation.html",
+      "docs/release-checkpoint.html",
+      "evidence/m2-detect-n4-35bbfe4.summary.html",
+      "evidence/m3-fdlimit-n4-93aaac0.summary.html",
+      "evidence/m3-heavy-n4-ebe9017.summary.html",
+      "evidence/m3-regress-26x1-e3fc5a0.summary.html",
+      "index.html",
+      "runbooks/CrashLooping.html",
+      "runbooks/DBPoolSaturated.html",
+      "runbooks/EdgeAvailabilityBurnFast.html",
+      "runbooks/EdgeAvailabilityBurnSlow.html",
+      "runbooks/ErrorBudgetBurnFast.html",
+      "runbooks/ErrorBudgetBurnSlow.html",
+      "runbooks/EventPublishFailing.html",
+      "runbooks/LatencyBudgetBurnFast.html",
+      "runbooks/LatencyBudgetBurnSlow.html",
+      "runbooks/QueueBacklog.html",
+      "runbooks/QueueMessageStuck.html",
+      "runbooks/README.html",
+      "runbooks/TargetDown.html"
+    ],
+    "javascript_console_errors": [],
+    "download_bytes": 26446818,
+    "download_sha256": "11ef3aa73bb9f7a4ba2c378cc2c8a5b766c83011738da78fb76a6eaac5335cc3",
+    "zip_members": 105,
+    "extracted_site_interactions": "passed",
+    "base_url": "https://prod-pager.vercel.app/"
+  },
+  "decks_and_pdf": {
+    "presentation": {
+      "status": 200,
+      "first": "01 / 06",
+      "last": "06 / 06",
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    },
+    "release-checkpoint": {
+      "status": 200,
+      "first": "01 / 11",
+      "last": "11 / 11",
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    },
+    "pdf": {
+      "transport": "curl with normal TLS verification",
+      "status": 200,
+      "bytes": 89190,
+      "sha256": "ee85576b1c765838dee7a31c7c44d17e16ba01c46b27f9a06be6ed3e51bbd4d2"
+    }
+  },
+  "tls_verification": "curl with normal system CA verification succeeded. This managed environment proxies TLS; Chromium trusted the public keys of only the installed OpenAI proxy CAs. No account cookie or Vercel protection bypass was used.",
+  "browser_check_script_sha256": "eee0b37de97f6352269e1439bd4e2cbee4f1d50d748446d614b2af6cb3f07806",
+  "limits": [
+    "Static prerecorded website only; no new model calls or lab runs.",
+    "No production incident, latency, accuracy, customer or billing claim.",
+    "Subsequent UI and documentation deployments require their own verification."
+  ]
+}

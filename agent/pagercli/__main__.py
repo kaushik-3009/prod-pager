@@ -25,7 +25,7 @@ def _prose(value: str, indent: str = "") -> str:
         value,
         width=width,
         initial_indent=indent,
-        subsequent_indent=indent,
+        subsequent_indent=" " * len(indent) if indent.endswith("• ") else indent,
         break_long_words=False,
         break_on_hyphens=False,
     )
@@ -89,6 +89,10 @@ def _report(path: Path, *, as_json: bool) -> int:
     if routes:
         print(_prose(f"Models         {routes}"))
     print(f"\n{_prose(root['explanation'])}")
+    if report["timeline"]:
+        print(f"\n{_heading('TIMELINE')}")
+        for entry in report["timeline"]:
+            print(_prose(f"{entry['ts']}  {entry['event']}", "  "))
     print(f"\n{_heading('EVIDENCE & HYPOTHESES')}")
     for hypothesis in report["hypotheses"]:
         print(f"  {hypothesis['status']:<10} {hypothesis['service']} · {hypothesis['mechanism']}")
@@ -106,7 +110,11 @@ def _report(path: Path, *, as_json: bool) -> int:
     print(f"  Evidence: {', '.join(remediation['evidence_refs']) or 'none'}")
     if remediation["params"]:
         print(f"  Parameters: {json.dumps(remediation['params'], ensure_ascii=False)}")
-    print("  No action is executed by this command.")
+    print("  Proposed for human review; this command does not execute the action.")
+    print(f"\n{_heading('NEXT STEPS')}")
+    print("  Inspect the referenced evidence in the investigation artifacts.")
+    print("  Use pager review --help to prepare an optional advisory review.")
+    print("  Use pager report <path> --json to export the report and recorded run metadata.")
     return 0
 
 
@@ -203,26 +211,40 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(
         prog="pager",
-        description="Inspect incident reports and run Pager's investigation and lab tools.",
-        epilog="Investigations can call paid models; benchmark and ops commands can change the local lab. "
-        "Use each command's --help to inspect its options.",
+        description="Investigate an incident, inspect the report, and review its evidence.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""Start with an existing investigation (no model call):
+  pager report <agent-dir>                   Read the report
+  pager report <agent-dir> --json > report-export.json
+  pager review --agent-dir <agent-dir> --out <new-review-dir>
+
+To investigate a new alert group, see pager investigate --help. Investigations
+are read-only but model calls may incur charges. Review prepares an offline
+request by default; --live makes a potentially billable advisory model call.
+Review does not approve or execute remediation. Benchmark and ops commands
+can change the local lab. Use each command's --help for its options.""",
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    report = sub.add_parser("report", help="inspect an existing report (read-only)")
+    report = sub.add_parser(
+        "report",
+        help="read or export an existing report (no model call)",
+        description="Read an existing incident report and its recorded run metadata without a model call.",
+    )
     report.add_argument("path", type=Path, help="report.json or its investigation directory")
     report.add_argument("--json", action="store_true", help="emit report and recorded run metadata as JSON")
     review = sub.add_parser(
         "review",
         help="create an advisory evidence review",
-        description="Review evidence after a report. Advisory only: "
-        "it cannot approve or execute remediation.",
+        description="Prepare an optional Liquid evidence review after an investigation. "
+        "By default this writes an offline request without a model call. "
+        "The review is advisory and cannot approve or execute remediation.",
     )
     review.add_argument("--agent-dir", type=Path, required=True, help="investigation directory")
     review.add_argument("--out", type=Path, required=True, help="new, separate output directory")
     review.add_argument("--live", action="store_true", help="make one potentially billable model request")
     review.add_argument("--max-cost-usd", type=float, default=0.005, help="conditional request cost cap")
     review.add_argument("--json", action="store_true", help="emit result metadata as JSON")
-    sub.add_parser("investigate", help="run investigator (may call a paid model)")
+    sub.add_parser("investigate", help="investigate alerts (read-only; model calls may incur charges)")
     sub.add_parser("benchmark", help="run benchmark tools (may change the local lab)")
     sub.add_parser("ops", help="run local operator tools (may change the local lab)")
     args = parser.parse_args(argv)

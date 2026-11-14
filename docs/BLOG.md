@@ -1,10 +1,21 @@
-# Making an incident agent measurable
+# Build an incident workbench that shows its evidence
 
-Pager began as an incident investigator for a synthetic microservice system. The harder engineering work was making its conclusions inspectable—and making failures survive the measurement process.
+An alert gives an engineer a symptom and a deadline. Pager brings the next
+investigation steps into one reviewable path: follow a recorded incident,
+replay its timeline, inspect a report's citations, then export the report for a
+code review or coding-agent handoff. Its public workspace contains searchable,
+prerecorded cases; the local source checkout adds a fault-injectable service
+lab for engineers who want to run a new investigation.
 
-The lab contains seven services, telemetry, fault injection and a read-only agent with 14 tools. I use it to ask a narrow question: when an alert fires, can the agent assemble a report from evidence that a human can check? The system keeps benchmark truth out of the investigator's tools and evaluates saved reports afterward. That boundary matters because a plausible explanation and a correct diagnosis are different things. The project and its limits are documented in the [design](DESIGN.md) and [evidence log](EVIDENCE.md).
+The engineering question behind the product is simple: can a person verify
+where an agent's explanation came from? Pager's seven-service lab supplies
+metrics, logs, traces, changes and runbooks through 14 read-only tools. The
+investigator writes evidence references and uncertainties into a structured
+report. Scoring happens afterward, outside the investigator. The results are
+mixed, and the artifacts preserve that: a plausible explanation is not the
+same as a correct diagnosis. See the [design](DESIGN.md) and [evidence log](EVIDENCE.md).
 
-## A budget is more than a counter
+## Keep investigations inside their limits
 
 The first live M3 investigation exposed a bookkeeping mismatch. Three Morph runs each produced 31 parsed model responses against a configured limit of 30 because the graph could force a final response after the investigative call budget. The records also lacked HTTP-attempt counts, so parsed successful responses could not show whether failed or retried requests were billable. Those amounts were explicitly partial, not invoice totals. The [M3 report](M3_REPORT.md) preserves the original behavior and its limits rather than rewriting that history.
 
@@ -14,7 +25,7 @@ The two one-case M4 pilots then tested the process and scorer, not model quality
 
 Six rows from one physical incident are paired observations, not six independent faults. The pilots also differ in fault, source state and concurrency. They support neither a model ranking nor a general success rate.
 
-## A second opinion is downstream of the investigation
+## Keep a second opinion downstream of the investigation
 
 The main product question remains whether an investigator can gather useful
 signals, test competing hypotheses and produce a report whose citations lead
@@ -62,17 +73,17 @@ A later one-request smoke check succeeded for Morph and Relace, while Darkbloom 
 
 The prospectively amended two-observer P2 cohort also stopped before its planned 100 physical attempts. It retained 77 injected attempts, 74 detections and three `db-connection-hog` misses, plus one cancelled pre-injection attempt and 22 unrun cases. Six conditions yielded 444 observed invocations across the 74 detected incidents; those are paired observations, not 444 independent faults. Five HTTP 402 responses occurred in case 076 and two Anthropic HTTP 429 responses in case 052. The campaign's local $10 reservation still had headroom, but account credits were unavailable. Account billing totals and key identifiers are not part of the evidence. At that time, a top-up was requested asynchronously and a same-run continuation for indices 078–099 was proposed. The later, reduced MIMO20 follow-up is now complete; it did not resume or overwrite P2. See the [interim M4 report](M4_REPORT.md) and [E14](EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11); the [protocol](M4_PROTOCOL.md) explains the 100 physical attempts and 600 planned paired condition records.
 
-## Keep the write boundary with the operator
+## Keep action review with the operator
 
 Pager's investigation tools remain read-only. A separate local `pagerops` process forms a rollback proposal from a validated report; execution checks its evidence citations and binds the decision to the exact deployment state. The E17 demo completed the guarded local rollback and crash-reconciliation path: an intentional worker exit was reconciled, duplicate execution rejected, and the health gate passed after 170.19 seconds. The valid cited report remained `budget_exhausted`; an **automated demo operator**, not a human, explicitly acknowledged it. The investigator did not achieve a strict completion score. This is a single-user local boundary, not production authentication or a remote control plane. See [E17](EVIDENCE.md#e17-guarded-rollback-and-crash-recovery-2026-11-14), [ADR-0016](ADR/0016-guarded-campaign-and-operator-boundary.md) and [release status](RELEASE_STATUS.md).
 
-## Reliability includes the package and the screen
+## Make the workbench reliable on disk and screen
 
 A release check found an updated Go standard-library advisory. The toolchain was patched, and the recorded `govulncheck` run reported no reachable findings at that source scope. Separately, the digest-pinned static Nginx image scan found 12 HIGH/CRITICAL package findings; a candidate built from signed Alpine updates showed zero at those severities against the same database. Package presence is not exploitability, and neither result promises future vulnerability status. The exact scope is in [E12 and E12a](EVIDENCE.md#e12a-static-deployment-image-security-patch-2026-11-11).
 
-Browser testing found a different kind of release defect: at a 390-pixel viewport, an incident report's panel measured 971 pixels wide even though the page itself did not overflow. The mobile grid's minimum-content width caused the clipping. Constraining that grid and removing decorative hero art from the narrowest layout brought all six report views inside the 348-pixel panel; a follow-up Chromium check found no report elements outside its bounds. A passing page-level overflow check would not have caught this. The static portfolio is local and bundled with the source. The current GitHub integration returned HTTP 403 for Pages configuration and repository creation; account owner/admin action is needed to configure access. No public URL is claimed.
+Browser testing found a different kind of release defect: at a 390-pixel viewport, an incident report's panel measured 971 pixels wide even though the page itself did not overflow. The mobile grid's minimum-content width caused the clipping. Constraining that grid and removing decorative hero art from the narrowest layout brought all six report views inside the 348-pixel panel; a follow-up Chromium check found no report elements outside its bounds. A passing page-level overflow check would not have caught this. The static portfolio is now deployed at [prod-pager.vercel.app](https://prod-pager.vercel.app) using the Vercel CLI, with a downloadable local bundle. The earlier GitHub Pages permission failure remains part of the release history; [E19](EVIDENCE.md#e19-vercel-production-deployment-2026-11-14) records the public hosting checks.
 
-## What remains to be measured
+## Where product work goes next
 
 The amended P2 cohort is funding-stopped and incomplete; its history remains
 preserved in E14 and was not replaced by the completed reference. The selected

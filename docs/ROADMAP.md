@@ -1,81 +1,75 @@
-# Roadmap
+# Product roadmap
 
-This roadmap separates implemented foundations from planned product work. A
-planned item is not evidence that an integration or measurement already runs.
+Pager helps engineers inspect how an incident report was formed and whether
+its evidence supports the proposed explanation. The current product is a
+static recorded demo plus a local synthetic incident lab. The roadmap focuses
+on making that review workflow easier to use and compare.
 
-## Current foundations
+## Available today
 
-- **Implemented:** fault-injectable microservice lab, observability, SLO alerts,
-  fault runner and offline scorer.
-- **Implemented:** read-only investigation, replayable transcripts, cited
-  reports, fixed single-prompt baseline and no-runbook condition.
-- **Implemented:** local operator proposal, approval journal, review page and
-  guarded rollback executor. E17 records an automated local crash-recovery demo;
-  its investigator was `budget_exhausted`, so it is not a completed-agent or
-  human-approval success.
-- **Implemented and live-checked:** Liquid D1.1 typed-choice review. The
-  [20-fault study report](MIMO20_REPORT.md) records ten GLM report reviews and
-  their limits; this is not a calibrated decision model.
-- **Completed reference study:** 20 selected physical incidents and 60 MiMo
-  condition outcomes, reported in [MIMO20_REPORT.md](MIMO20_REPORT.md). The
-  historic 100-attempt P2 campaign remains funding-stopped in [M4_REPORT.md](M4_REPORT.md);
-  it is retained context, not the active follow-up gate.
-- **Completed targeted finalization pilot:** E18 tested 0- and 60-second
-  reserves on two faults. All four investigations hit the deadline without
-  reports; the pilot showed no completion improvement. Broader M6 promotion
-  criteria remain unmet, and further evaluation is backlog, not an active run.
+- Search six recorded incident cases, replay their timelines, inspect cited
+  report evidence and export Markdown or JSON in the
+  [public workbench](https://prod-pager.vercel.app).
+- Run a seven-service synthetic lab with alerting, observability and reversible
+  fault scenarios from a source checkout.
+- Produce a structured report from 14 read-only investigation tools, then
+  inspect its transcript and score it offline.
+- Prepare a typed Liquid D1.1 second opinion for a report, or use the separate
+  local operator proposal workflow.
+- Hand a saved report and transcript to a coding agent using the
+  [report-first workflow](INTEGRATIONS.md).
 
-## Priorities
+The public site is prerecorded. It does not connect to live monitoring,
+paging or cloud accounts. The current 20-fault study detected all 20 lab
+injections, while tool-agent conditions produced no valid reports. Pager is
+therefore an inspectable workbench for engineering and evaluation, not an
+automated diagnosis service. See the [study report](MIMO20_REPORT.md).
 
-### 1. Review what the completed studies support
+## Next product improvements
 
-The finalization pilot is a measured negative result, not an open campaign.
-Review the failure traces and define a bounded hypothesis before proposing any
-new experiment. No study or model call is currently pending. Avoid treating
-the small samples as broad accuracy, ranking, calibration or improvement
-claims.
+### 1. Compare reports from two runs
 
-### 2. Extend decision review carefully
+Build an offline report-diff view for paired investigations. Show changes to
+hypotheses, citations, unknowns and proposed actions, with direct links to both
+transcripts. This would help engineers inspect the effect of a prompt, tool or
+model change without collapsing distinct report outcomes into one score.
 
-The completed sample returned `supported` for all ten available historical
-GLM reports, but four did not meet strict scoring; ten missing reports were
-skipped. This does not establish false positives, accuracy or calibration.
-Future work should test evidence sufficiency and abstention separately, without
-letting Liquid change reports or acting as the truth scorer.
+### 2. Make local setup easier to follow
 
-### 3. Diff reports across changes
+Add a guided first-run path that checks prerequisites, brings up the lab,
+selects a sample alert and points to the saved report. Keep provider
+configuration explicit and let developers use replayed fixtures before
+setting up credentials. The existing [quickstart](../README.md#try-the-local-lab)
+is the current entry point.
 
-Build an offline report-diff view for paired incident runs. Show which cited
-signals, hypotheses, unknowns and proposed actions changed, with links to both
-transcripts. This helps an operator inspect whether a prompt, tool or model
-change improved the explanation without hiding regressions in other fields.
+### 3. Import a saved incident snapshot
 
-### 4. Add a read-only MCP bridge
+Allow an operator to select a sanitized bundle of metrics, logs, traces and
+deploy history for offline investigation. Preserve source, timestamps and
+provenance; validate size and format before processing. This would let the
+workbench examine a real incident snapshot without live production access.
 
-Expose report lookup and cited transcript evidence as read-only resources for
-coding agents. Keep fault ground truth and scorer data outside that interface.
-Require explicit run selection and preserve the source artifact hashes. Pager
-does not currently provide an MCP server; the coding-agent workflow in
-[Integrations](INTEGRATIONS.md) uses repository artifacts directly.
+### 4. Add a read-only coding-agent bridge
 
-### 5. Import operator snapshots
+Expose explicit report lookup and cited transcript evidence to coding agents
+through a future MCP server. Keep scorer data and injected-cause ground truth
+outside that interface, and preserve artifact hashes and run selection. Today,
+the documented handoff uses repository files directly; no MCP server is
+implemented.
 
-Add an explicit local import for sanitized metrics, logs, traces and deploy
-history snapshots so an operator can investigate a saved incident without
-connecting the investigator to live production systems. Preserve timestamps,
-source labels and provenance; reject malformed or oversized bundles. This is a
-future feature, not a current live monitoring integration.
+### 5. Consider read-only alert context import
 
-### 6. Consider read-only Slack ingestion
+If users need it, evaluate a user-selected Slack alert thread importer. Treat
+messages as untrusted evidence, retain provenance and redact secrets. Pager
+has no Slack integration today; live paging and autonomous action remain out of
+scope.
 
-If a real need emerges, evaluate an opt-in importer for alert context and
-thread text. Treat messages as untrusted evidence, redact secrets, retain
-provenance and require user-selected channels and time windows. This is planned
-and not implemented; Pager has no Slack integration today.
+## Measurement backlog
 
-## Out of scope
-
-Autonomous remediation, production credentials, write-capable coding agents,
-hosted incident control planes and claims about real-world MTTR are outside the
-current project. Any future action integration must preserve the separation
-between investigation, operator approval and execution.
+The selected 20-fault reference cohort and targeted finalization-reserve pilot
+are complete. The pilot did not improve report completion, and the broader M6
+promotion criteria remain unmet. No paid campaign is pending. Any new study
+should begin with a bounded hypothesis and a review of the retained traces; it
+should measure report validity, evidence quality, strict root cause and
+remediation separately. See [MIMO20 report](MIMO20_REPORT.md),
+[finalization report](FINALIZATION_REPORT.md) and [release status](RELEASE_STATUS.md).

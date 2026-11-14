@@ -1,16 +1,34 @@
 # Pager
 
+[Live demo](https://prod-pager.vercel.app) · [Download portfolio](https://prod-pager.vercel.app/pager-workbench.zip) · [Presentation](https://prod-pager.vercel.app/docs/release-checkpoint.pdf)
+
 **An alert says something is wrong. Pager assembles what changed, what the
 telemetry says, and which explanation the evidence supports.** It turns a noisy
 page into a cited incident report an on-call engineer can inspect before
 deciding what to do.
 
-Pager is a research lab and a portfolio project, not a production incident
-service. Its local microservice shop generates realistic failures; its
-read-only investigator searches telemetry, deployment history and runbooks;
-and its benchmark scores reports against known causes after each investigation.
-The investigator cannot change the system. A separate local operator tool can
-prepare and journal a guarded rollback proposal for human review.
+Pager is an incident investigation workspace. Its read-only agent uses 14 tools
+to connect alerts with metrics, logs, traces, change history and runbooks, then
+builds a report with inspectable evidence citations. An optional decision-model
+check provides a second opinion; operators keep control of any action.
+
+## Your investigation, in one workspace
+
+- **Find the incident:** search and filter the inbox, then open a saved case.
+- **Follow the work:** replay its evidence sequence and inspect cited sources.
+- **Review the finding:** switch between investigation, report and decision views.
+- **Take it with you:** export the selected record as Markdown or JSON, or
+  download the full workspace for local use.
+- **Run a new investigation:** use the CLI against the included seven-service
+  environment, with a separate approval workflow for rollback proposals.
+
+The included validation environment can reproduce faults and score reports
+after an investigation. Ground truth stays outside the investigator.
+
+The [public incident workspace](https://prod-pager.vercel.app) lets a reader
+search and filter recorded cases, replay a timeline, inspect report citations
+and export Markdown or JSON. It is a static bundle of prerecorded data; running
+a new investigation requires the source checkout and local lab.
 
 ## Follow an incident
 
@@ -119,39 +137,23 @@ completed report without a provider call:
 explicit paid decision call. `pager investigate`, `pager benchmark` and
 `pager ops` delegate to tools that can call models or change the local lab.
 
-## What the evaluation says
+## Validation and reliability
 
-Pager's evidence distinguishes three questions: did the alert detect the
-fault, did the investigator produce a valid cited report, and did its diagnosis
-and proposed action match the benchmark truth? Scores are offline and do not
-turn synthetic faults into claims about production accuracy.
+Pager is useful as a hands-on incident investigation workbench: explore how a
+synthetic service failure appears in telemetry, inspect a report and its source
+evidence, or run the local lab and see how an investigation behaves under
+repeatable faults. The hosted workspace uses recorded incident data; running a new
+investigation requires the source checkout and local stack.
 
-The retained M4 checkpoint is incomplete: 77 physical attempts were
-injected, 74 detected, and six paired conditions produced 444 invocations. The
-planned 100-attempt exit was not completed; P2 is archived historical evidence,
-not the active reduced follow-up scope. Those results do not establish a
-general accuracy rate or model ranking. See the [interim report](docs/M4_REPORT.md),
-[evidence ledger](docs/EVIDENCE.md), and [release status](docs/RELEASE_STATUS.md).
-
-The lab alerting detected all 20 injected incidents in the completed 20-fault
-reference study, which produced 60 MiMo condition records. Both tool-agent conditions had 0/20 valid
-reports; the single-prompt condition had 3/20 valid reports and 1/20 strict
-root-cause matches. The MiMo ledger records $0.148494375216 parsed charges and
-51 unknown reservations totaling $0.561. These are study outcomes, not a
-general accuracy claim. See the [study report](docs/MIMO20_REPORT.md) and
-[E16](docs/EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14).
-The available historical GLM rows were reused for a noncontemporaneous matched
-comparison; they were not fresh GLM investigations.
-The original 100-attempt P2 cohort remains archived and incomplete; its
-failures and funding stop are preserved in the [M4 report](docs/M4_REPORT.md).
-
-The targeted M6 finalization pilot tested zero-second and 60-second final
-report reserves on two faults. Lab alerting detected both injections and the
-runner reverted them, but all four MiMo investigations reached their 120-second deadline
-without a report. The reserve marker appeared in both intervention runs, but
-the follow-on request was interrupted; no completion improvement was
-demonstrated. Parsed responses cost $0.010829647224 and four unknown
-reservations total $0.044. See [FINALIZATION_REPORT.md](docs/FINALIZATION_REPORT.md).
+The completed 20-fault study detected all 20 injected faults, but the two
+tool-agent conditions produced no valid reports and the single-prompt baseline
+produced 3/20. This is a useful product constraint: Pager makes investigation
+artifacts inspectable and failures measurable, but current model runs do not
+show a dependable automated diagnosis. The study, historic incomplete cohort,
+and targeted follow-up are documented in the [study report](docs/MIMO20_REPORT.md),
+[M4 report](docs/M4_REPORT.md), and [finalization report](docs/FINALIZATION_REPORT.md).
+Full release state and evidence live in [release status](docs/RELEASE_STATUS.md)
+and the [evidence ledger](docs/EVIDENCE.md).
 
 ## Repository map
 
@@ -162,7 +164,7 @@ reservations total $0.044. See [FINALIZATION_REPORT.md](docs/FINALIZATION_REPORT
 | `agent/pageragent/` | Read-only investigator, replay, baseline and advisory decision layer |
 | `agent/pagerops/` | Separate local operator approval and guarded rollback tool |
 | `runbooks/` | Generic guidance keyed to alert type |
-| `site/` | Static portfolio demo with prerecorded, sanitized data |
+| `site/` | Interactive incident workspace and downloadable product demo |
 | `docs/`, `evidence/` | Design, protocols, reports, decisions and retained evidence |
 
 Read [Product overview](docs/PRODUCT.md) for the problem and boundaries,

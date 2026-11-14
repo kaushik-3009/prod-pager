@@ -925,3 +925,37 @@ passed the site secret policy and 32 MiB per-member limit; its largest member
 was 330,264 bytes. See [the full pilot report](FINALIZATION_REPORT.md) for the
 four rows and limitations. Two targeted faults provide no basis for a general
 improvement or provider-ranking claim, and do not complete the M6 exit.
+
+
+### E19. Vercel production deployment (2026-11-14)
+
+The initial curated portfolio was deployed from clean source
+`f1b7aa12374d50c4dd8a7b96737689f91ada4c2c` with Vercel CLI 65.16.0:
+
+```bash
+vercel --cwd dist/site deploy --prod --yes --project prod-pager --create-if-missing
+```
+
+The production alias is [prod-pager.vercel.app](https://prod-pager.vercel.app).
+Vercel reported `READY`, target `production`, and a basic build machine with
+2 cores and 8192 MB. The deployment uploaded the prebuilt static directory;
+source, runtime credentials and the local lab were outside that directory.
+
+Anonymous HTTPS returned 200. Chromium loaded all 65 HTML routes, with no
+page-width overflow for documentation at 390/1440 pixels or the main page at
+390/768/1440. Case selection, result controls, the saved advisory review,
+actual ZIP download, extraction and serving passed. Both decks navigated from
+first to last slide. The initial 26,446,818-byte ZIP matched the local build;
+its SHA-256 was `11ef3aa73bb9f7a4ba2c378cc2c8a5b766c83011738da78fb76a6eaac5335cc3`.
+The public PDF matched its source bytes. Raw deployment metadata, response
+headers, browser results, artifact hashes and platform details are retained in
+[the receipt](../evidence/vercel-deployment-20261114.json).
+
+This is the initial hosting receipt, before the subsequent interactive
+product-workspace redesign; it does not establish that later builds are
+byte-identical. TLS was verified with the normal system CA trust by curl.
+Chromium used trust scoped to the installed managed-environment proxy CA
+public keys; there was no Vercel session or deployment-protection bypass in
+these public checks. No new model calls, lab runs or performance claims are
+part of this hosting verification. The earlier GitHub Pages 403 remains a
+historical integration limitation, rather than a Vercel hosting blocker.

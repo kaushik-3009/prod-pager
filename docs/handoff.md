@@ -66,14 +66,14 @@ acceptance state. Keep these limitations visible:
 - E17 demonstrates a local rollback and crash-reconciliation flow, but not a
   completed investigator or human-approval success. The public site contains
   no approval, deployment, or remediation controls.
-- The current GitHub integration returned HTTP 403 for Pages configuration
-  and repository creation. Account owner/admin action is needed to configure
-  access. The bundle is locally buildable
-  and its deployment workflow exists, but no public URL or TLS-hosted
-  portfolio is claimed.
-- GitHub CI, including security, and integration passed at `abf5859`. Newer
-  changes require fresh checks. P2 launched from clean source `49debac`; paid
-  provider checks remain manual.
+- The public portfolio is deployed at [prod-pager.vercel.app](https://prod-pager.vercel.app)
+  using Vercel CLI 65.16.0. E19 records the anonymous HTTPS and artifact checks.
+  Earlier GitHub Pages permission failures remain historical evidence. Source
+  visibility is unchanged; only the curated static website is public.
+- PR #1 merged into `main` as `20317b9`. Vercel configuration, CLI instructions
+  and `make site-vercel` are on `main` at `f1b7aa1`; CI and the static build passed
+  there. Integration passed at `88bc805`; deployment configuration changes no
+  lab runtime code. Paid provider checks remain manual.
 
 ## Implemented investigation guardrails
 
@@ -258,8 +258,8 @@ returned 403; the source repository was private. Current hosting status is
 recorded above and in the release ledger. Do not publish the cloud environment.
 
 The portfolio is a static prerecorded bundle, not a live incident console.
-Public hosting remains unverified, and the source repository is private; retain
-the source-access limitation and do not publish the cloud environment.
+The public portfolio is served on Vercel; the source repository remains private.
+Retain the source-access limitation and do not publish the cloud environment.
 
 ## Current follow-up — 2026-11-14
 

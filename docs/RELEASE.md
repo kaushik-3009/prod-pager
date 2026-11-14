@@ -17,7 +17,10 @@ and manual runs, and uploads the
 `portfolio-site` artifact to the workflow run. Download it from the run's
 Artifacts section with an account that can access the private repository.
 Pull-request runs skip public deployment even when hosting is enabled. GitHub Pages configuration has returned
-HTTP 403 for the current repository/account, so public hosting is unverified.
+HTTP 403 for the earlier integration. The public portfolio is now deployed at
+[prod-pager.vercel.app](https://prod-pager.vercel.app) using the Vercel CLI; see
+[E19](EVIDENCE.md#e19-vercel-production-deployment-2026-11-14).
+GitHub Pages remains an optional alternative.
 After confirming that the hosting account and repository support Pages, enable
 Pages using GitHub Actions as the source and set the repository variable
 `PAGES_ENABLED` to `true`; the workflow then runs its standard Pages deployment.
