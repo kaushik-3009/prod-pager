@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -94,6 +95,108 @@ def _summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _transcript_activity(
+    root: Path, prefix: str, strategy: str, rows: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Summarize recorded events; absent or partially written transcripts remain unknown."""
+    models: Counter[str] = Counter()
+    providers: Counter[str] = Counter()
+    latencies: list[float] = []
+    tool_latencies: list[float] = []
+    costs: list[float] = []
+    responses = intents = no_response = ambiguous = unreadable = 0
+    tool_results = matched = observed_transcripts = unfinished_transcripts = 0
+
+    def finite(value: Any) -> float | None:
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
+            return float(value)
+        return None
+
+    for row in rows:
+        if not row.get("invocation_observed"):
+            continue
+        path = (
+            root
+            / "conditions"
+            / f"{prefix}-{strategy}"
+            / "incidents"
+            / row["incident"]
+            / "agent"
+            / "transcript.jsonl"
+        )
+        try:
+            events = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+            if not all(isinstance(event, dict) for event in events):
+                raise ValueError("non-object transcript event")
+        except (OSError, ValueError):
+            unreadable += 1
+            continue
+        observed_transcripts += 1
+        if not any(event.get("kind") == "finish" for event in events):
+            unfinished_transcripts += 1
+        attempts = [e for e in events if e.get("kind") == "request_attempt"]
+        llms = [e for e in events if e.get("kind") == "llm" and not e.get("replayed")]
+        tools = [e for e in events if e.get("kind") == "tool"]
+        intents += len(attempts)
+        responses += len(llms)
+        tool_results += len(tools)
+        for event in llms:
+            response = event.get("response") if isinstance(event.get("response"), dict) else {}
+            models[str(event.get("model") or response.get("model") or "unknown")] += 1
+            providers[str(response.get("provider") or "unknown")] += 1
+            usage = event.get("usage") if isinstance(event.get("usage"), dict) else {}
+            cost = finite(usage.get("cost_usd"))
+            if cost is not None and cost >= 0:
+                costs.append(cost)
+        for event in tools:
+            elapsed = finite(event.get("latency_s"))
+            if elapsed is not None and elapsed >= 0:
+                tool_latencies.append(elapsed)
+        for event in attempts:
+            step = event.get("step")
+            if not isinstance(step, int) or isinstance(step, bool):
+                ambiguous += 1
+                continue
+            matching_attempts = [a for a in attempts if a.get("step") == step]
+            matching_responses = [r for r in llms if r.get("step") == step]
+            if len(matching_attempts) != 1 or len(matching_responses) > 1:
+                ambiguous += 1
+            elif not matching_responses:
+                no_response += 1
+            else:
+                start, end = finite(event.get("ts")), finite(matching_responses[0].get("ts"))
+                if start is None or end is None or end < start:
+                    ambiguous += 1
+                else:
+                    matched += 1
+                    latencies.append(end - start)
+    return {
+        "observed_invocations": sum(bool(r.get("invocation_observed")) for r in rows),
+        "readable_transcripts": observed_transcripts,
+        "missing_or_unreadable_transcripts": unreadable,
+        "transcripts_without_finish_event": unfinished_transcripts,
+        "parsed_nonreplayed_responses": responses,
+        "actual_model_counts": dict(models),
+        "actual_provider_counts": dict(providers),
+        "reported_response_cost": {
+            "n": len(costs),
+            "response_denominator": responses,
+            "sum_usd": sum(costs) if costs else None,
+        },
+        "request_intents_recorded": intents,
+        "intents_without_nonreplayed_response": no_response,
+        "ambiguous_intents": ambiguous,
+        "matched_response_elapsed_s": {
+            **scoring._distribution(latencies),
+            "matched": matched,
+            "meaning": "intent to parsed response including local overhead",
+        },
+        "recorded_tool_latency_s": {**scoring._distribution(tool_latencies), "tool_results": tool_results},
+        "limitations": "Intents may fail before network; unmatched intents do not establish charges. "
+        "Missing responses are censored, never zero latency; ledger remains the cost authority.",
+    }
+
+
 def analyze(
     old_root: Path, new_root: Path, selection_path: Path, decision_batch: Path | None = None
 ) -> dict[str, Any]:
@@ -139,6 +242,8 @@ def analyze(
         strategies[strategy] = {
             "historical_glm": _summary(old_rows),
             "reference_mimo": _summary(new_rows),
+            "historical_glm_activity": _transcript_activity(old_root, "glm", strategy, old_rows),
+            "reference_mimo_activity": _transcript_activity(new_root, "mimo", strategy, new_rows),
             "both_detected_physical_pairs": len(both),
             "both_scored_rca_pairs": sum(
                 isinstance(a.get("rca_strict"), bool) and isinstance(b.get("rca_strict"), bool)

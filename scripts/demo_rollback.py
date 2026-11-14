@@ -163,7 +163,7 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--chromium", default=os.environ.get("PAGER_DEMO_CHROMIUM", "/usr/bin/chromium"))
     parser.add_argument("--request-cost-bound", type=float, default=0.011)
-    parser.add_argument("--total-cost-cap", type=float, default=0.20)
+    parser.add_argument("--total-cost-cap", type=float, default=0.33)
     parser.add_argument("--worker", nargs=2, metavar=("DB", "ACTION"), help=argparse.SUPPRESS)
     parser.add_argument("--lock-fd", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--price-snapshot", type=Path, default=ROOT / "runtime/provider-prices-20261114.json")
@@ -209,9 +209,9 @@ def main() -> int:
         not math.isfinite(args.request_cost_bound)
         or args.request_cost_bound < 0.011
         or not math.isfinite(args.total_cost_cap)
-        or not 0 < args.total_cost_cap <= 0.20
+        or not 0 < args.total_cost_cap <= 0.33
     ):
-        parser.error("request bound must be at least $0.011 and total cap must be at most $0.20")
+        parser.error("request bound must be at least $0.011 and total cap must be at most $0.33")
     providers = tuple(args.providers.split(","))
     if (
         not providers
@@ -404,6 +404,8 @@ def run_demo(
             "model": args.model,
             "providers": providers,
             "budget": asdict(budget),
+            "graph_budget": asdict(budget),
+            "ledger_cap_usd": args.total_cost_cap,
             "deadline_s": 120,
             "max_tokens": 4096,
             "max_attempts": 1,

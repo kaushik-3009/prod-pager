@@ -112,3 +112,50 @@ def test_invalid_price_is_rejected_before_lab_or_output(
     with pytest.raises(ValueError, match="price exceeds approved bound"):
         demo.main()
     assert not out.exists()
+
+
+def test_demo_budget_allows_thirty_reserved_calls_and_rejects_larger_cap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from contextlib import contextmanager
+
+    from pageragent import graph, openrouter
+    from pageragent.llm import ScriptedModel
+
+    demo = load_demo(monkeypatch)
+    snapshot = tmp_path / "prices.json"
+    snapshot.write_text("{}")
+    monkeypatch.setattr(demo, "validate_prices", lambda *args: b"{}")
+    monkeypatch.setattr(openrouter, "OpenRouterModel", lambda *args, **kwargs: object())
+
+    @contextmanager
+    def fake_lock():
+        yield 1
+
+    captured = {}
+    monkeypatch.setattr(demo, "lab_lock", fake_lock)
+    monkeypatch.setattr(
+        demo,
+        "run_demo",
+        lambda args, budget, *rest: captured.update(ledger=args.total_cost_cap, budget=budget) or 0,
+    )
+    base = [
+        "demo_rollback.py",
+        "--automated-demo",
+        "--out",
+        str(tmp_path / "unused"),
+        "--price-snapshot",
+        str(snapshot),
+    ]
+    monkeypatch.setattr(sys, "argv", [*base, "--total-cost-cap", "0.33"])
+    assert demo.main() == 0
+    assert captured["ledger"] == 0.33 and captured["budget"].max_cost_usd == 0.33
+    inv = graph.Investigator(ScriptedModel([]), [], "", budget=captured["budget"])
+    usage = graph.initial_state("incident", "test")["usage"]
+    usage["llm_calls"] = 29
+    assert inv._over_budget(usage) is None
+    usage["llm_calls"] = 30
+    assert inv._over_budget(usage) == "llm_calls 30 >= 30"
+    monkeypatch.setattr(sys, "argv", [*base, "--total-cost-cap", "0.34"])
+    with pytest.raises(SystemExit):
+        demo.main()

@@ -18,12 +18,17 @@ uses a 120-second investigation deadline, one attempt per request and at most
 4096 output tokens per request. It sets 30 calls and a 64 KiB request limit.
 The approved route is GLM 5.3 Flash through the ordered provider list
 `morph,relace,darkbloom`; fallback is limited to those providers. The conservative conditional bound is $0.011 per
-request and $0.20 total for this demo. These are pricing assumptions, not a
+request and $0.33 total for this demo. These are pricing assumptions, not a
 provider-enforced spending limit. The demo uses the campaign SQLite budget ledger mechanism in its own retained
 `budget.sqlite`: every request is reserved before it is sent, measured charges
 are settled, and failed or interrupted calls retain their reservation. This
 ledger does not automatically subtract prior compatibility charges. Keep the
-total of this demo and prior checks within the separately approved budget. A Python with Playwright and a
+total of this demo and prior checks within the separately approved budget.
+Before M5, recheck the shared $2 envelope against the closed MiMo and Liquid
+studies and all compatibility checks, including unknown reservations. The $0.33
+M5 reservation reallocates unused funds; it does not change the MiMo study
+reservation. After M5, start M6 only if its full $0.15 reservation fits the
+remaining shared budget. A Python with Playwright and a
 usable Chromium browser and Playwright's FFmpeg binary are also needed. Install
 the recorder with `python -m playwright install ffmpeg` using the browser Python.
 For a workspace-owned cache, set `PLAYWRIGHT_BROWSERS_PATH` during installation
@@ -40,7 +45,7 @@ validates the parent's lab lock; a standalone worker must acquire that lock.
 PYTHONPATH=agent:bench .venv/bin/python scripts/demo_rollback.py \
   --automated-demo --out runs/m5-rollback-demo \
   --backend openrouter --model z-ai/glm-5.3-flash --providers morph,relace,darkbloom \
-  --request-cost-bound 0.011 --total-cost-cap 0.20 \
+  --request-cost-bound 0.011 --total-cost-cap 0.33 \
   --browser-python /path/to/python-with-playwright
 ```
 
