@@ -4,7 +4,7 @@ Status: living document. Last revised 2026-11-05 (Milestone 1).
 
 ## 1. Problem statement
 
-On-call engineers spend the first 10–30 minutes of an incident gathering context:
+On-call engineers begin an incident by gathering context:
 which alert fired, what changed recently, which service is the origin versus a
 victim, and what the runbook says. Pager is an agent that does this first pass.
 When an alert fires it runs a read-only investigation over metrics, logs, traces,

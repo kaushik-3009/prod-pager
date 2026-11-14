@@ -391,6 +391,7 @@ def main() -> int:
         ROOT / "site/data/incidents.json",
         ROOT / "site/data/evaluation.json",
         ROOT / "site/data/decision.json",
+        ROOT / "site/data/reference.json",
         ROOT / "LICENSE",
         *(ROOT / "docs" / name for name in PRESENTATIONS),
         ROOT / "docs/release-checkpoint.pdf",
@@ -415,6 +416,7 @@ def main() -> int:
     shutil.copy2(ROOT / "site/data/incidents.json", out / "data/incidents.json")
     shutil.copy2(ROOT / "site/data/evaluation.json", out / "data/evaluation.json")
     shutil.copy2(ROOT / "site/data/decision.json", out / "data/decision.json")
+    shutil.copy2(ROOT / "site/data/reference.json", out / "data/reference.json")
     index = source_rewrite_site((ROOT / "site/index.html").read_text(encoding="utf-8"))
     (out / "index.html").write_text(index, encoding="utf-8")
     (out / "docs").mkdir(parents=True, exist_ok=True)

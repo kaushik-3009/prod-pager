@@ -1,0 +1,25 @@
+{
+  "status": "in_progress",
+  "protocol": "docs/MIMO20_PROTOCOL.md",
+  "report": "docs/MIMO20_REPORT.md",
+  "evidence": "docs/EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14",
+  "source": {
+    "gitSha": "1b75219b48802d5bd0638b45d900024d0277e633",
+    "clean": true
+  },
+  "selection": {
+    "faults": 20,
+    "newPhysicalPlanned": 20,
+    "strategies": 3
+  },
+  "models": [],
+  "decision": {
+    "selected": 20,
+    "reviewed": 10,
+    "missing": 10,
+    "supported": 10,
+    "strictRca": 4,
+    "fieldRca": 6,
+    "note": "Strict also requires complete status; two reports matched fields but exhausted budget. Four reviewed reports had at least one diagnostic-field mismatch."
+  }
+}

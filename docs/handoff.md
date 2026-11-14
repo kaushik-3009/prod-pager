@@ -162,12 +162,13 @@ make score RUNS='runs/a runs/b'      # offline; no model calls
 make site                            # build and validate dist/site; no model calls
 ```
 
-The default `make bench` campaign makes paid provider calls for up to 100
-physical incidents and six conditions, with a default $10 campaign reservation.
-It is intentionally not a routine check. Obtain the run budget and machine
-availability before invoking it. For a small explicitly approved pilot, the
-CLI supports `pagerbench bench --faults flag-new-pricing --reps 1 --out runs/m4-small-pilot`;
-choose a fresh output path, and keep every failure. Offline rescoring uses
+`make bench` and `pager benchmark` show profile help by default. Live execution
+requires both `--execute` and an explicit profile. The current `reference20`
+profile runs the frozen matched MiMo study described in
+[MIMO20_PROTOCOL.md](MIMO20_PROTOCOL.md); see [Integrations](INTEGRATIONS.md)
+for its command. The explicit `legacy` profile preserves older campaign
+reproduction and its original model choices. Use a fresh output path and keep
+every failure. Offline rescoring uses
 `pagerbench score <run-dir> --out <new-scorecard.json>`; existing artifacts are
 never overwritten.
 

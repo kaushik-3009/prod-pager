@@ -130,6 +130,133 @@
 })();
 
 (() => {
+  const root = document.getElementById('reference-results');
+  if (!root) return;
+
+  const make = (tag, className = '', text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  };
+  const add = (parent, tag, className = '', text) => {
+    const node = make(tag, className, text);
+    parent.append(node);
+    return node;
+  };
+  const statusLabel = (value) => String(value || 'in_progress').replaceAll('_', ' ');
+  const formatMetric = (value) => {
+    if (value === null || value === undefined) return '—';
+    if (typeof value === 'object' && 'k' in value && 'n' in value) return `${value.k}/${value.n}`;
+    return String(value);
+  };
+  const formatRatio = (value, denominator) => {
+    if (value === null || value === undefined) return '—';
+    if (typeof value === 'object' && 'k' in value && 'n' in value) return `${value.k}/${value.n}`;
+    if (typeof value === 'number' && typeof denominator === 'number') return `${value}/${denominator}`;
+    return String(value);
+  };
+  const formatCost = (value) => {
+    if (value === null || value === undefined) return '—';
+    const amount = typeof value === 'object' ? value.amount : value;
+    if (amount === null || amount === undefined || !Number.isFinite(Number(amount))) return '—';
+    return `US$${Number(amount).toFixed(8)}`;
+  };
+
+  function renderModels(container, models) {
+    const populated = models.flatMap((model) => (model.strategies || []).map((strategy) => ({ model, strategy })));
+    if (!populated.length) {
+      const pending = add(container, 'div', 'reference-pending');
+      add(pending, 'span', 'pending-mark', 'IN PROGRESS');
+      add(pending, 'p', '', 'The campaign has no published model-result rows in this snapshot. Missing or unfinished outcomes are not zero scores.');
+      return;
+    }
+
+    add(container, 'p', 'reference-table-note', 'Planned and observed coverage are separate. Valid-report, RCA and remediation rates use observed invocations when a count and denominator are supplied. Parsed usage is not a provider invoice.');
+    const scroll = add(container, 'div', 'reference-table-scroll');
+    const table = add(scroll, 'table', 'reference-table');
+    add(table, 'caption', '', 'Reference comparison by model and strategy');
+    const head = add(add(table, 'thead'), 'tr');
+    ['Model / strategy', 'Planned', 'Observed', 'Complete', 'Valid reports', 'Strict RCA', 'Field RCA', 'Remediation', 'Deadlines', 'Budget', 'Failed', 'Crashed', 'Parsed usage'].forEach((label) => add(head, 'th', '', label));
+    const body = add(table, 'tbody');
+    populated.forEach(({ model, strategy }) => {
+      const row = add(body, 'tr');
+      const label = add(row, 'th', 'reference-row-label');
+      add(label, 'strong', '', model.label || model.id || 'Recorded model');
+      add(label, 'small', '', `${strategy.label || strategy.id || 'Strategy'}${model.historical ? ' · historical' : ''}`);
+      [
+        strategy.planned,
+        strategy.observed,
+        strategy.complete,
+        strategy.validReports,
+        strategy.strictRca,
+        strategy.fieldRca,
+        strategy.remediation,
+        strategy.deadlineExceeded,
+        strategy.budgetExhausted,
+        strategy.failed,
+        strategy.crashed,
+        strategy.costMeasuredUsd,
+      ].forEach((value, index) => {
+        const cell = add(row, 'td', index === 11 ? 'reference-cost' : '');
+        cell.textContent = index === 11
+          ? formatCost(value)
+          : index >= 4 && index <= 7
+            ? formatRatio(value, strategy.observed)
+            : formatMetric(value);
+        if (index >= 4 && index <= 7 && typeof value === 'number' && typeof strategy.observed !== 'number') {
+          cell.title = 'Count supplied; observed invocation denominator is not available in this snapshot.';
+        }
+      });
+      const costCell = row.lastElementChild;
+      if (strategy.billingUncertain) add(costCell, 'small', '', 'coverage uncertain');
+    });
+  }
+
+  function renderDecision(container, review) {
+    if (!review) return;
+    const panel = add(container, 'section', 'reference-decision');
+    add(panel, 'p', 'eyebrow', 'LIQUID SHADOW REVIEW · NOT A TRUTH SCORE');
+    add(panel, 'h4', '', 'Report review coverage');
+    const summary = add(panel, 'div', 'reference-decision-summary');
+    const selected = formatMetric(review.selected);
+    const reviewed = formatMetric(review.reviewed);
+    add(summary, 'strong', '', `${reviewed} / ${selected}`);
+    add(summary, 'span', '', 'reports reviewed');
+    add(summary, 'span', 'reference-missing', `${formatMetric(review.missing)} missing`);
+    add(panel, 'p', 'reference-decision-facts', `Supported: ${formatRatio(review.supported, review.reviewed)} · strict RCA: ${formatRatio(review.strictRca, review.reviewed)} · field RCA: ${formatRatio(review.fieldRca, review.reviewed)}`);
+    if (review.note) add(panel, 'p', 'reference-decision-note', review.note);
+    add(panel, 'p', 'reference-decision-limit', 'Decision support and diagnostic match are separate measures. The typed review does not replace offline ground-truth scoring or operator approval.');
+  }
+
+  function render(data) {
+    root.replaceChildren();
+    root.setAttribute('aria-busy', 'false');
+    const status = add(root, 'div', `reference-state reference-state-${statusLabel(data.status).replaceAll(' ', '-')}`);
+    add(status, 'span', 'reference-status-mark', statusLabel(data.status));
+    const selection = data.selection || {};
+    add(status, 'p', '', `${formatMetric(selection.newPhysicalPlanned ?? selection.faults)} physical attempts planned · ${formatMetric(selection.strategies)} MiMo strategies`);
+    if (data.source?.gitSha) {
+      const cleanText = data.source.clean === true ? 'clean' : data.source.clean === false ? 'dirty' : 'worktree state not recorded';
+      add(status, 'p', 'reference-source', `Source ${String(data.source.gitSha).slice(0, 12)} · ${cleanText}`);
+    }
+    renderModels(root, Array.isArray(data.models) ? data.models : []);
+    renderDecision(root, data.decision);
+  }
+
+  fetch('./data/reference.json')
+    .then((response) => {
+      if (!response.ok) throw new Error('Reference study data unavailable.');
+      return response.json();
+    })
+    .then(render)
+    .catch(() => {
+      root.replaceChildren(make('p', 'reference-pending', 'The reference-study status file is unavailable. No result metrics are displayed; see the protocol and in-progress report.'));
+      root.setAttribute('aria-busy', 'false');
+    });
+})();
+
+(() => {
   const root = document.getElementById('decision-sample');
   if (!root) return;
 
@@ -192,12 +319,12 @@
     add(confidence, 'strong', '', percent(data.decision.confidence));
     add(decision, 'p', 'decision-limit', data.decision.confidenceNote);
     add(decision, 'p', 'decision-usage', `${data.decision.usage.input_tokens} input tokens · ${money(data.decision.usage.cost)} reported for this successful response.`);
-    add(decision, 'p', 'decision-usage', 'Three compatibility calls retained US$0.00010968 combined reported usage; two earlier adapter-validation responses failed. This is not a benchmark or invoice total.');
+    add(decision, 'p', 'decision-usage', 'Three compatibility calls retained US$0.00010968 combined usage; the first two adapter-validation responses failed.');
 
     const cautions = add(root, 'div', 'decision-caveats');
-    add(cautions, 'strong', '', 'What this record establishes');
-    add(cautions, 'p', '', 'The saved typed response returned “supported” for this submitted report. That choice does not establish correctness, probability calibration or safe remediation. The reviewer marked the selected evidence partial; all 6 cited IDs were included, none were omitted, and evidence E5 was excerpted.');
-    add(cautions, 'p', '', 'This output is advisory. It does not alter the investigation report, authorize the proposed rollback or cross the separate operator approval boundary.');
+    add(cautions, 'strong', '', 'Review scope');
+    add(cautions, 'p', '', 'Report and cited excerpts only: 6 of 6 cited IDs included; E5 was excerpted. The saved typed result returned “supported.”');
+    add(cautions, 'p', '', 'Action approval remains in the separate operator workflow.');
 
     const lower = add(root, 'div', 'decision-detail-grid');
     const evidence = add(lower, 'section', 'decision-evidence');
@@ -274,21 +401,6 @@
   const scoreClass = (value) => value && typeof value === 'object'
     ? 'outcome-aggregate'
     : value === null || value === undefined ? 'outcome-unknown' : value ? 'outcome-yes' : 'outcome-no';
-
-  function renderFormal(formal) {
-    const panel = document.getElementById('formal-evaluation');
-    if (!panel || !formal || formal.status !== 'results_available') return;
-    const eyebrow = panel.querySelector('.eyebrow');
-    const heading = panel.querySelector('h3');
-    const detail = panel.querySelector('p:last-child');
-    const count = panel.querySelector('.formal-count strong');
-    const countLabel = panel.querySelector('.formal-count span');
-    if (eyebrow) eyebrow.textContent = 'FORMAL COHORT · SCORED';
-    if (heading) heading.textContent = `${formal.plannedPhysicalIncidents} physical attempts planned · results available`;
-    if (detail) detail.textContent = `${formal.physicalIncidentsCompleted} injected physical incidents and ${formal.conditionRecordsCompleted} condition records appear in the completed campaign. Six conditions are paired observations, not independent faults.`;
-    if (count) count.textContent = String(formal.physicalIncidentsCompleted);
-    if (countLabel) countLabel.textContent = 'injected cases scored';
-  }
 
   function renderCohort(cohort) {
     results.replaceChildren();
@@ -378,7 +490,6 @@
     })
     .then((data) => {
       if (!Array.isArray(data.cohorts) || data.cohorts.length === 0) throw new Error('No recorded cohorts.');
-      renderFormal(data.formalEvaluation);
       select.replaceChildren();
       data.cohorts.forEach((cohort) => {
         const option = make('option', '', cohort.label || cohort.id);

@@ -101,10 +101,20 @@ def analyze(
     old_manifest = old_root / "manifest.json"
     old_score = old_root / "scorecard.json"
     if (
-        _digest(old_manifest) != selection["source_manifest_sha256"]
+        _digest(old_root / "campaign.json") != selection["source_campaign_sha256"]
+        or _digest(old_manifest) != selection["source_manifest_sha256"]
         or _digest(old_score) != selection["source_scorecard_sha256"]
     ):
         raise ValueError("selection source hashes do not match historical artifacts")
+    provenance = new_root / "provenance"
+    for filename, expected_hash in (
+        ("selection.json", _digest(selection_path)),
+        ("source_manifest.json", selection["source_manifest_sha256"]),
+        ("source_campaign.json", selection["source_campaign_sha256"]),
+        ("source_scorecard.json", selection["source_scorecard_sha256"]),
+    ):
+        if _digest(provenance / filename) != expected_hash:
+            raise ValueError(f"reference provenance differs: {filename}")
     selected = {s["index"]: s for s in selection["selected_specs"]}
     if len(selected) != 20 or sorted(selected) != selection["selected_indices"]:
         raise ValueError("selection must contain exactly 20 distinct selected specs")
@@ -176,6 +186,12 @@ def analyze(
                     "transcript_sha256"
                 ) != _digest(source / "transcript.jsonl"):
                     raise ValueError("decision provenance does not match reviewed artifacts")
+            scored = old[(index, "tool_agent")]
+            service = scored.get("field_service_primary")
+            mechanism = scored.get("field_mechanism")
+            fields_match = (
+                service and mechanism if isinstance(service, bool) and isinstance(mechanism, bool) else None
+            )
             reviews.append(
                 {
                     "index": index,
@@ -183,7 +199,13 @@ def analyze(
                     "state": entry["state"],
                     "assessment": review.get("assessment") if review else None,
                     "probabilities": review.get("probabilities") if review else None,
-                    "offline_glm_tool_rca_strict": old[(index, "tool_agent")].get("rca_strict"),
+                    "offline_glm_tool_agent_status": scored.get("agent_status"),
+                    "offline_glm_tool_schema_valid": scored.get("schema_valid"),
+                    "offline_glm_tool_citations_valid": scored.get("citations_valid"),
+                    "offline_glm_tool_field_service_primary": service,
+                    "offline_glm_tool_field_mechanism": mechanism,
+                    "offline_glm_tool_fields_both_match": fields_match,
+                    "offline_glm_tool_rca_strict": scored.get("rca_strict"),
                     "offline_glm_tool_remediation": old[(index, "tool_agent")].get("remediation_correct"),
                 }
             )
@@ -195,6 +217,14 @@ def analyze(
             "reviewed_report_denominator": len(reviewed),
             "reviewed_offline_strict_rca": dict(
                 Counter(str(r["offline_glm_tool_rca_strict"]) for r in reviewed)
+            ),
+            "reviewed_fields_both_match": dict(
+                Counter(str(r["offline_glm_tool_fields_both_match"]) for r in reviewed)
+            ),
+            "strict_rca_semantics": (
+                "Requires complete agent status, valid schema/citations, and both primary service "
+                "and mechanism matches. A strict failure alone does not establish "
+                "incorrect diagnostic fields."
             ),
             "reviews": reviews,
             "states": dict(Counter(r["state"] for r in reviews)),

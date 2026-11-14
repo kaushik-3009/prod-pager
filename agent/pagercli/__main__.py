@@ -37,6 +37,8 @@ def _usage(value: Any) -> tuple[str, str | None]:
 
     def item(key: str) -> str:
         result = value.get(key)
+        if key == "cost_usd" and isinstance(result, (int, float)) and not isinstance(result, bool):
+            return f"{result:.8f}"
         return str(result) if result is not None else "not recorded"
 
     summary = (

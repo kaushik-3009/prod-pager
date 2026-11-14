@@ -674,3 +674,55 @@ and [Liquid adapter](https://openrouter.ai/docs/guides/community/multimodal-deci
 the retained GET receipts document access at collection time. These single-case
 checks do not establish reliability, accuracy, calibration, or provider billing
 beyond the parsed response amounts, and no remediation was executed.
+
+### E16. Twenty-fault reference and shadow decision study (2026-11-14)
+
+**Interim entry: MiMo physical replays are in progress.** The active scope and
+pre-outcome selection are in [the protocol](MIMO20_PROTOCOL.md); the follow-up
+[report](MIMO20_REPORT.md) distinguishes this study from the unfinished original
+100-attempt campaign. The new controller runs from clean
+`1b75219b48802d5bd0638b45d900024d0277e633` in an isolated source worktree,
+with the original cloud Compose file and existing SUT images on Linux x86_64,
+5 visible CPUs and 34,906,004 KiB host memory. A runtime receipt
+records certificate-path wiring to the existing mounted PKI before any
+certificate fault, with no code change. Hardware and image IDs are retained in
+`provenance/operator_runtime.json` under the new run.
+
+The immutable selection covers 20 specifications, one per portable fault family,
+with three MiMo conditions and 60 reused historical GLM condition rows. There
+are no new Haiku calls. Selection SHA-256:
+`37465edd8a343ce30b7a58c1df11e81a53715c4c106969c18fd5b3eeaf5035d4`.
+MiMo outcomes and spending are pending the controller's final receipts and
+must not be inferred from this interim entry.
+
+The separate Liquid batch has completed over the 20 selected historical GLM
+tool-agent paths: 10 reports were present and reviewed, and 10 missing reports
+were skipped without model calls. The decision client/controller match the
+implementation introduced in `1b75219`; this batch ran from the development
+worktree with unrelated uncommitted presentation edits. Exact command:
+
+```bash
+PYTHONPATH=agent:bench /workspace/prod-pager/.venv/bin/python scripts/review_campaign.py \
+  --selection runtime/liquid-glm20-selection.json \
+  --out runs/liquid-glm20-20261114 \
+  --prior runs/decision-compat-20261114/request.sqlite \
+  --prior runs/decision-compat-v2-20261114/request.sqlite \
+  --prior runs/decision-compat-v3-20261114/request.sqlite --live
+```
+
+All 10 typed assessments were `supported`. Six reports matched both primary
+service and mechanism fields; four earned strict RCA success. The strict score
+also requires `complete` investigation status: two reports with matching fields
+were `budget_exhausted`. Thus the six strict failures are not six incorrect
+diagnoses. Four reviewed reports had at least one diagnostic field mismatch.
+This is a comparison of different criteria, not a calibrated false-positive
+rate: Liquid received only the report and bounded cited evidence, never truth.
+
+The 10 reviews reported $0.00044878, or $0.00055846 cumulatively including the
+three compatibility calls from E15. No retry or remediation was performed.
+The raw batch retains request/response/review JSON, each request journal, the
+batch ledger and manifest. Manifest SHA-256:
+`3e93f9d7b6e8f8bf527203d9fc29fd3d091f64aa68a5913b6a7d963a1732ce19`;
+batch selection-settings SHA-256:
+`5f31d0f5317792c4978a7d9dde273875ca8a71dd4c3f22c4dbd8319a4413c266`.
+The final entry will link the curated archives and complete MiMo receipts.

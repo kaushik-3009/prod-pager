@@ -68,8 +68,8 @@ typecheck: ## go vet + mypy --strict
 	cd sut && go vet ./...
 	.venv/bin/mypy
 
-bench: ## paired 100-case live campaign; paid requests, bounded at $10 by default
-	$(PY) -m pagerbench bench $(BENCH_ARGS)
+bench: ## show benchmark profiles; live runs require explicit --execute and --profile
+	$(PY) -m pagercli benchmark $(BENCH_ARGS)
 
 score: ## score existing runs offline: make score RUNS='runs/a runs/b'
 	$(PY) -m pagerbench score $(RUNS)

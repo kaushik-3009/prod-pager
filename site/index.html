@@ -53,7 +53,7 @@
       <div><strong>7</strong><span>services in the lab</span></div>
       <div><strong>14</strong><span>read-only investigation tools</span></div>
       <div><strong>26</strong><span>injectable faults</span></div>
-      <p>Implementation counts describe the repository; they are not service-performance claims.</p>
+      <p>The same lab powers the incident explorer and the reproducible benchmark.</p>
     </section>
 
     <section class="section page-width workflow-section" id="workflow" aria-labelledby="workflow-title">
@@ -83,7 +83,7 @@
         <article class="workflow-step workflow-step-optional">
           <span class="step-number">04</span><p class="step-label">OPTIONAL · RECORDED REVIEW</p><h3>Liquid D1.1 review</h3>
           <p>Typed post-report choice: evidence is supported, or more investigation is needed.</p>
-          <span class="step-meta">One saved result · not an accuracy study</span>
+          <span class="step-meta">One saved result</span>
         </article>
         <div class="workflow-connector" aria-hidden="true">→</div>
         <article class="workflow-step workflow-step-operator">
@@ -154,7 +154,7 @@
           <div class="decision-card-top"><span>DECISION MODE</span><span class="status-pill status-not-run">ONE SAVED RESPONSE</span></div>
           <h3>Liquid D1.1</h3>
           <dl><div><dt>Model</dt><dd><code>liquid/d1.1</code></dd></div><div><dt>Provider</dt><dd>Liquid only · no fallback</dd></div><div><dt>Input</dt><dd>Report + 1–10 cited evidence items</dd></div><div><dt>Local reservation</dt><dd>US$0.005 per request</dd></div></dl>
-          <p class="decision-caveat">One saved Liquid response is shown below. It demonstrates the typed path, not accuracy or calibration. The reservation is a local conditional bound, not a provider-enforced price ceiling.</p>
+          <p class="decision-caveat">The local reservation is conditional; it is not a provider-enforced price ceiling.</p>
         </aside>
       </div>
       <div class="page-width decision-record" id="decision-sample" aria-live="polite" aria-busy="true">
@@ -179,39 +179,47 @@
     <section class="section results-section" id="results" aria-labelledby="results-title">
       <div class="page-width">
         <header class="section-heading">
-          <div><p class="eyebrow">05 / Recorded evaluation</p><h2 id="results-title">Keep the denominator<br>in view.</h2></div>
-          <p class="section-intro">Select a saved cohort to inspect its status counts and per-condition scores. Engineering pilots and funding-stopped campaigns are not a completed M4 exit.</p>
+          <div><p class="eyebrow">05 / Prospective reference study</p><h2 id="results-title">Agents, baselines<br>and decision review.</h2></div>
+          <p class="section-intro">The active study compares new MiMo runs with selected historical GLM rows. Its separate Liquid review checks report evidence; the offline scorer checks reports against the fault record.</p>
         </header>
-        <div class="evaluation-controls">
-          <label for="evaluation-cohort">Recorded cohort</label>
-          <select id="evaluation-cohort" aria-controls="evaluation-results"></select>
-          <span class="local-data-label">OFFLINE DATA · NO MODEL CALLS</span>
-        </div>
-        <div id="evaluation-results" class="evaluation-results" aria-live="polite" aria-busy="true"></div>
-        <div class="formal-status" id="formal-evaluation">
-          <div><p class="eyebrow">FORMAL M4 EXIT · INCOMPLETE</p><h3>100 physical attempts planned</h3><p>Six paired conditions produce 600 planned rows, not 600 independent faults. The funding-stopped P2 cohort has partial outcomes; no full-campaign result is claimed.</p></div>
-          <div class="formal-count"><strong>—</strong><span>completed full evaluations</span></div>
-        </div>
-        <div class="source-row"><span>METHOD &amp; ARCHIVE</span><a href="../docs/M4_PROTOCOL.md">Protocol</a><a href="../docs/M4_REPORT.md">M4 interim report</a><a href="../docs/EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11">E14 checkpoint</a><a href="../docs/release-checkpoint.html">Checkpoint deck</a><a href="../docs/release-checkpoint.pdf">Download PDF</a></div>
+        <section class="reference-panel" id="reference-study" aria-labelledby="reference-title">
+          <header class="reference-heading">
+            <div><p class="eyebrow">ACTIVE COHORT · 20 FAULTS</p><h3 id="reference-title">A matched, in-progress comparison.</h3></div>
+            <p>Separate from E14’s funding-stopped campaign. The new study uses 20 selected physical attempts and three MiMo strategies; 60 historical GLM condition rows are reused for pairing. These are matched, noncontemporaneous replays.</p>
+          </header>
+          <div id="reference-results" class="reference-results" aria-live="polite" aria-busy="true"><p class="loading">Loading the reference-study status…</p></div>
+          <div class="source-row reference-links"><span>STUDY RECORD</span><a href="../docs/MIMO20_PROTOCOL.md">Protocol</a><a href="../docs/MIMO20_REPORT.md">In-progress report</a><a href="../docs/EVIDENCE.md#e15-liquid-decision-check-and-mimo-tool-compatibility-2026-11-14">E15 · single saved review</a><a href="../docs/EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14">E16 · interim batch review</a></div>
+        </section>
+        <details class="earlier-cohorts" id="earlier-cohorts">
+          <summary>Earlier benchmark cohorts</summary>
+          <p class="historical-plan-note" id="formal-evaluation">The original P2 study was planned for 100 physical attempts and stopped incomplete. Its E14 results remain archived for comparison; this 20-fault follow-up is a separate scope.</p>
+          <div class="evaluation-controls">
+            <label for="evaluation-cohort">Recorded cohort</label>
+            <select id="evaluation-cohort" aria-controls="evaluation-results"></select>
+            <span class="local-data-label">ARCHIVED RESULTS · OFFLINE</span>
+          </div>
+          <div id="evaluation-results" class="evaluation-results" aria-live="polite" aria-busy="true"></div>
+          <div class="source-row"><span>METHOD &amp; ARCHIVE</span><a href="../docs/M4_PROTOCOL.md">Protocol</a><a href="../docs/M4_REPORT.md">M4 interim report</a><a href="../docs/EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11">E14 checkpoint</a><a href="../docs/release-checkpoint.html">Checkpoint deck</a><a href="../docs/release-checkpoint.pdf">Download PDF</a></div>
+        </details>
       </div>
     </section>
 
     <section class="section operator-section" id="operator-boundary" aria-labelledby="operator-title">
       <div class="page-width operator-layout">
-        <div><p class="eyebrow">06 / Separate operator boundary</p><h2 id="operator-title">A report can propose.<br>An operator decides.</h2><p class="section-intro">The investigator remains read-only. <code>pagerops</code> is a separate local workflow that binds a proposal to its cited report and deployment state, requires explicit operator review and revalidates before any approved lab write.</p></div>
+        <div><p class="eyebrow">07 / Separate operator boundary</p><h2 id="operator-title">A report can propose.<br>An operator decides.</h2><p class="section-intro">The investigator is read-only. A local operator reviews the report evidence and current deployment state in a separate approval workflow.</p></div>
         <div class="operator-facts">
-          <div><span>01</span><strong>Evidence-bound proposal</strong><p>Report, transcript and run hashes; target and prior configuration.</p></div>
-          <div><span>02</span><strong>Local approval record</strong><p>Private token and HMAC journal with local principal and expiry.</p></div>
+          <div><span>01</span><strong>Review the proposal</strong><p>Inspect the cited report evidence and current deployment version and configuration.</p></div>
+          <div><span>02</span><strong>Record an operator decision</strong><p>Approve or reject the proposed lab action in the separate local workflow.</p></div>
           <div><span>03</span><strong>Recovery measurement</strong><p>The end-to-end fault-to-recovery demonstration remains pending.</p></div>
         </div>
       </div>
-      <div class="page-width operator-note"><strong>Not production authentication.</strong> The interface is a single-local-user boundary for the lab. Liquid D1.1 output is never an approval decision.</div>
+      <div class="page-width operator-note"><strong>Separate decisions.</strong> Liquid reviews report evidence. The local operator reviews and records any action approval.</div>
     </section>
 
     <section class="section getting-started-section" id="materials" aria-labelledby="materials-title">
       <div class="page-width">
         <header class="section-heading">
-          <div><p class="eyebrow">07 / Take the workbench with you</p><h2 id="materials-title">A static bundle.<br>A reproducible lab.</h2></div>
+          <div><p class="eyebrow">08 / Take the workbench with you</p><h2 id="materials-title">A static bundle.<br>A reproducible lab.</h2></div>
           <p class="section-intro">Download the self-contained portfolio, then use the private source checkout for live experiments. The public bundle contains recorded evidence and docs, not API credentials or live controls.</p>
         </header>
         <div class="materials-grid">
