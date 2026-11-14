@@ -82,6 +82,7 @@ def _claude_agent(
                 max_cost_usd=cfg.get("max_cost_usd"),
                 max_request_cost_usd=cfg.get("max_request_cost_usd"),
                 max_request_bytes=cfg.get("max_request_bytes", 65536),
+                reserve_final_seconds=cfg.get("reserve_final_seconds", 0),
             ),
             checkpoint=out / "checkpoint.sqlite",
             deadline_s=cfg.get("deadline_s", 180),

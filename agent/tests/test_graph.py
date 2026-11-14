@@ -665,3 +665,63 @@ def test_investigator_rejects_reserved_report_tool_name() -> None:
     )
     with pytest.raises(ValueError, match="reserved"):
         Investigator(model=ScriptedModel([]), tools=[reserved], system_prompt="system")
+
+
+def test_finalization_reserve_routes_at_boundary(monkeypatch: Any) -> None:
+    from pageragent import graph
+
+    clock = [0.0]
+    monkeypatch.setattr(graph.time, "monotonic", lambda: clock[0])
+
+    class TimedModel(ScriptedModel):
+        def create(self, system: str, messages: Any, tools: Any) -> dict[str, Any]:
+            result = super().create(system, messages, tools)
+            clock[0] = 60.0
+            return result
+
+    model = TimedModel([response(tool_call("q")), response(submit())])
+    state = run(
+        investigator(model, [metrics_tool()], Budget(reserve_final_seconds=60)),
+        "reserve",
+        "alert",
+        deadline_s=120,
+    )
+    assert state["status"] == "budget_exhausted"
+    assert state["report"] is not None
+    assert len(model.seen) == 2
+    assert "Budget exhausted" in str(model.seen[1])
+
+
+def test_zero_reserve_preserves_normal_calls(monkeypatch: Any) -> None:
+    from pageragent import graph
+
+    monkeypatch.setattr(graph.time, "monotonic", lambda: 100.0)
+    model = ScriptedModel([response(tool_call("q")), response(submit())])
+    state = run(investigator(model, [metrics_tool()]), "no-reserve", "alert", deadline_s=120)
+    assert state["status"] == "complete"
+    assert "Budget exhausted" not in str(model.seen[1])
+
+
+def test_finalization_reserve_cannot_bypass_cost_limit() -> None:
+    model = ScriptedModel([response(submit())])
+    inv = investigator(
+        model, budget=Budget(max_cost_usd=0.1, max_request_cost_usd=0.2, reserve_final_seconds=60)
+    )
+    inv.finalization_at = 0
+    state = initial_state("limited", "alert")
+    assert inv.node_llm(state)["status"] == "budget_exhausted"
+    assert inv.node_force(state)["status"] == "budget_exhausted"
+    assert not model.seen
+
+
+@pytest.mark.parametrize("value", [True, -1, float("nan"), float("inf")])
+def test_finalization_reserve_rejects_invalid_values(value: float) -> None:
+    with pytest.raises(ValueError, match="finalization reserve"):
+        Budget(reserve_final_seconds=value)
+
+
+@pytest.mark.parametrize("deadline", [None, 60, 59])
+def test_finalization_reserve_requires_longer_deadline(deadline: float | None) -> None:
+    inv = investigator(ScriptedModel([]), budget=Budget(reserve_final_seconds=60))
+    with pytest.raises(ValueError, match="longer finite deadline"):
+        run(inv, "invalid-reserve", "alert", deadline_s=deadline)

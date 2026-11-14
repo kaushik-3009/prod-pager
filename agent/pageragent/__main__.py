@@ -105,6 +105,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-request-cost-usd", type=float, help="upper bound on provider charge per request")
     p.add_argument("--checkpoint", help="SQLite checkpoint file (resume on rerun)")
     p.add_argument("--deadline-s", type=float, default=180, help="total investigation deadline in seconds")
+    p.add_argument(
+        "--reserve-final-seconds",
+        type=float,
+        default=0,
+        help="reserve deadline time for a final report (default: 0)",
+    )
     a = ap.parse_args(argv)
 
     alerts = json.loads(Path(a.alerts).read_text())
@@ -132,6 +138,7 @@ def main(argv: list[str] | None = None) -> int:
             max_request_bytes=a.max_request_bytes,
             max_cost_usd=a.max_cost_usd,
             max_request_cost_usd=a.max_request_cost_usd,
+            reserve_final_seconds=a.reserve_final_seconds,
         ),
         checkpoint=Path(a.checkpoint) if a.checkpoint else None,
         deadline_s=a.deadline_s,

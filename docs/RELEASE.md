@@ -44,3 +44,12 @@ tool hashes. It does not establish identical source revisions, dependencies,
 container images, provider behavior, or observability conditions. Record and
 compare those separately before treating campaigns as matched. Matched-selection
 follow-up runs still do not support automatic resume.
+
+### Finalization policy compatibility
+
+The optional `reserve_final_seconds` budget field defaults to zero. Adding the
+field changes saved budget and condition identity: pre-change checkpoints and
+campaign resumes can reject configuration drift. Preserve historical snapshots
+and their pinned source; use fresh output directories for new runs. The separate
+[two-fault pilot](FINALIZATION_PROTOCOL.md) does not change the frozen 20-fault
+reference study or its scoring rules.

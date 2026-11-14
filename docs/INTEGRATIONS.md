@@ -11,8 +11,9 @@ agent can investigate a proposed repair. The useful division of work is:
 
 This is a workflow for Codex, Claude Code or a CI coding agent using the
 available repository artifacts. Pager does not currently ship a standard MCP
-server or a live Slack, PagerDuty or CI webhook integration. The `pager`
-entry point is source-run from a checkout with `PYTHONPATH=agent:bench`.
+server or a live Slack, PagerDuty or CI webhook integration. After
+`scripts/bootstrap.sh`, use `.venv/bin/pager` from the source checkout; the
+lab assets and run artifacts are not provided by an installed wheel alone.
 
 ## Read-only report workflow
 
@@ -20,7 +21,7 @@ Inspect an investigation report and obtain machine-readable output for an
 agent:
 
 ```bash
-PYTHONPATH=agent:bench python -m pagercli report \
+.venv/bin/pager report \
   runs/<run>/incidents/<incident>/agent --json
 ```
 
@@ -55,7 +56,7 @@ Create an offline request bundle without a provider call. The unified CLI
 defaults to offline mode; `--json` emits result metadata for an agent:
 
 ```bash
-PYTHONPATH=agent:bench python -m pagercli review \
+.venv/bin/pager review \
   --agent-dir runs/<run>/incidents/<incident>/agent \
   --out runtime/decision-review-offline --json
 ```
@@ -63,7 +64,7 @@ PYTHONPATH=agent:bench python -m pagercli review \
 To make a live request, use a fresh output path and explicitly opt in:
 
 ```bash
-PYTHONPATH=agent:bench python -m pagercli review \
+.venv/bin/pager review \
   --agent-dir runs/<run>/incidents/<incident>/agent \
   --out runtime/decision-review-live --live --max-cost-usd 0.005 --json
 ```
@@ -91,7 +92,7 @@ Explicit backend/model/provider options support separately labeled experiments.
 and an explicit profile. The current matched-reference workflow is:
 
 ```bash
-PYTHONPATH=agent:bench python -m pagercli benchmark --execute --profile reference20 -- \
+.venv/bin/pager benchmark --execute --profile reference20 -- \
   --source runs/m4-release100-p2-20261111 \
   --selection runtime/mimo20-selection.json \
   --price-snapshot runtime/provider-prices-20261114.json \

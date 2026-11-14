@@ -98,11 +98,11 @@ environment and may incur charges. The optional shadow decision command and
 the current CLI integration are documented in [Integrations](docs/INTEGRATIONS.md).
 Do not run a live request as part of routine checks.
 
-The source-run `pager` entry point reads a completed report without a provider
-call:
+After `scripts/bootstrap.sh`, the installed `.venv/bin/pager` command reads a
+completed report without a provider call:
 
 ```bash
-PYTHONPATH=agent:bench python -m pagercli report \
+.venv/bin/pager report \
   runs/<run>/incidents/<incident>/agent --json
 ```
 

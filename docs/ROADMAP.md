@@ -33,8 +33,9 @@ the active scope.
 The global new paid-call cap is **$2**. The prospective allocations are $1.50
 for MiMo, $0.25 for Liquid D1.1 review and $0.25 as buffer. These are spending
 limits for the planned work, not measured costs or provider-enforced billing
-ceilings. The benchmark has not launched; actual amounts belong in the run
-record. See the active [protocol](MIMO20_PROTOCOL.md) and [E15](EVIDENCE.md#e15-liquid-decision-check-and-mimo-tool-compatibility-2026-11-14);
+ceilings. The benchmark is in progress; no cohort outcomes are claimed here.
+Record actual amounts from its run ledger. See the active
+[protocol](MIMO20_PROTOCOL.md) and [E15](EVIDENCE.md#e15-liquid-decision-check-and-mimo-tool-compatibility-2026-11-14);
 the older [continuation proposal](CONTINUATION_PLAN.md) is retained for history.
 
 ### 2. Validate the decision layer against known cases

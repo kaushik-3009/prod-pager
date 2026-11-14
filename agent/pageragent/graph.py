@@ -47,8 +47,15 @@ class Budget:
     max_request_bytes: int = 65_536
     max_cost_usd: float | None = None
     max_request_cost_usd: float | None = None
+    reserve_final_seconds: float = 0
 
     def __post_init__(self) -> None:
+        if (
+            isinstance(self.reserve_final_seconds, bool)
+            or not math.isfinite(self.reserve_final_seconds)
+            or self.reserve_final_seconds < 0
+        ):
+            raise ValueError("finalization reserve must be finite and nonnegative")
         if self.max_llm_calls < 1:
             raise ValueError("max_llm_calls must be positive")
         if self.max_request_bytes < 1:
@@ -193,6 +200,7 @@ class Investigator:
     transcript: Transcript = field(default_factory=lambda: Transcript(None))
     max_report_attempts: int = 3
     journal: RequestJournal | None = field(default=None, init=False, repr=False)
+    finalization_at: float | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self) -> None:
         # Retries are separate billable requests and cannot bypass the graph's cap.
@@ -306,6 +314,8 @@ class Investigator:
 
     def node_llm(self, state: State) -> dict[str, Any]:
         why = self._over_budget(state["usage"])
+        if why is None and self.finalization_at is not None and time.monotonic() >= self.finalization_at:
+            why = "time reserved for final report"
         if why is None and state["usage"]["llm_calls"] == self.budget.max_llm_calls - 1:
             why = "last call reserved for final report"
         if why:
@@ -582,6 +592,15 @@ def run(
     deadline_s: float | None = None,
 ) -> State:
     """Run (or resume, if a checkpoint for incident_id exists) to completion."""
+    if inv.budget.reserve_final_seconds and (
+        deadline_s is None or inv.budget.reserve_final_seconds >= deadline_s
+    ):
+        raise ValueError("finalization reserve requires a longer finite deadline")
+    inv.finalization_at = (
+        time.monotonic() + deadline_s - inv.budget.reserve_final_seconds
+        if deadline_s is not None and inv.budget.reserve_final_seconds
+        else None
+    )
     try:
         with deadline_scope(deadline_s):
             return _run(inv, incident_id, first_message, checkpoint_path, on_graph)
@@ -606,6 +625,8 @@ def run(
             state["usage"]["cost_usd"] = None
         inv.transcript.write("finish", status=state["status"], reason=str(exc), usage=state["usage"])
         return state
+    finally:
+        inv.finalization_at = None
 
 
 def _run(

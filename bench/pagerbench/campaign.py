@@ -398,6 +398,15 @@ def _condition_configs(
     from pageragent.prompts import SYSTEM
 
     for condition in conditions:
+        reserve = condition.get("reserve_final_seconds", 0)
+        if (
+            isinstance(reserve, bool)
+            or not isinstance(reserve, (int, float))
+            or not math.isfinite(reserve)
+            or not 0 <= reserve < deadline_s
+        ):
+            raise ValueError("finalization reserve must be nonnegative and shorter than deadline")
+        condition["reserve_final_seconds"] = reserve
         if conditions_override is None:
             bound = 0.01 if condition["model"] == "z-ai/glm-5.3-flash" else 0.015
             controls: dict[str, Any] = {
