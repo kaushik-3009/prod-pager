@@ -54,7 +54,9 @@ def lab_lock() -> Iterator[int]:
         yield lock.fileno()
 
 
-def validate_prices(path: Path, providers: tuple[str, ...], request_bound: float) -> bytes:
+def validate_prices(
+    path: Path, providers: tuple[str, ...], request_bound: float, max_request_bytes: int
+) -> bytes:
     from build_site import has_secret
 
     data = path.read_bytes()
@@ -76,7 +78,7 @@ def validate_prices(path: Path, providers: tuple[str, ...], request_bound: float
                     price = Decimal(str(endpoint["pricing"][key]))
                     if not price.is_finite() or not 0 <= price <= maximum:
                         raise ValueError(f"provider price exceeds approved bound: {provider} {key}")
-        if Decimal(65536) * maxima["prompt"] + Decimal(4096) * maxima["completion"] > Decimal(
+        if Decimal(max_request_bytes) * maxima["prompt"] + Decimal(4096) * maxima["completion"] > Decimal(
             str(request_bound)
         ):
             raise ValueError("request cost assumption is insufficient")
@@ -164,6 +166,7 @@ def main() -> int:
     parser.add_argument("--browser-python", default="python3", help="Python with Playwright installed")
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--chromium", default=os.environ.get("PAGER_DEMO_CHROMIUM", "/usr/bin/chromium"))
+    parser.add_argument("--max-request-bytes", type=int, default=98304)
     parser.add_argument("--request-cost-bound", type=float, default=0.011)
     parser.add_argument("--total-cost-cap", type=float, default=0.33)
     parser.add_argument("--worker", nargs=2, metavar=("DB", "ACTION"), help=argparse.SUPPRESS)
@@ -214,6 +217,8 @@ def main() -> int:
         or not 0 < args.total_cost_cap <= 0.33
     ):
         parser.error("request bound must be at least $0.011 and total cap must be at most $0.33")
+    if not 1 <= args.max_request_bytes <= 98304:
+        parser.error("request envelope must be between 1 and 98304 bytes")
     providers = tuple(args.providers.split(","))
     if (
         not providers
@@ -221,13 +226,18 @@ def main() -> int:
         or any(provider not in {"morph", "relace", "darkbloom"} for provider in providers)
     ):
         parser.error("providers must be a unique ordered selection of morph,relace,darkbloom")
-    price_bytes = validate_prices(args.price_snapshot, providers, args.request_cost_bound)
+    price_bytes = validate_prices(
+        args.price_snapshot, providers, args.request_cost_bound, args.max_request_bytes
+    )
     bounds = (args.request_cost_bound, args.total_cost_cap)
     from pageragent.graph import Budget
     from pageragent.openrouter import OpenRouterModel
 
     budget = Budget(
-        max_llm_calls=30, max_request_bytes=65536, max_request_cost_usd=bounds[0], max_cost_usd=bounds[1]
+        max_llm_calls=30,
+        max_request_bytes=args.max_request_bytes,
+        max_request_cost_usd=bounds[0],
+        max_cost_usd=bounds[1],
     )
     model = OpenRouterModel(
         args.model,

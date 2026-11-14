@@ -15,7 +15,10 @@ Run it only after other campaigns and lab jobs have stopped. Follow `CLOUD.md`
 for the Compose file, k6, and credentials. The selected provider may incur API
 charges. The harness constructs the OpenRouter client before injecting a fault,
 uses a 120-second investigation deadline, one attempt per request and at most
-4096 output tokens per request. It sets 30 calls and a 64 KiB request limit.
+4096 output tokens per request. It sets 30 calls and a 96 KiB maximum request envelope. An earlier
+64 KiB attempt stopped when its envelope reached 66,225 bytes after 21 parsed
+calls (101.9 seconds), with no report or action; its measured ledger total was
+$0.00961729956. The 96 KiB attempt is separate and may also fail.
 The approved route is GLM 5.3 Flash through the ordered provider list
 `morph,relace,darkbloom`; fallback is limited to those providers. The conservative conditional bound is $0.011 per
 request and $0.33 total for this demo. These are pricing assumptions, not a
@@ -37,7 +40,10 @@ lab lock as the benchmark campaign before creating artifacts or injecting a faul
 The script does nothing to the lab unless `--automated-demo` is supplied.
 Before the fault, it validates the existing public price snapshot at
 `runtime/provider-prices-20261114.json` (or `--price-snapshot PATH`) against
-the approved provider maxima and the conditional request bound. The snapshot
+the approved provider maxima and the conditional request bound. At the configured 98,304-byte maximum,
+the allowed prompt and completion price maxima imply $0.010469376 per request,
+under the conditional $0.011 bound; provider framing and tokenization remain
+assumptions. The snapshot
 and its SHA-256 are retained with the run. The execution worker inherits and
 validates the parent's lab lock; a standalone worker must acquire that lock.
 
@@ -45,7 +51,7 @@ validates the parent's lab lock; a standalone worker must acquire that lock.
 PYTHONPATH=agent:bench .venv/bin/python scripts/demo_rollback.py \
   --automated-demo --out runs/m5-rollback-demo \
   --backend openrouter --model z-ai/glm-5.3-flash --providers morph,relace,darkbloom \
-  --request-cost-bound 0.011 --total-cost-cap 0.33 \
+  --max-request-bytes 98304 --request-cost-bound 0.011 --total-cost-cap 0.33 \
   --browser-python /path/to/python-with-playwright
 ```
 

@@ -150,6 +150,7 @@ def test_demo_budget_allows_thirty_reserved_calls_and_rejects_larger_cap(
     monkeypatch.setattr(sys, "argv", [*base, "--total-cost-cap", "0.33"])
     assert demo.main() == 0
     assert captured["ledger"] == 0.33 and captured["budget"].max_cost_usd == 0.33
+    assert captured["budget"].max_request_bytes == 98304
     inv = graph.Investigator(ScriptedModel([]), [], "", budget=captured["budget"])
     usage = graph.initial_state("incident", "test")["usage"]
     usage["llm_calls"] = 29
@@ -159,3 +160,46 @@ def test_demo_budget_allows_thirty_reserved_calls_and_rejects_larger_cap(
     monkeypatch.setattr(sys, "argv", [*base, "--total-cost-cap", "0.34"])
     with pytest.raises(SystemExit):
         demo.main()
+
+
+def test_96k_envelope_price_bound_and_oversize_rejection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    demo = load_demo(monkeypatch)
+    snapshot = tmp_path / "prices.json"
+    endpoints = [
+        {
+            "provider_name": provider,
+            "pricing": {
+                "prompt": "0.000000099",
+                "completion": "0.00000018",
+                "input_cache_read": "0.000000042",
+            },
+        }
+        for provider in ("morph", "relace", "darkbloom")
+    ]
+    snapshot.write_text(
+        json.dumps({"models": {"z-ai/glm-5.3-flash": {"response": {"data": {"endpoints": endpoints}}}}})
+    )
+    assert demo.validate_prices(snapshot, ("morph", "relace", "darkbloom"), 0.011, 98304)
+    with pytest.raises(ValueError, match="insufficient"):
+        demo.validate_prices(snapshot, ("morph",), 0.0104, 98304)
+    out = tmp_path / "must-not-exist"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "demo_rollback.py",
+            "--automated-demo",
+            "--out",
+            str(out),
+            "--price-snapshot",
+            str(snapshot),
+            "--max-request-bytes",
+            "98305",
+        ],
+    )
+    monkeypatch.setattr(demo, "lab_lock", lambda: pytest.fail("lab lock touched"))
+    with pytest.raises(SystemExit):
+        demo.main()
+    assert not out.exists()

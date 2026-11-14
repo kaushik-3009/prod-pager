@@ -21,8 +21,8 @@ completed success.
 
 The separate campaign cap is $0.15 in conditional local reservations. Before
 preparation and again immediately before execution, the harness requires exactly
-three distinct completed prior campaign ledgers, in this order: MiMo reference,
-M5, and MiMo compatibility. It also requires the latest completed Liquid batch;
+at least three distinct completed prior campaign ledgers, in this order: MiMo
+reference, every M5 attempt, and MiMo compatibility. It also requires the latest completed Liquid batch;
 that batch's `prior_charges` must already include the earlier Liquid batch and
 compatibility journals, so they are not counted a second time. The harness sums
 measured charges and retained unknown reservations, rejects active reservations
@@ -38,8 +38,8 @@ unchanged through execution. Local reservation limits remain conditional
 on the advertised price bounds, not a provider-invoice guarantee.
 
 After the source run finishes normally, first create a new immutable prospective
-selection with `--prepare`, providing `--source`, `--selection`, three ordered
-`--prior-ledger` arguments and `--liquid-batch`. The file records both selected
+selection with `--prepare`, providing `--source`, `--selection`, ordered
+`--prior-ledger` arguments covering every M5 attempt and `--liquid-batch`. The file records both selected
 specifications, exact source and price hashes, a clean candidate Git HEAD and
 hashes of the pilot and agent/runner implementation files, raw ledger hashes and readable request rows for the prior
 ledgers, and Liquid manifest/settings snapshots. Those snapshots are embedded in

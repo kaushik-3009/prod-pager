@@ -88,6 +88,14 @@ def test_budget_preflight_keeps_unknown_and_rejects_unsafe_prior(tmp_path, pilot
     assert result["prior_total_usd"] == pytest.approx(0.134)
     assert result["prior_ledgers"][1]["requests"][0]["state"] == "unknown"
     assert result["pilot_cap_usd"] == 0.15
+    second_m5 = tmp_path / "m5-second.sqlite"
+    _ledger(second_m5, 0.25)
+    all_attempts = [paths[0], paths[1], second_m5, paths[2]]
+    assert pilot.budget_evidence(source, all_attempts, liquid)["prior_total_usd"] == pytest.approx(0.384)
+    with sqlite3.connect(second_m5) as db:
+        db.execute("UPDATE requests SET charge=1.8")
+    with pytest.raises(ValueError, match="exceed"):
+        pilot.budget_evidence(source, all_attempts, liquid)
     with sqlite3.connect(paths[1]) as db:
         db.execute("UPDATE requests SET state='reserved'")
     with pytest.raises(ValueError, match="pending"):

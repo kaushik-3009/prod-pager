@@ -152,8 +152,8 @@ def conditions() -> list[dict[str, Any]]:
 
 def budget_evidence(source: Path, prior_ledgers: list[Path], liquid_batch: Path) -> dict[str, Any]:
     """Snapshot completed prior ledgers and enforce the combined $2 ceiling."""
-    if len(prior_ledgers) != 3 or len({p.resolve() for p in prior_ledgers}) != 3:
-        raise ValueError("provide exactly three distinct prior ledgers: reference, M5, MiMo compatibility")
+    if len(prior_ledgers) < 3 or len({p.resolve() for p in prior_ledgers}) != len(prior_ledgers):
+        raise ValueError("provide distinct prior ledgers: reference, all M5 attempts, MiMo compatibility")
     if prior_ledgers[0].resolve() != (source / "budget.sqlite").resolve():
         raise ValueError("first prior ledger must be the source reference budget")
     ledgers: list[dict[str, Any]] = []
@@ -194,7 +194,7 @@ def budget_evidence(source: Path, prior_ledgers: list[Path], liquid_batch: Path)
             for name in ("manifest.json", "result.json", "demo.json")
             if (path.parent / name).is_file()
         }
-        if path == prior_ledgers[2] and (path.parent / "result.json").is_file():
+        if path == prior_ledgers[-1] and (path.parent / "result.json").is_file():
             compat_result = json.loads((path.parent / "result.json").read_text())
             if (compat_result.get("response") or {}).get("model") != PROFILE["model"]:
                 raise ValueError("MiMo compatibility result has a different model")
@@ -419,7 +419,7 @@ def main() -> None:
         action="append",
         type=Path,
         required=True,
-        help="three completed ledgers in order: MiMo reference, M5, MiMo compatibility",
+        help="completed ledgers in order: MiMo reference, every M5 attempt, MiMo compatibility",
     )
     parser.add_argument("--liquid-batch", type=Path, required=True)
     args = parser.parse_args()
