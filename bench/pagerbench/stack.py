@@ -204,7 +204,6 @@ class Load:
                 "k6",
                 "run",
                 "-q",
-                "--no-summary",
                 "-e",
                 f"RATE={profile.rate}",
                 "-e",

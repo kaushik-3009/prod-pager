@@ -1,0 +1,807 @@
+{
+  "date_utc": "2026-11-10",
+  "model": "z-ai/glm-5.3-flash",
+  "rows": [
+    {
+      "incident": "000-flag-new-pricing",
+      "incident_status": "detected",
+      "agent_status": "budget_exhausted",
+      "report_valid_and_cited": true,
+      "llm_calls": 31,
+      "providers_per_call": [
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph"
+      ],
+      "request_attempts_per_call": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "billing_uncertain": true,
+      "reported_response_cost_usd": "0.00602007120",
+      "responses_missing_cost": 0,
+      "usage": {
+        "llm_calls": 31,
+        "input_tokens": 10710,
+        "output_tokens": 3508,
+        "cache_read_input_tokens": 192704,
+        "cache_creation_input_tokens": 0,
+        "peak_input_tokens": 7831,
+        "tool_calls": 35
+      },
+      "wall_time_s": 43.3,
+      "failures": [
+        "agent result: {'status': 'budget_exhausted', 'root_cause': {'service': 'orders', 'mechanism': 'feature_flag', 'explanation': \"new_pricing enabled at 07:37:09 put orders on a failing pricing code path; every affected order request logs 'pricing failed' and returns 500, driving the availability error-budget burn. The inventory deploy 15s later is close in time but the failing traces show healthy inventory spans, so it is not causal.\"}, 'remediation': {'action_type': 'set_flag', 'target': 'new_pricing=false', 'params': {}, 'rationale': 'Narrowest remediation: disable the newly enabled pricing feature flag to restore the previous, working pricing path without touching any deployment. Directly addresses the code path that is failing.', 'evidence_refs': ['E3', 'E9', 'E6', 'E8']}, 'confidence': 0.6, 'usage': {'llm_calls': 31, 'input_tokens': 10710, 'output_tokens': 3508, 'cache_read_input_tokens': 192704, 'cache_creation_input_tokens': 0, 'peak_input_tokens': 7831, 'tool_calls': 35}, 'ttd_s': 43.3}",
+        "agent run status: budget_exhausted"
+      ],
+      "run": "cloud-m3-morph",
+      "fault": "flag-new-pricing",
+      "detection_latency_s": 63.1,
+      "first_alert": "ErrorBudgetBurnSlow/orders",
+      "root_cause": {
+        "service": "orders",
+        "mechanism": "feature_flag",
+        "explanation": "new_pricing enabled at 07:37:09 put orders on a failing pricing code path; every affected order request logs 'pricing failed' and returns 500, driving the availability error-budget burn. The inventory deploy 15s later is close in time but the failing traces show healthy inventory spans, so it is not causal."
+      },
+      "strict_service_mechanism_match": true,
+      "accepted_service_mechanism_match": true
+    },
+    {
+      "incident": "001-queue-poison-message",
+      "incident_status": "detected",
+      "agent_status": "budget_exhausted",
+      "report_valid_and_cited": true,
+      "llm_calls": 31,
+      "providers_per_call": [
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph"
+      ],
+      "request_attempts_per_call": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "billing_uncertain": true,
+      "reported_response_cost_usd": "0.00974128518",
+      "responses_missing_cost": 0,
+      "usage": {
+        "llm_calls": 31,
+        "input_tokens": 19695,
+        "output_tokens": 5771,
+        "cache_read_input_tokens": 305920,
+        "cache_creation_input_tokens": 0,
+        "peak_input_tokens": 16821,
+        "tool_calls": 61
+      },
+      "wall_time_s": 122.1,
+      "failures": [
+        "agent result: {'status': 'budget_exhausted', 'root_cause': {'service': 'worker', 'mechanism': 'consumer_stalled', 'explanation': \"Worker is crash-looping with exit code 2 and 9 restarts, making its :8080 metrics endpoint unreachable and firing TargetDown. The immediate fatal error is not captured in available logs (no panic/fatal/listen lines surfaced; only 3 'read from queue failed' ERROR lines in 60 min), so the exact trigger \u2014 a Redis consumer read failure or an unhandled panic in the queue consumer path \u2014 remains likely but unconfirmed. It is not OOM (oom_killed=false), not a recent deploy/config change (none in the last 24h for worker), and not a Redis/Postgres outage (both up and healthy).\"}, 'remediation': {'action_type': 'stop_container', 'target': 'pager-worker-1', 'params': {}, 'rationale': 'Worker is in an active crash loop (9 restarts, exit code 2). Per the CrashLooping runbook, stop the loop first to prevent repeated side effects on each start (repeatedly claiming messages on the order-events stream), then capture `docker logs --tail 200 pager-worker-1` before or immediately after stopping to identify the exact fatal error. There is no worker deploy in the last 24h to roll back, so containment first, then diagnose: if the captured logs point to a Redis consumer failure, check Redis connectivity/consumer-group state; if they show a panic, fix-forward via the normal deploy path. Do NOT restart Redis or Postgres \u2014 both are healthy and shared by other services.', 'evidence_refs': ['E3', 'E5', 'E17', 'E38', 'E59']}, 'confidence': 0.45, 'usage': {'llm_calls': 31, 'input_tokens': 19695, 'output_tokens': 5771, 'cache_read_input_tokens': 305920, 'cache_creation_input_tokens': 0, 'peak_input_tokens': 16821, 'tool_calls': 61}, 'ttd_s': 122.1}",
+        "agent run status: budget_exhausted"
+      ],
+      "run": "cloud-m3-morph",
+      "fault": "queue-poison-message",
+      "detection_latency_s": 38.1,
+      "first_alert": "TargetDown/worker",
+      "root_cause": {
+        "service": "worker",
+        "mechanism": "consumer_stalled",
+        "explanation": "Worker is crash-looping with exit code 2 and 9 restarts, making its :8080 metrics endpoint unreachable and firing TargetDown. The immediate fatal error is not captured in available logs (no panic/fatal/listen lines surfaced; only 3 'read from queue failed' ERROR lines in 60 min), so the exact trigger \u2014 a Redis consumer read failure or an unhandled panic in the queue consumer path \u2014 remains likely but unconfirmed. It is not OOM (oom_killed=false), not a recent deploy/config change (none in the last 24h for worker), and not a Redis/Postgres outage (both up and healthy)."
+      },
+      "strict_service_mechanism_match": false,
+      "accepted_service_mechanism_match": false
+    },
+    {
+      "incident": "002-db-missing-index",
+      "incident_status": "undetected",
+      "agent_status": null,
+      "report_valid_and_cited": false,
+      "llm_calls": 0,
+      "providers_per_call": [],
+      "request_attempts_per_call": [],
+      "billing_uncertain": true,
+      "reported_response_cost_usd": null,
+      "responses_missing_cost": 0,
+      "usage": null,
+      "wall_time_s": null,
+      "failures": [
+        "run.json: [Errno 2] No such file or directory: '/workspace/prod-pager/runs/cloud-m3-morph/incidents/002-db-missing-index/agent/run.json'",
+        "report.json: [Errno 2] No such file or directory: '/workspace/prod-pager/runs/cloud-m3-morph/incidents/002-db-missing-index/agent/report.json'",
+        "transcript: [Errno 2] No such file or directory: '/workspace/prod-pager/runs/cloud-m3-morph/incidents/002-db-missing-index/agent/transcript.jsonl'",
+        "no recorded LLM responses",
+        "incident status: undetected",
+        "agent result: None"
+      ],
+      "run": "cloud-m3-morph",
+      "fault": "db-missing-index",
+      "detection_latency_s": null,
+      "first_alert": null,
+      "root_cause": null,
+      "strict_service_mechanism_match": null,
+      "accepted_service_mechanism_match": null
+    },
+    {
+      "incident": "003-provider-cert-expired",
+      "incident_status": "detected",
+      "agent_status": "complete",
+      "report_valid_and_cited": true,
+      "llm_calls": 13,
+      "providers_per_call": [
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph",
+        "Morph"
+      ],
+      "request_attempts_per_call": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "billing_uncertain": true,
+      "reported_response_cost_usd": "0.00417442608",
+      "responses_missing_cost": 0,
+      "usage": {
+        "llm_calls": 13,
+        "input_tokens": 27031,
+        "output_tokens": 6606,
+        "cache_read_input_tokens": 68800,
+        "cache_creation_input_tokens": 0,
+        "peak_input_tokens": 10020,
+        "tool_calls": 24,
+        "cost_usd": 0.00417442608,
+        "model_calls": [
+          {
+            "model": "z-ai/glm-5.3-flash",
+            "provider": "Morph",
+            "cost_usd": 0.00021434292
+          },
+          {
+            "model": "z-ai/glm-5.3-flash",
+            "provider": "Morph",
+            "cost_usd": 0.00026345682
+          },
+          {
+            "model": "z-ai/glm-5.3-flash",
+            "provider": "Morph",
+            "cost_usd": 0.00017584182
+          },
+          {
+            "model": "z-ai/glm-5.3-flash",
+            "provider": "Morph",
+            "cost_usd": 0.00029153322
+          },
+          {
+            "model": "z-ai/glm-5.3-flash",
+            "provider": "Morph",
+            "cost_usd": 0.00023108778
+          },
+          {
+            "model": "z-ai/glm-5.3-flash",
+            "provider": "Morph",
+            "cost_usd": 0.0003222945
+          },
+          {
+            "model": "z-ai/glm-5.3-flash",
+            "provider": "Morph",
+            "cost_usd": 0.00029654658
+          },
+          {
+            "model": "z-ai/glm-5.3-flash",
+            "provider": "Morph",
+            "cost_usd": 0.00034486056
+          },
+          {
+            "model": "z-ai/glm-5.3-flash",
+            "provider": "Morph",
+            "cost_usd": 0.00028281528
+          },
+          {
+            "model": "z-ai/glm-5.3-flash",
+            "provider": "Morph",
+            "cost_usd": 0.00039993426
+          },
+          {
+            "model": "z-ai/glm-5.3-flash",
+            "provider": "Morph",
+            "cost_usd": 0.00036101538
+          },
+          {
+            "model": "z-ai/glm-5.3-flash",
+            "provider": "Morph",
+            "cost_usd": 0.00034165098
+          },
+          {
+            "model": "z-ai/glm-5.3-flash",
+            "provider": "Morph",
+            "cost_usd": 0.00064904598
+          }
+        ]
+      },
+      "wall_time_s": 124.6,
+      "failures": [],
+      "run": "cloud-m3-morph-tls",
+      "fault": "provider-cert-expired",
+      "detection_latency_s": 31.2,
+      "first_alert": "ErrorBudgetBurnFast/orders",
+      "root_cause": {
+        "service": "provider",
+        "mechanism": "cert_expired",
+        "explanation": "The payment provider container's TLS certificate expired. payments' outbound HTTPS call to https://provider:8443 fails the certificate verification step (trace span error: 'tls: failed to verify certificate: x509: certificate has expired or is not yet valid'; provider side: 'http: TLS handshake error ... remote error: tls: bad certificate'). Since payments_fallback_provider is disabled, payments has no alternate provider, so ~100% of payment calls fail with 5xx; orders propagates the failure (and compensates by releasing reserved inventory), and gateway passes it through. The orders deploy 2s after onset is unrelated."
+      },
+      "strict_service_mechanism_match": true,
+      "accepted_service_mechanism_match": true
+    },
+    {
+      "incident": "000-flag-new-pricing",
+      "incident_status": "detected",
+      "agent_status": "crashed",
+      "report_valid_and_cited": false,
+      "llm_calls": 1,
+      "providers_per_call": [
+        "Darkbloom"
+      ],
+      "request_attempts_per_call": [
+        null
+      ],
+      "billing_uncertain": true,
+      "reported_response_cost_usd": "0.0002018214",
+      "responses_missing_cost": 0,
+      "usage": null,
+      "wall_time_s": null,
+      "failures": [
+        "run.json: [Errno 2] No such file or directory: '/workspace/prod-pager/runs/cloud-m3-darkbloom/incidents/000-flag-new-pricing/agent/run.json'",
+        "report.json: [Errno 2] No such file or directory: '/workspace/prod-pager/runs/cloud-m3-darkbloom/incidents/000-flag-new-pricing/agent/report.json'",
+        "agent result: {'status': 'crashed', 'error': 'JSONDecodeError: Expecting value: line 5 column 1 (char 22)'}"
+      ],
+      "run": "cloud-m3-darkbloom",
+      "fault": "flag-new-pricing",
+      "detection_latency_s": 67.1,
+      "first_alert": "ErrorBudgetBurnSlow/orders",
+      "root_cause": null,
+      "strict_service_mechanism_match": null,
+      "accepted_service_mechanism_match": null
+    },
+    {
+      "incident": "001-queue-poison-message",
+      "incident_status": "detected",
+      "agent_status": "crashed",
+      "report_valid_and_cited": false,
+      "llm_calls": 3,
+      "providers_per_call": [
+        "Darkbloom",
+        "Darkbloom",
+        "Darkbloom"
+      ],
+      "request_attempts_per_call": [
+        null,
+        null,
+        null
+      ],
+      "billing_uncertain": true,
+      "reported_response_cost_usd": "0.00025983837",
+      "responses_missing_cost": 0,
+      "usage": null,
+      "wall_time_s": null,
+      "failures": [
+        "run.json: [Errno 2] No such file or directory: '/workspace/prod-pager/runs/cloud-m3-darkbloom/incidents/001-queue-poison-message/agent/run.json'",
+        "report.json: [Errno 2] No such file or directory: '/workspace/prod-pager/runs/cloud-m3-darkbloom/incidents/001-queue-poison-message/agent/report.json'",
+        "agent result: {'status': 'crashed', 'error': 'OpenRouterError: gave up after 3 attempts; last: HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3-flash is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\",\"provider_name\":\"Darkbloom\",\"is_byok\":false,\"'}"
+      ],
+      "run": "cloud-m3-darkbloom",
+      "fault": "queue-poison-message",
+      "detection_latency_s": 38.1,
+      "first_alert": "TargetDown/worker",
+      "root_cause": null,
+      "strict_service_mechanism_match": null,
+      "accepted_service_mechanism_match": null
+    },
+    {
+      "incident": "003-provider-cert-expired",
+      "incident_status": "detected",
+      "agent_status": "crashed",
+      "report_valid_and_cited": false,
+      "llm_calls": 8,
+      "providers_per_call": [
+        "Darkbloom",
+        "Darkbloom",
+        "Darkbloom",
+        "Darkbloom",
+        "Darkbloom",
+        "Darkbloom",
+        "Darkbloom",
+        "Darkbloom"
+      ],
+      "request_attempts_per_call": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "billing_uncertain": true,
+      "reported_response_cost_usd": "0.00029727918",
+      "responses_missing_cost": 0,
+      "usage": null,
+      "wall_time_s": null,
+      "failures": [
+        "run.json: [Errno 2] No such file or directory: '/workspace/prod-pager/runs/cloud-m3-darkbloom/incidents/003-provider-cert-expired/agent/run.json'",
+        "report.json: [Errno 2] No such file or directory: '/workspace/prod-pager/runs/cloud-m3-darkbloom/incidents/003-provider-cert-expired/agent/report.json'",
+        "agent result: {'status': 'crashed', 'error': 'OpenRouterError: gave up after 3 attempts; last: HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3-flash is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\",\"provider_name\":\"Darkbloom\",\"is_byok\":false,\"'}"
+      ],
+      "run": "cloud-m3-darkbloom",
+      "fault": "provider-cert-expired",
+      "detection_latency_s": 31.1,
+      "first_alert": "ErrorBudgetBurnFast/orders",
+      "root_cause": null,
+      "strict_service_mechanism_match": null,
+      "accepted_service_mechanism_match": null
+    },
+    {
+      "incident": "000-flag-new-pricing",
+      "incident_status": "detected",
+      "agent_status": "crashed",
+      "report_valid_and_cited": false,
+      "llm_calls": 0,
+      "providers_per_call": [],
+      "request_attempts_per_call": [],
+      "billing_uncertain": true,
+      "reported_response_cost_usd": null,
+      "responses_missing_cost": 0,
+      "usage": null,
+      "wall_time_s": null,
+      "failures": [
+        "run.json: [Errno 2] No such file or directory: '/workspace/prod-pager/runs/cloud-m3-darkbloom-flag-retry/incidents/000-flag-new-pricing/agent/run.json'",
+        "report.json: [Errno 2] No such file or directory: '/workspace/prod-pager/runs/cloud-m3-darkbloom-flag-retry/incidents/000-flag-new-pricing/agent/report.json'",
+        "transcript: [Errno 2] No such file or directory: '/workspace/prod-pager/runs/cloud-m3-darkbloom-flag-retry/incidents/000-flag-new-pricing/agent/transcript.jsonl'",
+        "no recorded LLM responses",
+        "agent result: {'status': 'crashed', 'error': 'OpenRouterError: gave up after 3 attempts; last: HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3-flash is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\",\"provider_name\":\"Darkbloom\",\"is_byok\":false,\"'}"
+      ],
+      "run": "cloud-m3-darkbloom-flag-retry",
+      "fault": "flag-new-pricing",
+      "detection_latency_s": 59.1,
+      "first_alert": "ErrorBudgetBurnSlow/orders",
+      "root_cause": null,
+      "strict_service_mechanism_match": null,
+      "accepted_service_mechanism_match": null
+    }
+  ],
+  "manifests": {
+    "cloud-m3-morph": {
+      "git_sha": "bd38808d22daeb0f540221cb3de808d6196f051a",
+      "git_dirty": false,
+      "started_at": "2026-11-10T07:35:40Z",
+      "host": {
+        "machine": "x86_64",
+        "system": "Linux-6.18.57-x86_64-with-glibc2.41",
+        "cpu": ""
+      },
+      "args": {
+        "reps": 1,
+        "seed": 41,
+        "hold_s": 20,
+        "detect_timeout_s": 360,
+        "agent": {
+          "kind": "tool_agent",
+          "backend": "openrouter",
+          "model": null,
+          "providers": "morph",
+          "effort": "medium",
+          "max_llm_calls": 30,
+          "runbooks": true
+        }
+      },
+      "incidents": [
+        {
+          "index": 0,
+          "fault_id": "flag-new-pricing",
+          "seed": 990931328,
+          "load": {
+            "name": "medium",
+            "rate": 20
+          },
+          "inject_offset_s": 35.9,
+          "noise": [
+            {
+              "kind": "noisy_deploy",
+              "service": "notifications",
+              "offset_s": -70.03655211014302,
+              "message": "Bump dependencies (#172)"
+            },
+            {
+              "kind": "benign_deploy",
+              "service": "inventory",
+              "offset_s": 12.110910998648308,
+              "message": "Refactor config loading (#378)"
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "fault_id": "queue-poison-message",
+          "seed": 713122277,
+          "load": {
+            "name": "high",
+            "rate": 28
+          },
+          "inject_offset_s": 79.4,
+          "noise": [
+            {
+              "kind": "log_level_change",
+              "service": "gateway",
+              "offset_s": -71.14763261171954,
+              "message": "Bump dependencies (#422)"
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "fault_id": "db-missing-index",
+          "seed": 1656267096,
+          "load": {
+            "name": "low",
+            "rate": 12
+          },
+          "inject_offset_s": 86.7,
+          "noise": [
+            {
+              "kind": "log_level_change",
+              "service": "inventory",
+              "offset_s": 13.398486100381959,
+              "message": "Bump dependencies (#214)"
+            }
+          ]
+        }
+      ]
+    },
+    "cloud-m3-morph-tls": {
+      "git_sha": "af2abbe554a3f757286be892c13af06595738e81",
+      "git_dirty": true,
+      "started_at": "2026-11-10T07:53:13Z",
+      "host": {
+        "machine": "x86_64",
+        "system": "Linux-6.18.57-x86_64-with-glibc2.41",
+        "cpu": ""
+      },
+      "args": {
+        "source_manifest_sha256": "dd8a7556b45ba35798d76cab4055c3622df75a7d65b0d3efe9a5e9c43e3c47cd",
+        "append_fault": "provider-cert-expired",
+        "append_seed": 41,
+        "hold_s": 20,
+        "detect_timeout_s": 360,
+        "agent": {
+          "backend": "openrouter",
+          "model": null,
+          "effort": "medium",
+          "providers": "morph",
+          "max_llm_calls": 30,
+          "runbooks": true
+        }
+      },
+      "incidents": [
+        {
+          "index": 3,
+          "fault_id": "provider-cert-expired",
+          "seed": 1636471393,
+          "load": {
+            "name": "high",
+            "rate": 28
+          },
+          "inject_offset_s": 71.5,
+          "noise": [
+            {
+              "kind": "noisy_deploy",
+              "service": "orders",
+              "offset_s": 9.857572062125456,
+              "message": "Tidy error messages (#464)"
+            }
+          ]
+        }
+      ]
+    },
+    "cloud-m3-darkbloom": {
+      "git_sha": "4bfca8143712cee0e538e70617439593180eea53",
+      "git_dirty": false,
+      "started_at": "2026-11-10T07:58:37Z",
+      "host": {
+        "machine": "x86_64",
+        "system": "Linux-6.18.57-x86_64-with-glibc2.41",
+        "cpu": ""
+      },
+      "args": {
+        "source_manifest_sha256": "dd8a7556b45ba35798d76cab4055c3622df75a7d65b0d3efe9a5e9c43e3c47cd",
+        "append_fault": "provider-cert-expired",
+        "append_seed": 41,
+        "hold_s": 20,
+        "detect_timeout_s": 360,
+        "agent": {
+          "backend": "openrouter",
+          "model": null,
+          "effort": "medium",
+          "providers": "darkbloom",
+          "max_llm_calls": 30,
+          "runbooks": true
+        },
+        "http_retry_policy": {
+          "max_attempts": 3,
+          "timeout_s": 180,
+          "backoff_s": 2,
+          "backoff": "exponential"
+        }
+      },
+      "incidents": [
+        {
+          "index": 0,
+          "fault_id": "flag-new-pricing",
+          "seed": 990931328,
+          "load": {
+            "name": "medium",
+            "rate": 20
+          },
+          "inject_offset_s": 35.9,
+          "noise": [
+            {
+              "kind": "noisy_deploy",
+              "service": "notifications",
+              "offset_s": -70.03655211014302,
+              "message": "Bump dependencies (#172)"
+            },
+            {
+              "kind": "benign_deploy",
+              "service": "inventory",
+              "offset_s": 12.110910998648308,
+              "message": "Refactor config loading (#378)"
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "fault_id": "queue-poison-message",
+          "seed": 713122277,
+          "load": {
+            "name": "high",
+            "rate": 28
+          },
+          "inject_offset_s": 79.4,
+          "noise": [
+            {
+              "kind": "log_level_change",
+              "service": "gateway",
+              "offset_s": -71.14763261171954,
+              "message": "Bump dependencies (#422)"
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "fault_id": "provider-cert-expired",
+          "seed": 1636471393,
+          "load": {
+            "name": "high",
+            "rate": 28
+          },
+          "inject_offset_s": 71.5,
+          "noise": [
+            {
+              "kind": "noisy_deploy",
+              "service": "orders",
+              "offset_s": 9.857572062125456,
+              "message": "Tidy error messages (#464)"
+            }
+          ]
+        }
+      ]
+    },
+    "cloud-m3-darkbloom-flag-retry": {
+      "git_sha": "be0df32d0ba1bfd42bb9f89992ca76059c1758cb",
+      "git_dirty": false,
+      "started_at": "2026-11-10T08:12:04Z",
+      "host": {
+        "machine": "x86_64",
+        "system": "Linux-6.18.57-x86_64-with-glibc2.41",
+        "cpu": ""
+      },
+      "args": {
+        "source_manifest_sha256": "dd8a7556b45ba35798d76cab4055c3622df75a7d65b0d3efe9a5e9c43e3c47cd",
+        "append_fault": null,
+        "append_seed": 41,
+        "hold_s": 20,
+        "detect_timeout_s": 360,
+        "agent": {
+          "backend": "openrouter",
+          "model": null,
+          "effort": "medium",
+          "providers": "darkbloom",
+          "max_llm_calls": 30,
+          "runbooks": true
+        },
+        "http_retry_policy": {
+          "max_attempts": 3,
+          "timeout_s": 180,
+          "backoff_s": 2,
+          "backoff": "exponential"
+        }
+      },
+      "incidents": [
+        {
+          "index": 0,
+          "fault_id": "flag-new-pricing",
+          "seed": 990931328,
+          "load": {
+            "name": "medium",
+            "rate": 20
+          },
+          "inject_offset_s": 35.9,
+          "noise": [
+            {
+              "kind": "noisy_deploy",
+              "service": "notifications",
+              "offset_s": -70.03655211014302,
+              "message": "Bump dependencies (#172)"
+            },
+            {
+              "kind": "benign_deploy",
+              "service": "inventory",
+              "offset_s": 12.110910998648308,
+              "message": "Refactor config loading (#378)"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "cost_definition": "Sum of provider-reported cost in parsed successful responses; not total billed cost. Crashes/retries and missing attempt telemetry make billing uncertain.",
+  "preflight": {
+    "index": 0,
+    "fault_id": "flag-new-pricing",
+    "status": "invalid",
+    "gate_waited_s": 150.2,
+    "gate_reason": "no traffic at gateway (rps=None)",
+    "injected_at": null,
+    "detected_at": null,
+    "detection_latency_s": null,
+    "first_alert": null,
+    "first_alert_expected": null,
+    "alerts_fired": [],
+    "pre_inject_alerts": [],
+    "noise_applied": [],
+    "revert_error": null,
+    "error": null,
+    "fault_params": {},
+    "agent": null
+  }
+}

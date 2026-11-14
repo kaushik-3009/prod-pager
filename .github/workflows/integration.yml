@@ -1,0 +1,36 @@
+name: Integration
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'sut/**'
+      - 'deploy/**'
+      - 'tests/integration/**'
+      - 'bench/**'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - 'Makefile'
+      - '.github/workflows/integration.yml'
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.5'
+      - run: uv sync --frozen --extra dev
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: sut/go.mod
+          cache-dependency-path: sut/go.sum
+      - run: make up
+      - run: make test-integration
+      - if: always()
+        run: make down

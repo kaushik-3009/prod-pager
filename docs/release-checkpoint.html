@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Pager — agentic incident investigation · 2026-11-14</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f5f3ec;
+  --paper-deep: #ebe8de;
+  --panel: #fffefa;
+  --line: #d4d3c9;
+  --ink: #222924;
+  --muted: #656d67;
+  --accent: #b64b32;
+  --accent-soft: #f0ded7;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --sans: Arial, "Helvetica Neue", sans-serif;
+  --serif: Georgia, "Times New Roman", serif;
+}
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+body { background: var(--paper); }
+a { color: #873a28; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.deck { display: grid; height: 100%; grid-template-rows: minmax(0, 1fr) auto; }
+.slides { position: relative; min-width: 0; min-height: 0; }
+.slide { display: none; width: 100%; height: 100%; min-width: 0; overflow: auto; padding: 5vh 7vw 4vh; animation: enter .22s ease-out; }
+.slide.active { display: flex; flex-direction: column; }
+@keyframes enter { from { opacity: .4; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.eyebrow { color: var(--accent); font-size: clamp(10px, 1vw, 13px); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+h1, h2, h3, p { margin-top: 0; }
+h1, h2, h3 { color: var(--ink); font-family: var(--serif); font-weight: 500; }
+h1 { max-width: 1050px; margin: .42em 0 .32em; font-size: clamp(42px, 7vw, 90px); letter-spacing: -.055em; line-height: .98; }
+h2 { margin: .35em 0 .5em; font-size: clamp(32px, 4.1vw, 58px); letter-spacing: -.04em; line-height: 1.02; }
+h3 { margin-bottom: .55em; font-size: clamp(18px, 1.7vw, 24px); }
+p, li { color: var(--muted); font-size: clamp(14px, 1.25vw, 18px); line-height: 1.5; }
+.lead { max-width: 900px; color: #414943; font-size: clamp(19px, 1.8vw, 26px); line-height: 1.35; }
+.mint, .blue, .amber, .red { color: var(--accent); }
+.mono { font-family: var(--mono); }
+.hero { position: relative; justify-content: center; }
+.hero-copy { position: relative; max-width: 1040px; }
+.tagrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.tag { padding: 7px 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 12px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 10px 0; }
+.grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.card { min-width: 0; padding: 17px 18px; border: 1px solid var(--line); background: var(--panel); }
+.card p:last-child { margin-bottom: 0; }
+.card pre { max-width: 100%; overflow-x: auto; padding: 12px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: 12px/1.45 var(--mono); }
+.architecture { margin: 10px 0 12px; overflow-x: auto; }
+.architecture svg { display: block; width: 100%; max-height: 44vh; padding: 12px; border: 1px solid var(--line); background: var(--paper-deep); }
+.caption { color: var(--muted); font-size: 12px; }
+.small { font-size: 13px; line-height: 1.45; }
+.callout { margin: 9px 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); color: var(--ink); font-size: 14px; line-height: 1.45; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin: 10px 0; }
+.step { min-width: 0; padding: 14px; border: 1px solid var(--line); background: var(--panel); }
+.step b { display: block; margin-bottom: 7px; color: var(--accent); font-size: 12px; }
+.step span { color: #414943; font-size: 13px; line-height: 1.4; }
+.statrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.stat { padding: 14px; border: 1px solid var(--line); background: var(--panel); }
+.stat strong { display: block; color: var(--accent); font-size: clamp(22px, 2.8vw, 38px); letter-spacing: -.04em; }
+.stat span { color: var(--muted); font-size: 12px; }
+table { width: 100%; margin: 12px 0; overflow: hidden; border-collapse: collapse; background: var(--panel); font-size: clamp(11px, 1vw, 14px); }
+th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--paper-deep); color: var(--ink); font-weight: 650; }
+td { color: #414943; }
+tr:last-child td { border-bottom: 0; }
+.pending, .slot { color: var(--accent); font-weight: 700; }
+.slot { font-style: italic; }
+.boundary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.boundary .card { min-height: 160px; }
+.boundary h3 { margin-bottom: 8px; }
+.footer { display: flex; align-items: center; justify-content: space-between; padding: 0 7vw 2vh; color: var(--muted); font-size: 11px; }
+.controls { display: flex; align-items: center; gap: 9px; }
+button { padding: 8px 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; font: inherit; }
+button:hover, button:focus-visible { border-color: var(--accent); color: var(--accent); outline: 2px solid transparent; }
+.progress { width: 90px; height: 3px; overflow: hidden; background: var(--line); }
+.progress i { display: block; width: 9.09%; height: 100%; background: var(--accent); transition: width .2s; }
+@media (max-width: 780px) {
+  .slide { padding: 4.5vh 6vw 3vh; }
+  .grid, .grid.two, .boundary { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .statrow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .architecture svg { width: 760px; max-width: none; max-height: 34vh; }
+  .architecture:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .footer { padding: 0 6vw 1.8vh; }
+  .footer > span:nth-child(2) { display: none; }
+  table { display: block; width: 100%; max-width: 100%; overflow-x: auto; white-space: normal; }
+}
+@media (max-width: 430px) {
+  .hero { justify-content: flex-start; padding-top: 11vh; }
+  .steps { grid-template-columns: 1fr; }
+  .statrow { grid-template-columns: 1fr 1fr; }
+  .slide { padding-right: 5vw; padding-left: 5vw; }
+  th, td { padding: 8px; font-size: 11px; }
+}
+@page { size: 16in 10in; margin: 0; }
+@media print {
+  html, body { height: auto; overflow: visible; background: #f5f3ec !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .deck { display: block; height: auto; }
+  .slides { position: static; }
+  .slide, .slide.active { display: flex !important; width: 16in; height: 10in; flex-direction: column; overflow: hidden; padding: .52in .9in; animation: none; page-break-after: always; break-after: page; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .footer { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<main class="deck" aria-label="Pager agentic investigation and twenty-fault reference study">
+<div class="slides">
+<section class="slide hero active" aria-label="Slide 1 of 11">
+  <div class="hero-copy">
+    <div class="eyebrow">Pager · agentic incident investigation · 2026-11-14</div>
+    <h1>An agent investigates.<br><span class="mint">A person decides.</span></h1>
+    <p class="lead">Pager's read-only investigator gathers telemetry and tests hypotheses, then writes a cited report. A typed model can review the report; action remains with a separate local operator.</p>
+    <div class="tagrow"><span class="tag">Read-only tools</span><span class="tag">Evidence-linked report</span><span class="tag">Typed report review</span><span class="tag">Separate operator decision</span></div>
+    <p class="callout"><b>20-FAULT REFERENCE COMPLETE.</b> All 20 physical faults were detected and reverted. In 60 MiMo investigations, 3 completed, 6 failed and 51 exceeded the deadline. The comparison also reuses 60 noncontemporaneous historical GLM rows.</p>
+    <p class="caption">Full scope, scoring rules and limits: <a href="MIMO20_REPORT.md">Twenty-fault reference report</a> · <a href="EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14">Evidence E16</a>.</p>
+  </div>
+</section>
+
+<section class="slide" aria-label="Slide 2 of 11">
+  <div class="eyebrow">01 / System boundaries</div><h2>One lab, separate responsibilities.</h2>
+  <div class="architecture" role="region" aria-label="Scrollable system architecture diagram" tabindex="0">
+    <svg viewBox="0 0 1120 390" role="img" aria-labelledby="arch-title arch-desc">
+      <title id="arch-title">Pager system and action boundary</title><desc id="arch-desc">Reversible faults affect the local service lab and observability produces evidence. The read-only investigator creates a cited report. An optional Liquid D1.1 check reads the report and cited excerpts but cannot alter it or approve an action. Ground truth stays in the evaluator. A separate local operator reviews a proposal before the guarded rollback executor can act.</desc>
+      <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5 0 9" fill="none" stroke="#656d67" stroke-width="1.5"/></marker><marker id="mint-arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5 0 9" fill="none" stroke="#b64b32" stroke-width="1.5"/></marker></defs>
+      <rect x="18" y="70" width="220" height="190" rx="2" fill="#fffefa" stroke="#d4d3c9"/><text x="128" y="110" fill="#222924" font-size="20" text-anchor="middle" font-weight="700">Service lab</text><text x="128" y="146" fill="#656d67" font-size="15" text-anchor="middle">7 services · reversible faults</text><text x="128" y="180" fill="#b64b32" font-size="14" text-anchor="middle">Synthetic incidents</text><text x="128" y="218" fill="#656d67" font-size="14" text-anchor="middle">Ground truth isolated</text>
+      <rect x="275" y="38" width="220" height="100" rx="2" fill="#ebe8de" stroke="#d4d3c9"/><text x="385" y="78" fill="#222924" font-size="18" text-anchor="middle" font-weight="700">Observability</text><text x="385" y="108" fill="#656d67" font-size="14" text-anchor="middle">metrics · logs · traces</text>
+      <rect x="275" y="175" width="220" height="84" rx="2" fill="#ebe8de" stroke="#d4d3c9"/><text x="385" y="211" fill="#222924" font-size="18" text-anchor="middle" font-weight="700">Alert group</text><text x="385" y="238" fill="#656d67" font-size="14" text-anchor="middle">firing condition</text>
+      <rect x="535" y="86" width="190" height="160" rx="2" fill="#f0ded7" stroke="#b64b32"/><text x="630" y="126" fill="#b64b32" font-size="20" text-anchor="middle" font-weight="700">Investigator</text><text x="630" y="161" fill="#414943" font-size="14" text-anchor="middle">read-only queries</text><text x="630" y="187" fill="#414943" font-size="14" text-anchor="middle">validated citations</text><text x="630" y="220" fill="#b64b32" font-size="13" text-anchor="middle">no write path</text>
+      <rect x="770" y="96" width="135" height="140" rx="2" fill="#fffefa" stroke="#d4d3c9"/><text x="837" y="135" fill="#222924" font-size="17" text-anchor="middle" font-weight="700">Report</text><text x="837" y="167" fill="#656d67" font-size="13" text-anchor="middle">cause · evidence</text><text x="837" y="191" fill="#656d67" font-size="13" text-anchor="middle">uncertainty</text><text x="837" y="215" fill="#656d67" font-size="13" text-anchor="middle">proposal</text>
+      <rect x="950" y="42" width="150" height="112" rx="2" fill="#f0ded7" stroke="#b64b32"/><text x="1025" y="79" fill="#b64b32" font-size="16" text-anchor="middle" font-weight="700">Local operator</text><text x="1025" y="108" fill="#414943" font-size="13" text-anchor="middle">review · approve/reject</text><text x="1025" y="132" fill="#414943" font-size="12" text-anchor="middle">single local user</text>
+      <rect x="950" y="193" width="150" height="112" rx="2" fill="#ebe8de" stroke="#d4d3c9"/><text x="1025" y="231" fill="#222924" font-size="16" text-anchor="middle" font-weight="700">Guarded executor</text><text x="1025" y="260" fill="#656d67" font-size="13" text-anchor="middle">local lab only</text><text x="1025" y="284" fill="#656d67" font-size="12" text-anchor="middle">revalidates before write</text>
+      <path d="M238 125H275M238 220H275M495 90C516 90 516 132 535 145M495 215C516 215 516 202 535 202M725 166H770" fill="none" stroke="#656d67" stroke-width="2" marker-end="url(#arrow)"/><path d="M905 124C932 124 925 98 950 98M1025 154V193" fill="none" stroke="#b64b32" stroke-width="2" marker-end="url(#mint-arrow)"/>
+      <text x="24" y="336" fill="#656d67" font-size="14">Benchmark scores only after reports are captured; agent never sees expected cause.</text>
+    </svg>
+  </div>
+  <p class="small">After the investigation report is saved, an optional Liquid D1.1 typed review checks the cited report and evidence excerpts. Its answer is advisory; it does not rewrite the report or pass approval to the operator.</p>
+  <div class="boundary"><article class="card"><h3 class="mint">Investigator</h3><p>Collects operational evidence and submits a structured report. Tools are read-only; benchmark truth stays unavailable during investigation.</p></article><article class="card"><h3 class="amber">Operator boundary</h3><p>A distinct local tool handles review and any approved local-lab write. It is not production authentication or an externally hosted control plane.</p></article></div>
+</section>
+
+<section class="slide" aria-label="Slide 3 of 11">
+  <div class="eyebrow">02 / The agentic investigation</div><h2>Choose evidence. Test hypotheses. Write a cited report.</h2>
+  <div class="steps">
+    <div class="step"><b>01 · Observe</b><span>Read the alert and locate the affected service path.</span></div>
+    <div class="step"><b>02 · Investigate</b><span>Select read-only metrics, logs, traces, changes and dependency tools.</span></div>
+    <div class="step"><b>03 · Compare</b><span>Check competing explanations against returned evidence; keep unknowns.</span></div>
+    <div class="step"><b>04 · Report</b><span>Save evidence IDs, RCA fields, remediation and status for offline scoring.</span></div>
+  </div>
+  <div class="grid two">
+    <article class="card"><h3 class="mint">Run the investigation CLI</h3><pre><code>pageragent investigate \
+  --alerts &lt;alerts.json&gt; --out runs/example/agent \
+  --incident-id example --backend openrouter \
+  --model z-ai/glm-5.3-flash --providers morph</code></pre><p class="small">Run from the installed project checkout. Provider calls use the configured environment and may incur charges.</p></article>
+    <article class="card"><h3 class="blue">Evidence stays inspectable</h3><p>The report contains service, mechanism, explanation, hypotheses, timeline, confidence, remediation, evidence references and unknowns. A citation must refer to evidence returned by a tool.</p><p class="small">Expected fault truth stays outside the investigator; the offline scorer evaluates saved reports afterward.</p></article>
+  </div>
+  <p class="callout">The agent investigates; it does not change service state. A report may be incomplete, wrong or unsupported, and those outcomes remain visible in scoring.</p>
+</section>
+
+<section class="slide" aria-label="Slide 4 of 11">
+  <div class="eyebrow">03 / Typed decision review · E15 and E16</div><h2>A second model checks support, not truth.</h2>
+  <div class="grid two">
+    <article class="card"><h3 class="mint">E15 · one saved response</h3><p>Liquid D1.1 reviewed a GLM report about the notifications timeout change. It returned <b>supported</b>: 93.1% supported, 6.9% needs more investigation. Decision concentration was 86.2%; that model output is not calibration.</p><p>Six cited IDs were included; E5 was excerpted. The report retained unknowns about the prior timeout, latency history and delayed versus lost events.</p><p class="small">The successful response reported US$0.00003656. Three compatibility requests retained US$0.00010968 combined; two earlier adapter-validation responses failed.</p></article>
+    <article class="card"><h3 class="blue">E16 · historical GLM report batch</h3><p>Ten available reports were reviewed; ten missing reports were skipped without calls. All ten assessments were <b>supported</b>. Six reports matched both primary diagnostic fields; four passed strict RCA.</p><p>Two additional reports matched both fields but ended budget-exhausted. Four other reports had at least one field mismatch. These counts use different rules and are not an accuracy or false-positive rate.</p><p class="small">Batch usage: US$0.00044878; cumulative with E15 compatibility calls: US$0.00055846.</p></article>
+  </div>
+  <p class="callout"><b>Advisory only.</b> Liquid receives the report and bounded cited excerpts, not fault truth. It cannot modify the report or authorize rollback. The separate operator reviews any action proposal.</p>
+  <p class="caption"><a href="EVIDENCE.md#e15-liquid-decision-check-and-mimo-tool-compatibility-2026-11-14">E15 · one live response</a> · <a href="EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14">E16 · ten-report batch</a> · MiMo had 20 missing reports and no Liquid review calls.</p>
+</section>
+
+<section class="slide" aria-label="Slide 5 of 11">
+  <div class="eyebrow">04 / Guardrails</div><h2>Bounded investigation, durable evidence.</h2>
+  <div class="statrow">
+    <div class="stat"><strong>30</strong><span>logical calls per condition, including finalization</span></div>
+    <div class="stat"><strong>120 s</strong><span>investigation deadline</span></div>
+    <div class="stat"><strong>64 KiB</strong><span>maximum serialized local request envelope</span></div>
+    <div class="stat"><strong>4,096</strong><span>output token cap per response</span></div>
+  </div>
+  <div class="grid two">
+    <article class="card"><h3 class="blue">Durable request journal</h3><p>Each outbound request is reserved before dispatch and recorded with its outcome. Unknown outcomes keep their reservation; automatic retry is blocked when delivery may have occurred.</p></article>
+    <article class="card"><h3 class="mint">Typed report and citations</h3><p>Saved reports are validated against a schema and cited tool evidence. Scoring runs afterward and keeps failed, incomplete and invalid reports in the denominator.</p></article>
+  </div>
+  <p class="small">Each MiMo condition used one HTTP attempt per request, a 64 KiB request envelope, and the provider route order Darkbloom → Xiaomi → DeepInfra. These are local bounds; they do not guarantee provider billing totals.</p>
+  <p class="callout">The investigator has read-only tools. The separate approval workflow revalidates local deployment state immediately before an approved lab write.</p>
+</section>
+
+<section class="slide" aria-label="Slide 6 of 11">
+  <div class="eyebrow">05 / Twenty-fault reference</div><h2>Matched specifications; different physical runs.</h2>
+  <div class="statrow"><div class="stat"><strong>20</strong><span>selected physical faults · one per fault family</span></div><div class="stat"><strong>20 / 20</strong><span>detected and reverted</span></div><div class="stat"><strong>3 × 20</strong><span>new MiMo condition records</span></div><div class="stat"><strong>60</strong><span>historical GLM rows reused</span></div></div>
+  <div class="grid two"><article class="card"><h3 class="mint">Paired by specification</h3><p>The selection fixed one earlier specification for each of 20 portable fault families. New MiMo runs reused the same seed, load, noise and offsets as selected GLM rows.</p></article><article class="card"><h3 class="amber">Not contemporaneous</h3><p>MiMo ran on new physical incidents; the GLM data came from historical runs. Telemetry and provider conditions could differ. The comparison supports no causal claim or model ranking.</p></article></div>
+  <p class="callout">All 20 were detected and reverted, with no recorded revert error. Each physical fault generated three MiMo strategy observations; this is not 60 independent physical faults.</p>
+  <p class="caption">Protocol: <a href="MIMO20_PROTOCOL.md">selection and run controls</a> · Full report: <a href="MIMO20_REPORT.md">20-fault results and definitions</a> · <a href="EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14">Evidence E16</a>.</p>
+</section>
+
+<section class="slide" aria-label="Slide 7 of 11">
+  <div class="eyebrow">06 / Investigation outcomes</div><h2>Reports, status and strict scoring.</h2>
+  <table><thead><tr><th>Strategy</th><th>GLM status<br>C / F / B / D</th><th>MiMo status<br>C / F / B / D</th><th>Valid reports<br>GLM · MiMo</th><th>GLM service / mechanism<br>among valid</th><th>MiMo service / mechanism<br>among valid</th><th>Strict RCA<br>GLM · MiMo</th><th>Remediation<br>GLM · MiMo</th></tr></thead><tbody>
+    <tr><td>Tool agent</td><td>4 / 0 / 14 / 2</td><td>0 / 0 / 0 / 20</td><td>10/20 · 0/20</td><td>9/10 · 7/10</td><td>0/0 · 0/0</td><td>4/20 · 0/20</td><td>3/20 · 0/20</td></tr>
+    <tr><td>Single prompt</td><td>17 / 3 / 0 / 0</td><td>3 / 6 / 0 / 11</td><td>17/20 · 3/20</td><td>15/17 · 9/17</td><td>3/3 · 1/3</td><td>9/20 · 1/20</td><td>12/20 · 3/20</td></tr>
+    <tr><td>Without runbooks</td><td>2 / 0 / 15 / 3</td><td>0 / 0 / 0 / 20</td><td>11/20 · 0/20</td><td>10/11 · 9/11</td><td>0/0 · 0/0</td><td>1/20 · 0/20</td><td>1/20 · 0/20</td></tr>
+  </tbody></table>
+  <p class="small">Status order: complete / failed / budget exhausted / deadline. Valid requires a persisted report, valid schema and citations. Field matches use valid reports only; 0/0 means none were comparable. Strict RCA also requires complete status and both fields; remediation requires complete status and an exact accepted action/target. On narrow screens, scroll the table horizontally for later columns.</p>
+  <p class="callout">These are matched specifications, not contemporaneous runs. The table retains all 20 observations per condition, including failures and deadlines. It supports no model ranking.</p>
+  <p class="caption">Full definitions and rows: <a href="MIMO20_REPORT.md">MIMO20 report</a> · historical GLM conditions and new MiMo conditions are reported separately.</p>
+</section>
+
+<section class="slide" aria-label="Slide 8 of 11">
+  <div class="eyebrow">07 / Provider and request record</div><h2>Parsed usage with unknowns retained.</h2>
+  <div class="statrow"><div class="stat"><strong>281</strong><span>parsed MiMo responses</span></div><div class="stat"><strong>$0.148494375216</strong><span>parsed-response cost</span></div><div class="stat"><strong>51</strong><span>unknown request reservations</span></div><div class="stat"><strong>$0.561</strong><span>reserved against unknown outcomes</span></div></div>
+  <div class="grid two"><article class="card"><h3 class="mint">Provider identity on parsed responses</h3><p>240 responses identified Darkbloom, 41 Xiaomi and 0 DeepInfra. This coverage describes parsed responses only; it does not identify the provider for failed or unknown requests.</p><p class="small">No reservation remained pending, and no HTTP 402 circuit stop was recorded in this run.</p></article><article class="card"><h3 class="amber">Unknown is not zero</h3><p>The ledger retains 51 request reservations with unknown outcomes totaling $0.561. Parsed response costs are not an invoice total, and provider identity is not inferred where the response was not parsed.</p><p class="small">Cost amounts shown here are reported at source precision in the full report.</p></article></div>
+  <p class="callout">No provider ranking: 20 selected faults on one lab host, with noncontemporaneous replays and different live provider conditions.</p>
+  <p class="caption">Per-condition cost coverage and parsed response counts: <a href="MIMO20_REPORT.md">MIMO20 report · Provider and cost coverage</a> · <a href="EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14">E16</a>.</p>
+</section>
+
+<section class="slide" aria-label="Slide 9 of 11">
+  <div class="eyebrow">08 / Historical appendix · E14</div><h2>The funding-stopped 100-case cohort.</h2>
+  <div class="statrow"><div class="stat"><strong>77</strong><span>physical faults injected</span></div><div class="stat"><strong>74</strong><span>detected · 3 missed</span></div><div class="stat"><strong>444</strong><span>paired observer invocations</span></div><div class="stat"><strong>22</strong><span>unrun · plus 1 cancelled before injection</span></div></div>
+  <p class="lead">All three detection misses were <code class="mono">db-connection-hog</code>. Five HTTP 402 responses occurred in case 076; two Anthropic HTTP 429 responses occurred in case 052. The evidence does not establish a general provider cause.</p>
+  <p class="callout">This is an archived partial cohort, not the current 20-fault result and not a 100-case completion claim. Keep its outcomes separate from the new physical replays.</p>
+  <p class="caption">Report: <a href="M4_REPORT.md">M4 funding-stop analysis</a> · <a href="EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11">E14 evidence</a> · <a href="../evidence/m4-funding-stop-20261111.tar.gz">sanitized source archive</a>.</p>
+</section>
+
+<section class="slide" aria-label="Slide 10 of 11">
+  <div class="eyebrow">07 / M5 local operator boundary</div><h2>Proposal, operator decision,<br>guarded local action.</h2>
+  <div class="steps"><div class="step"><b>01 · Proposal</b><span>Bind report, transcript, deployment versions and evidence hashes.</span></div><div class="step"><b>02 · Review</b><span>Operator inspects evidence, uncertainty, target and rollback snapshot.</span></div><div class="step"><b>03 · Decision</b><span>Approve or reject; journal records local principal and expiry.</span></div><div class="step"><b>04 · Revalidate</b><span>Executor checks state again before any approved lab write.</span></div></div>
+  <div class="grid two"><article class="card"><h3 class="mint">M5 · recovery recorded</h3><p>On attempt three, the automated local operator explicitly accepted a valid cited report with <code>budget_exhausted</code> status. The rollback executed; after the worker exited, the parent reconciled the journal to <code>executed</code>. Duplicate execution was rejected and the health gate passed after 170.19 seconds.</p></article><article class="card"><h3 class="amber">Retained failures and scoring</h3><p>The first two attempts produced no report or action and remain in the record. The third report's service, mechanism and rollback fields matched the fault, but its incomplete status keeps strict completion-based RCA and remediation scores false.</p></article></div>
+  <p class="small">All three M5 ledgers record $0.03203941554 measured and one $0.011 unknown reservation. Approval was by an automated demo operator, not a human. This demonstrates the local action and recovery path only.</p>
+  <p class="caption">Details: <a href="EVIDENCE.md#e17-guarded-rollback-and-crash-recovery-2026-11-14">Evidence E17</a> · <a href="../evidence/m5-rollback-20261114.tar.gz">M5 archive</a>.</p>
+</section>
+
+<section class="slide" aria-label="Slide 11 of 11">
+  <div class="eyebrow">10 / M6 targeted reserve pilot</div><h2>Four investigations timed out.</h2>
+  <div class="statrow"><div class="stat"><strong>2</strong><span>physical faults · both detected and reverted</span></div><div class="stat"><strong>4 / 4</strong><span>deadline-exceeded investigations</span></div><div class="stat"><strong>0</strong><span>reports across both reserve conditions</span></div><div class="stat"><strong>≈ $0.0108</strong><span>measured request charges</span></div></div>
+  <div class="grid two"><article class="card"><h3 class="mint">Two reserve settings</h3><p>Both conditions scored 0/2 strict RCA and 0/2 remediation. The 60-second reserve emitted budget markers on both final attempts, but each still timed out at the deadline.</p></article><article class="card"><h3 class="amber">No improvement conclusion</h3><p>With no reports from either condition, this pilot cannot measure report quality or a reliable completion effect. It covers two selected fault cases and supports no general mitigation claim.</p></article></div>
+  <p class="small">Ledger detail (USD): $0.010829647224 measured; four unknown reservations total $0.044. Parsed costs were $0.006092695224 for reserve 0 and $0.004736952 for reserve 60.</p>
+  <p class="callout">The campaign scorecard is closed. The two reserve settings both timed out without reports; no improvement delta is established.</p>
+  <p class="caption">Final report: <a href="FINALIZATION_REPORT.md">M6 reserve pilot</a> · <a href="EVIDENCE.md#e18-finalization-reserve-pilot-2026-11-14">Evidence E18</a> · <a href="../evidence/m6-finalization-20261114.tar.gz">campaign archive</a> · SHA-256 <code class="mono">7ea8ccfd1536a83a585f19a313e6f7a3814f45b28c3031baf48c2a97b6afe988</code>.</p>
+  <p class="small">Across MIMO20, M5 and M6, results cover selected synthetic faults on one host; the runs are not contemporaneous. No production performance, calibrated accuracy, causal comparison or provider ranking is claimed. Source remains private; public hosting is unverified.</p>
+  <p class="caption">Study details: <a href="MIMO20_REPORT.md">MIMO20 results</a> · <a href="MIMO20_PROTOCOL.md">protocol</a> · <a href="EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14">E16</a> · <a href="EVIDENCE.md#e17-guarded-rollback-and-crash-recovery-2026-11-14">E17</a>.</p>
+  <p class="caption">MIMO20 source <code class="mono">1b75219b48802d5bd0638b45d900024d0277e633</code> · archive SHA-256 <code class="mono">7163f54a1ae47eaf50f3caecaca3b30c814b1cb9a62e602888f136e4c4cc92a3</code>.</p>
+</section>
+</div>
+<footer class="footer"><span id="counter" aria-live="polite">01 / 11</span><span>← → / PageUp / PageDown · swipe · Print / Save as PDF</span><div class="controls"><button id="prev" type="button" aria-label="Previous slide">←</button><div class="progress" aria-hidden="true"><i id="bar"></i></div><button id="next" type="button" aria-label="Next slide">→</button></div></footer>
+</main>
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  const counter = document.querySelector('#counter');
+  const bar = document.querySelector('#bar');
+  let current = 0;
+  function show(index, updateHash = true) {
+    current = Math.max(0, Math.min(slides.length - 1, index));
+    slides.forEach((slide, i) => {
+      slide.classList.toggle('active', i === current);
+      slide.setAttribute('aria-hidden', String(i !== current));
+      if (i === current) slide.scrollTop = 0;
+    });
+    counter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+    bar.style.width = `${((current + 1) / slides.length) * 100}%`;
+    if (updateHash) history.replaceState(null, '', `#slide-${current + 1}`);
+  }
+  document.querySelector('#prev').addEventListener('click', () => show(current - 1));
+  document.querySelector('#next').addEventListener('click', () => show(current + 1));
+  document.addEventListener('keydown', event => {
+    if (['ArrowRight', 'PageDown', ' '].includes(event.key)) { event.preventDefault(); show(current + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); show(current - 1); }
+    if (event.key === 'Home') show(0);
+    if (event.key === 'End') show(slides.length - 1);
+  });
+  addEventListener('hashchange', () => {
+    const target = Number(location.hash.match(/slide-(\d+)/)?.[1] || 1) - 1;
+    show(target, false);
+  });
+  let touchX = null;
+  document.addEventListener('touchstart', event => { touchX = event.changedTouches[0].screenX; }, {passive:true});
+  document.addEventListener('touchend', event => {
+    if (touchX === null) return;
+    const delta = event.changedTouches[0].screenX - touchX;
+    if (Math.abs(delta) > 55) show(current + (delta < 0 ? 1 : -1));
+    touchX = null;
+  }, {passive:true});
+  const initial = Number(location.hash.match(/slide-(\d+)/)?.[1] || 1) - 1;
+  show(initial, false);
+})();
+
+let printLinkTargets = [];
+addEventListener('beforeprint', () => {
+  printLinkTargets = [...document.querySelectorAll('a[href]')].map((link) => [link, link.getAttribute('href')]);
+  printLinkTargets.forEach(([link]) => link.removeAttribute('href'));
+});
+addEventListener('afterprint', () => {
+  printLinkTargets.forEach(([link, href]) => link.setAttribute('href', href));
+  printLinkTargets = [];
+});
+</script>
+</body>
+</html>

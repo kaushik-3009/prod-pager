@@ -12,7 +12,16 @@ from typing import Any
 
 import pytest
 
-from pageragent.graph import REPORT_TOOL, Budget, Investigator, Transcript, run
+from pageragent.graph import (
+    REPORT_TOOL,
+    Budget,
+    Investigator,
+    RequestInterrupted,
+    Transcript,
+    initial_state,
+    run,
+    run_single,
+)
 from pageragent.llm import ScriptedModel
 from pageragent.tools.base import MAX_TEXT_CHARS, Tool, ToolResult
 
@@ -165,6 +174,30 @@ def test_happy_path_tool_then_report() -> None:
     assert state["report_attempts"] == 1
 
 
+def test_usage_tracks_cost_and_provider_per_call() -> None:
+    first = response(tool_call("x"))
+    first.update(model="glm", provider="Relace")
+    first["usage"]["cost_usd"] = 0.01
+    second = response(submit())
+    second.update(model="glm", provider="Morph")
+    second["usage"]["cost_usd"] = 0.02
+    state = run(investigator(ScriptedModel([first, second])), "usage", "alert")
+    assert state["usage"]["cost_usd"] == pytest.approx(0.03)
+    assert state["usage"]["model_calls"] == [
+        {"model": "glm", "provider": "Relace", "cost_usd": 0.01},
+        {"model": "glm", "provider": "Morph", "cost_usd": 0.02},
+    ]
+
+
+def test_missing_cost_makes_total_unknown() -> None:
+    first = response(tool_call("x"))  # no provider-reported cost
+    second = response(submit())
+    second["usage"]["cost_usd"] = 0.02
+    state = run(investigator(ScriptedModel([first, second])), "unknown-cost", "alert")
+    assert state["usage"]["cost_usd"] is None
+    assert [call["cost_usd"] for call in state["usage"]["model_calls"]] == [None, 0.02]
+
+
 def test_tool_result_message_carries_evidence_id() -> None:
     model = ScriptedModel([response(tool_call("x", tid="tu1")), response(submit())])
     state = run(investigator(model), "inc-2", "alert")
@@ -266,11 +299,35 @@ def test_three_invalid_reports_in_a_row_fail() -> None:
 # ---- budget --------------------------------------------------------------------
 
 
+def test_oversized_request_is_rejected_before_journal_or_model(tmp_path: Path) -> None:
+    import sqlite3
+
+    model = ScriptedModel([])
+    cp = tmp_path / "cap.sqlite"
+    state = run(
+        investigator(model, budget=Budget(max_request_bytes=1)), "oversized", "alert", checkpoint_path=cp
+    )
+    assert state["status"] == "budget_exhausted"
+    assert model.calls == 0
+    with sqlite3.connect(str(cp) + ".requests.sqlite") as db:
+        assert db.execute("SELECT count(*) FROM requests").fetchone()[0] == 0
+
+
+def test_cost_reservation_refuses_unbounded_or_unaffordable_request() -> None:
+    with pytest.raises(ValueError, match="per-request"):
+        Budget(max_cost_usd=1)
+    model = ScriptedModel([response(submit())])
+    state = run(
+        investigator(model, budget=Budget(max_cost_usd=0.1, max_request_cost_usd=0.2)), "cost", "alert"
+    )
+    assert state["status"] == "budget_exhausted"
+    assert model.calls == 0
+
+
 def test_budget_forces_final_submit_with_budget_note() -> None:
     model = ScriptedModel(
         [
             response(tool_call("a", tid="tu1")),
-            response(tool_call("b", tid="tu2")),
             response(submit()),  # the forced call
         ]
     )
@@ -279,12 +336,12 @@ def test_budget_forces_final_submit_with_budget_note() -> None:
     assert state["status"] == "budget_exhausted"
     assert state["report"] is not None
     assert state["report"]["root_cause"]["mechanism"] == "missing_index"
-    assert model.calls == 3
+    assert model.calls == 2
 
     # ScriptedModel keeps a reference to the list it was given, and the graph appends the
     # forced assistant reply to that same list afterwards, so search for the note instead
     # of assuming it is the last message.
-    forced_messages = model.seen[2]
+    forced_messages = model.seen[1]
     notes = [
         b["text"]
         for m in forced_messages
@@ -300,7 +357,6 @@ def test_budget_forced_call_without_submit_leaves_report_empty() -> None:
     model = ScriptedModel(
         [
             response(tool_call("a", tid="tu1")),
-            response(tool_call("b", tid="tu2")),
             response(text("I cannot tell yet.")),
         ]
     )
@@ -308,7 +364,7 @@ def test_budget_forced_call_without_submit_leaves_report_empty() -> None:
 
     assert state["status"] == "budget_exhausted"
     assert state["report"] is None
-    assert model.calls == 3
+    assert model.calls == 2
 
 
 def test_text_only_reply_gets_nudge_and_loop_continues() -> None:
@@ -386,6 +442,33 @@ def test_transcript_records_events_and_replays_to_same_report(tmp_path: Path) ->
     assert second["report"] == first["report"]
 
 
+def test_real_morph_transcript_replays_budget_exhaustion() -> None:
+    fixtures = Path(__file__).parent / "fixtures"
+    path = fixtures / "morph-flag.jsonl"
+    expected = json.loads((fixtures / "morph-flag-expected.json").read_text())
+    events = [json.loads(line) for line in path.read_text().splitlines()]
+    recorded_tools = [event for event in events if event["kind"] == "tool"]
+    seen: list[tuple[str, dict[str, Any]]] = []
+
+    def recorded_tool(name: str) -> Tool:
+        def invoke(**kwargs: Any) -> ToolResult:
+            seen.append((name, kwargs))
+            event = recorded_tools[len(seen) - 1]
+            return ToolResult(text=event["text"], ok=event["ok"], raw=event.get("raw"))
+
+        return Tool(name=name, description="Recorded result", input_schema=EMPTY_SCHEMA, fn=invoke)
+
+    tools = [recorded_tool(name) for name in sorted({event["name"] for event in recorded_tools})]
+    model = ScriptedModel.from_transcript(path)
+    # Historical recording used 30 investigative calls plus one forced call.
+    state = run(investigator(model, tools, Budget(max_llm_calls=31)), "morph-replay", "replay")
+
+    assert model.calls == len(model.responses)
+    assert seen == [(event["name"], event["input"]) for event in recorded_tools]
+    assert state["status"] == expected["status"] == "budget_exhausted"
+    assert state["report"] == expected["report"]
+
+
 # ---- checkpointing -------------------------------------------------------------
 
 
@@ -417,13 +500,114 @@ def test_checkpoint_resume_does_not_repeat_llm_or_tool_calls(tmp_path: Path) -> 
     fresh = ScriptedModel([response(submit())])
     state = run(investigator(fresh, [metrics_tool(log)]), "inc-13", "alert", checkpoint_path=cp)
 
-    assert state["status"] == "complete"
-    assert state["report"] is not None
-    assert fresh.calls == 1  # only the response that was never served before the crash
+    assert state["status"] == "failed"
+    assert state["report"] is None
+    assert fresh.calls == 0  # The interrupted request may have reached the provider.
     assert log == ["x"]  # the tool ran exactly once overall
     assert state["evidence"]["E1"]["tool"] == "metrics"
     assert state["usage"]["tool_calls"] == 1
-    assert state["usage"]["llm_calls"] == 2  # one served before the crash, one after resume
+    assert state["usage"]["llm_calls"] == 1  # Only confirmed responses are counted.
+
+
+def test_request_journal_replays_completed_and_rejects_changed_request(tmp_path: Path) -> None:
+    cp = tmp_path / "journal.sqlite"
+    state = initial_state("journal", "alert")
+    first = ScriptedModel([response(text("saved"))])
+    recorded, used = run_single(investigator(first), state, state["messages"], cp)
+    replay = ScriptedModel([])
+    cached, replayed_usage = run_single(investigator(replay), state, state["messages"], cp)
+    assert cached == recorded and replayed_usage == used
+    assert replay.calls == 0
+    with pytest.raises(RequestInterrupted, match="changed"):
+        run_single(investigator(replay), state, [{"role": "user", "content": "different"}], cp)
+
+
+def test_deadline_interrupts_model_and_blocks_retry(tmp_path: Path) -> None:
+    import signal
+
+    entered = False
+
+    class SlowModel(ScriptedModel):
+        def create(
+            self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+        ) -> dict[str, Any]:
+            nonlocal entered
+            entered = True
+            signal.raise_signal(signal.SIGALRM)
+            raise AssertionError("deadline signal did not interrupt request")
+
+    cp = tmp_path / "deadline.sqlite"
+    state = run(investigator(SlowModel([])), "deadline", "alert", checkpoint_path=cp, deadline_s=30)
+    assert state["status"] == "deadline_exceeded"
+    assert entered
+    fresh = ScriptedModel([])
+    again = run(investigator(fresh), "deadline", "alert", checkpoint_path=cp)
+    assert again["status"] == "failed" and fresh.calls == 0
+
+
+def test_single_request_deadline_propagates(tmp_path: Path) -> None:
+    import signal
+
+    from pageragent.graph import InvestigationInterrupted
+
+    class SlowModel(ScriptedModel):
+        def create(
+            self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+        ) -> dict[str, Any]:
+            signal.raise_signal(signal.SIGALRM)
+            raise AssertionError("deadline signal did not interrupt request")
+
+    state = initial_state("single-deadline", "alert")
+    with pytest.raises(InvestigationInterrupted) as caught:
+        run_single(investigator(SlowModel([])), state, state["messages"], tmp_path / "cp", deadline_s=30)
+    assert caught.value.status == "deadline_exceeded"
+    with pytest.raises(RequestInterrupted, match="outcome unknown"):
+        run_single(investigator(ScriptedModel([])), state, state["messages"], tmp_path / "cp")
+
+
+def test_nested_deadline_includes_time_spent_collecting_evidence() -> None:
+    import time
+
+    from pageragent.graph import InvestigationInterrupted, deadline_scope
+
+    start = time.monotonic()
+    with pytest.raises(InvestigationInterrupted) as caught, deadline_scope(0.3):
+        time.sleep(0.18)  # Evidence collection precedes the model request.
+        with deadline_scope(0.3):
+            time.sleep(1)
+    assert caught.value.status == "deadline_exceeded"
+    assert time.monotonic() - start < 0.43
+
+
+def test_nested_deadline_restores_remaining_outer_time() -> None:
+    import signal
+    import time
+
+    from pageragent.graph import deadline_scope
+
+    with deadline_scope(0.5):
+        with deadline_scope(0.4):
+            time.sleep(0.1)
+        remaining, _ = signal.getitimer(signal.ITIMER_REAL)
+        assert 0 < remaining < 0.46
+
+
+def test_cancelled_request_records_terminal_status(tmp_path: Path) -> None:
+    import os
+    import signal
+
+    class CancelledModel(ScriptedModel):
+        def create(
+            self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+        ) -> dict[str, Any]:
+            os.kill(os.getpid(), signal.SIGTERM)
+            raise AssertionError("signal did not interrupt the request")
+
+    previous = signal.getsignal(signal.SIGTERM)
+    state = run(investigator(CancelledModel([])), "cancel", "alert", checkpoint_path=tmp_path / "cp")
+    assert state["status"] == "cancelled"
+    assert state["usage"]["cost_usd"] is None
+    assert signal.getsignal(signal.SIGTERM) == previous
 
 
 def test_rerun_of_finished_incident_returns_state_without_model_call(tmp_path: Path) -> None:
@@ -443,6 +627,31 @@ def test_rerun_of_finished_incident_returns_state_without_model_call(tmp_path: P
     assert again["status"] == "complete"
     assert again["report"] == first["report"]
 
+    with pytest.raises(ValueError, match="identity"):
+        run(investigator(idle), "inc-14", "changed alert", checkpoint_path=cp)
+    with pytest.raises(ValueError, match="identity"):
+        run(investigator(ScriptedModel([], name="other")), "inc-14", "alert", checkpoint_path=cp)
+    assert idle.calls == 0
+
+
+def test_investigate_resumes_original_context_and_rejects_changed_alerts(tmp_path: Path) -> None:
+    from pageragent.__main__ import investigate
+
+    out, cp = tmp_path / "out", tmp_path / "cp.sqlite"
+    first = ScriptedModel([response(text("no report"))])
+    budget = Budget(max_llm_calls=1)
+    state = investigate([], out, "cli-resume", first, budget=budget, checkpoint=cp)
+    assert state["status"] == "budget_exhausted"
+    saved = json.loads((out / "context.json").read_text())
+    again = ScriptedModel([])
+    resumed = investigate([], out, "cli-resume", again, budget=budget, checkpoint=cp)
+    assert resumed["status"] == "budget_exhausted" and again.calls == 0
+    assert json.loads((out / "context.json").read_text()) == saved
+    with pytest.raises(ValueError, match="context differs"):
+        investigate(
+            [{"labels": {"alertname": "changed"}}], out, "cli-resume", again, budget=budget, checkpoint=cp
+        )
+
 
 # ---- construction --------------------------------------------------------------
 
@@ -456,3 +665,63 @@ def test_investigator_rejects_reserved_report_tool_name() -> None:
     )
     with pytest.raises(ValueError, match="reserved"):
         Investigator(model=ScriptedModel([]), tools=[reserved], system_prompt="system")
+
+
+def test_finalization_reserve_routes_at_boundary(monkeypatch: Any) -> None:
+    from pageragent import graph
+
+    clock = [0.0]
+    monkeypatch.setattr(graph.time, "monotonic", lambda: clock[0])
+
+    class TimedModel(ScriptedModel):
+        def create(self, system: str, messages: Any, tools: Any) -> dict[str, Any]:
+            result = super().create(system, messages, tools)
+            clock[0] = 60.0
+            return result
+
+    model = TimedModel([response(tool_call("q")), response(submit())])
+    state = run(
+        investigator(model, [metrics_tool()], Budget(reserve_final_seconds=60)),
+        "reserve",
+        "alert",
+        deadline_s=120,
+    )
+    assert state["status"] == "budget_exhausted"
+    assert state["report"] is not None
+    assert len(model.seen) == 2
+    assert "Budget exhausted" in str(model.seen[1])
+
+
+def test_zero_reserve_preserves_normal_calls(monkeypatch: Any) -> None:
+    from pageragent import graph
+
+    monkeypatch.setattr(graph.time, "monotonic", lambda: 100.0)
+    model = ScriptedModel([response(tool_call("q")), response(submit())])
+    state = run(investigator(model, [metrics_tool()]), "no-reserve", "alert", deadline_s=120)
+    assert state["status"] == "complete"
+    assert "Budget exhausted" not in str(model.seen[1])
+
+
+def test_finalization_reserve_cannot_bypass_cost_limit() -> None:
+    model = ScriptedModel([response(submit())])
+    inv = investigator(
+        model, budget=Budget(max_cost_usd=0.1, max_request_cost_usd=0.2, reserve_final_seconds=60)
+    )
+    inv.finalization_at = 0
+    state = initial_state("limited", "alert")
+    assert inv.node_llm(state)["status"] == "budget_exhausted"
+    assert inv.node_force(state)["status"] == "budget_exhausted"
+    assert not model.seen
+
+
+@pytest.mark.parametrize("value", [True, -1, float("nan"), float("inf")])
+def test_finalization_reserve_rejects_invalid_values(value: float) -> None:
+    with pytest.raises(ValueError, match="finalization reserve"):
+        Budget(reserve_final_seconds=value)
+
+
+@pytest.mark.parametrize("deadline", [None, 60, 59])
+def test_finalization_reserve_requires_longer_deadline(deadline: float | None) -> None:
+    inv = investigator(ScriptedModel([]), budget=Budget(reserve_final_seconds=60))
+    with pytest.raises(ValueError, match="longer finite deadline"):
+        run(inv, "invalid-reserve", "alert", deadline_s=deadline)

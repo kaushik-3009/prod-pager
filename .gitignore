@@ -7,5 +7,11 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 agent.db
+*.db.key
+*.db.web-token
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
 .env
 *.egg-info/
+dist/

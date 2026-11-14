@@ -1,0 +1,159 @@
+
+### make test-unit
+cd sut && go test -count=1 ./...
+?   	pager/sut/cmd/sut	[no test files]
+ok  	pager/sut/internal/config	0.002s
+?   	pager/sut/internal/flags	[no test files]
+ok  	pager/sut/internal/httpx	0.055s
+?   	pager/sut/internal/obs	[no test files]
+ok  	pager/sut/internal/ratelimit	0.002s
+ok  	pager/sut/internal/release	0.002s
+ok  	pager/sut/internal/roles	0.006s
+?   	pager/sut/internal/store	[no test files]
+make test-py
+make[1]: Entering directory '/workspace/prod-pager'
+.venv/bin/pytest -q
+........................................................................ [ 82%]
+...............                                                          [100%]
+87 passed in 0.98s
+make[1]: Leaving directory '/workspace/prod-pager'
+make test-rules
+make[1]: Entering directory '/workspace/prod-pager'
+docker run --rm --entrypoint promtool -v /workspace/prod-pager/deploy/prometheus:/p:ro -w /p/tests prom/prometheus:v3.5.0 test rules slo_test.yml
+  SUCCESS
+
+make[1]: Leaving directory '/workspace/prod-pager'
+
+
+### make lint
+cd sut && golangci-lint run ./...
+0 issues.
+.venv/bin/ruff check bench agent
+All checks passed!
+.venv/bin/ruff format --check bench agent
+33 files already formatted
+make check-config
+make[1]: Entering directory '/workspace/prod-pager'
+docker run --rm --entrypoint promtool -v /workspace/prod-pager/deploy/prometheus:/p:ro prom/prometheus:v3.5.0 check config /p/prometheus.yml
+Checking /p/prometheus.yml
+ SUCCESS: /p/prometheus.yml is valid prometheus config file syntax
+
+docker run --rm --entrypoint promtool -v /workspace/prod-pager/deploy/prometheus:/p:ro prom/prometheus:v3.5.0 check rules /p/rules/slo.yml
+Checking /p/rules/slo.yml
+  SUCCESS: 26 rules found
+
+docker run --rm --entrypoint amtool -v /workspace/prod-pager/deploy/alertmanager:/a:ro prom/alertmanager:v0.28.1 check-config /a/alertmanager.yml
+Checking '/a/alertmanager.yml'  SUCCESS
+Found:
+ - global config
+ - route
+ - 1 inhibit rules
+ - 1 receivers
+ - 0 templates
+
+docker compose -f deploy/compose.yaml config -q && echo "compose: OK"
+compose: OK
+make[1]: Leaving directory '/workspace/prod-pager'
+
+
+### final functional smoke
+request flow
+  ok  login with seeded user returns a token
+  ok  wrong password is rejected with 401
+  ok  order without token is rejected with 401
+  ok  products returns 50 items
+  ok  place order returns 201 (got 201 {'order_id': 2015321, 'total_cents': 916})
+  ok  gateway returns an X-Trace-Id
+  ok  new order is listed with status paid
+metrics
+  ok  request metrics present for ['auth', 'gateway', 'inventory', 'notifications', 'orders', 'payments', 'provider']
+  ok  worker acknowledged queue messages
+  ok  all 9 scrape targets up
+  ok  12 alerting rules loaded
+traces
+  ok  trace be0afdf9515f0d782a0f3999c1e7b076 spans 8 services: ['auth', 'gateway', 'inventory', 'notifications', 'orders', 'payments', 'provider', 'worker']
+logs
+  ok  2 log lines in Loki correlated by trace_id across orders and worker
+{
+  "result": "PASS",
+  "trace_id": "be0afdf9515f0d782a0f3999c1e7b076",
+  "trace_services": [
+    "auth",
+    "gateway",
+    "inventory",
+    "notifications",
+    "orders",
+    "payments",
+    "provider",
+    "worker"
+  ],
+  "alert_rules": 12,
+  "correlated_log_lines": 2
+}
+
+
+### modern k6 representative traffic
+
+
+  █ THRESHOLDS
+
+    http_req_failed
+    ✓ 'rate<1' rate=0.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 399     19.979526/s
+    checks_succeeded...: 100.00% 399 out of 399
+    checks_failed......: 0.00%   0 out of 399
+
+    ✓ order 201
+    ✓ products 200
+    ✓ orders 200
+
+    HTTP
+    http_req_duration..............: avg=13.57ms p(50)=1.61ms p(90)=55ms    p(99)=70.1ms  max=74.56ms
+      { expected_response:true }...: avg=13.57ms p(50)=1.61ms p(90)=55ms    p(99)=70.1ms  max=74.56ms
+    http_req_failed................: 0.00%  0 out of 449
+    http_reqs......................: 449    22.483226/s
+
+    EXECUTION
+    iteration_duration.............: avg=15.42ms p(50)=2.1ms  p(90)=56.22ms p(99)=70.93ms max=75.14ms
+    iterations.....................: 399    19.979526/s
+    vus............................: 0      min=0        max=1
+    vus_max........................: 20     min=20       max=20
+
+    NETWORK
+    data_received..................: 1.3 MB 63 kB/s
+    data_sent......................: 64 kB  3.2 kB/s
+
+
+
+time="2026-11-10T08:19:16Z" level=error msg="test run was aborted because k6 received a 'interrupt' signal"
+
+
+### .venv/bin/python /workspace/environment-setup/replay-live.py runs/cloud-m3-morph/incidents/000-flag-new-pricing/agent
+Replay passed: status budget_exhausted, 31 model responses, 35 tool events, report matches
+
+
+### .venv/bin/python /workspace/environment-setup/replay-live.py runs/cloud-m3-morph/incidents/001-queue-poison-message/agent
+Replay passed: status budget_exhausted, 31 model responses, 61 tool events, report matches
+
+
+### .venv/bin/python /workspace/environment-setup/replay-live.py runs/cloud-m3-morph-tls/incidents/003-provider-cert-expired/agent
+Replay passed: status complete, 13 model responses, 24 tool events, report matches
+
+
+### Additional checks observed in this session
+make test-agent: 80 passed in 1.01s
+make typecheck: go vet passed; mypy: Success: no issues found in 26 source files
+ruff check bench agent scripts: All checks passed!
+ruff format --check bench agent scripts: 36 files already formatted
+Full integration --alert: PASS; request/payment/queue/metrics/trace/log correlation; inventory critical page and resolution.
+Grafana: provisioned dashboard healthy, six metric panels rendered; browser HTTP errors []; ratio bounds 0..1 verified through API.
+Presentation: six slides, ArrowRight/Home/End navigation passed, browser errors [], horizontal overflow False.
+Archive and fixture credential scans: passed; no actual OpenRouter key or private-key content found.
+
+Raw archive SHA256: 0c04ae639ba3cc5965c59dd03a186ef4c288a2597525d2fe9a1c67e9f34b0461
+
+Presentation PDF export: pdfinfo verified 6 pages, 1152 x 720 pts; stored outside checkout for download.

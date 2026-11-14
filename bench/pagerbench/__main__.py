@@ -7,11 +7,15 @@ import json
 import sys
 import time
 from collections import defaultdict
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from . import certs, deploys, runner, sh, stack
 from .faults.catalog import ALL, BY_ID
+
+if TYPE_CHECKING:
+    from pageragent.llm import ModelClient
 
 
 def _summarize(run_dir: Path) -> str:
@@ -44,22 +48,44 @@ def _summarize(run_dir: Path) -> str:
     return "\n".join(out)
 
 
-def _claude_agent(cfg: dict[str, Any]) -> runner.AgentFn:
+def _claude_agent(
+    cfg: dict[str, Any], *, model_transform: Callable[[ModelClient], ModelClient] | None = None
+) -> runner.AgentFn:
     # Imported lazily: detection-only runs must not need the agent or credentials.
     from pageragent.__main__ import investigate
     from pageragent.graph import Budget
     from pageragent.llm import make_model
 
+    providers = tuple(cfg["providers"].split(",")) if cfg.get("providers") else None
+    live_model = make_model(cfg["backend"], cfg["model"], cfg["effort"], providers)
+    if cfg.get("max_completion_tokens") is not None:
+        live_model.max_tokens = cfg["max_completion_tokens"]  # type: ignore[attr-defined]
+    if model_transform:
+        live_model = model_transform(live_model)
+    cfg["model"] = live_model.name
+
     def fn(alerts: list[dict[str, Any]], out: Path, incident_id: str) -> dict[str, Any]:
-        providers = tuple(cfg["providers"].split(",")) if cfg.get("providers") else None
-        model = make_model(cfg["backend"], cfg["model"], cfg["effort"], providers)
-        st = investigate(
+        model = live_model
+        investigator = investigate
+        if cfg.get("strategy") == "single_prompt":
+            from pageragent.baseline import investigate_baseline
+
+            investigator = investigate_baseline
+        st = investigator(
             alerts,
             out,
             incident_id,
             model,
             runbooks=cfg["runbooks"],
-            budget=Budget(max_llm_calls=cfg["max_llm_calls"]),
+            budget=Budget(
+                max_llm_calls=cfg["max_llm_calls"],
+                max_cost_usd=cfg.get("max_cost_usd"),
+                max_request_cost_usd=cfg.get("max_request_cost_usd"),
+                max_request_bytes=cfg.get("max_request_bytes", 65536),
+                reserve_final_seconds=cfg.get("reserve_final_seconds", 0),
+            ),
+            checkpoint=out / "checkpoint.sqlite",
+            deadline_s=cfg.get("deadline_s", 180),
         )
         rep = st["report"]
         return {
@@ -100,7 +126,31 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--providers", default=None, help="openrouter provider order (default relace,morph)")
     p.add_argument("--effort", default="medium")
     p.add_argument("--max-llm-calls", type=int, default=30)
+    p.add_argument("--strategy", choices=("tool_agent", "single_prompt"), default="tool_agent")
+    p.add_argument("--deadline-s", type=float, default=180)
+    p.add_argument("--max-cost-usd", type=float)
+    p.add_argument("--max-request-cost-usd", type=float)
+    p.add_argument("--max-request-bytes", type=int, default=65536)
+    p.add_argument("--max-completion-tokens", type=int, default=16000)
     p.add_argument("--no-runbooks", action="store_true")
+    p = sub.add_parser(
+        "bench", help="paired live evaluation; default portable profile has 100 physical cases"
+    )
+    p.add_argument("--faults", default="portable", help="portable, all, or comma-separated fault IDs")
+    p.add_argument("--reps", type=int, default=5)
+    p.add_argument("--seed", type=int, default=20261111)
+    p.add_argument("--out", type=Path)
+    p.add_argument("--budget-usd", type=float, default=10)
+    p.add_argument("--max-llm-calls", type=int, default=30)
+    p.add_argument("--deadline-s", type=float, default=120)
+    p.add_argument("--resume", action="store_true")
+    p.add_argument(
+        "--acknowledge-402", metavar="REASON", help="on resume, acknowledge resolved HTTP 402 stop"
+    )
+    p.add_argument("--parallel-conditions", type=int, choices=range(1, 7), default=1)
+    p = sub.add_parser("score", help="score recorded incidents without model calls")
+    p.add_argument("run_dirs", nargs="+", type=Path)
+    p.add_argument("--out", type=Path, help="new JSON scorecard path; existing files are never overwritten")
     p = sub.add_parser("summarize")
     p.add_argument("run_dir", type=Path)
     p = sub.add_parser("deploy")
@@ -143,6 +193,12 @@ def main(argv: list[str] | None = None) -> int:
                 "effort": a.effort,
                 "max_llm_calls": a.max_llm_calls,
                 "runbooks": not a.no_runbooks,
+                "strategy": a.strategy,
+                "deadline_s": a.deadline_s,
+                "max_cost_usd": a.max_cost_usd,
+                "max_request_cost_usd": a.max_request_cost_usd,
+                "max_request_bytes": a.max_request_bytes,
+                "max_completion_tokens": a.max_completion_tokens,
             }
             agent = _claude_agent(agent_cfg)
         runner.run(
@@ -157,6 +213,54 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(_summarize(out))
         print(f"\nartifacts: {out}")
+    elif a.cmd == "score":
+        from .scoring import score_runs
+
+        if a.out and a.out.exists():
+            ap.error("scorecard output already exists; source artifacts are never overwritten")
+        report = json.dumps(score_runs(a.run_dirs), indent=2) + "\n"
+        if a.out:
+            a.out.parent.mkdir(parents=True, exist_ok=True)
+            a.out.write_text(report)
+        else:
+            print(report, end="")
+    elif a.cmd == "bench":
+        from .campaign import PORTABLE_FAULTS, run_campaign
+
+        if a.resume and not a.out:
+            ap.error("--resume requires the original --out directory")
+        ids = (
+            PORTABLE_FAULTS
+            if a.faults == "portable"
+            else [f.id for f in ALL]
+            if a.faults == "all"
+            else a.faults.split(",")
+        )
+        out = a.out or sh.ROOT / "runs" / time.strftime("m4-%Y%m%d-%H%M%S")
+        card = run_campaign(
+            ids,
+            reps=a.reps,
+            seed=a.seed,
+            out_dir=out,
+            budget_usd=a.budget_usd,
+            max_llm_calls=a.max_llm_calls,
+            deadline_s=a.deadline_s,
+            resume=a.resume,
+            acknowledge_402=a.acknowledge_402,
+            parallel_conditions=a.parallel_conditions,
+        )
+        print(
+            json.dumps(
+                {
+                    "physical_cases_planned": len(ids) * a.reps,
+                    "condition_records": len(card["incidents"]),
+                    "scorecard": str(out / "scorecard.json"),
+                    "abort_reason": card.get("abort_reason"),
+                },
+                indent=2,
+            )
+        )
+        return 130 if card.get("abort_reason") == "cancelled" else int(bool(card.get("abort_reason")))
     elif a.cmd == "summarize":
         print(_summarize(a.run_dir))
     elif a.cmd == "deploy":

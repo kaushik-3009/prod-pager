@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import time
 import urllib.error
@@ -13,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
-COMPOSE_FILE = ROOT / "deploy" / "compose.yaml"
+COMPOSE_FILE = Path(os.environ.get("PAGER_COMPOSE_FILE", str(ROOT / "deploy" / "compose.yaml")))
 RUNTIME = ROOT / "runtime"
 OVERRIDE_FILE = RUNTIME / "compose.override.yaml"
 PROJECT = "pager"

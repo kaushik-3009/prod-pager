@@ -33,7 +33,7 @@ class AnthropicModel:
         import anthropic  # deferred: replay tests must not need credentials
 
         self.name, self.effort, self.max_tokens = model, effort, max_tokens
-        self.client = anthropic.Anthropic(max_retries=3)
+        self.client = anthropic.Anthropic(max_retries=0)
 
     def create(
         self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
@@ -61,6 +61,8 @@ def make_model(
     model: str | None = None,
     effort: str = "medium",
     providers: tuple[str, ...] | None = None,
+    *,
+    allow_provider_fallbacks: bool = False,
 ) -> ModelClient:
     """Build a live model client. Imports are deferred so offline runs need no credentials."""
     if backend == "anthropic":
@@ -69,7 +71,10 @@ def make_model(
         from .openrouter import DEFAULT_OPENROUTER_MODEL, DEFAULT_PROVIDERS, OpenRouterModel
 
         return OpenRouterModel(
-            model or DEFAULT_OPENROUTER_MODEL, effort=effort, providers=providers or DEFAULT_PROVIDERS
+            model or DEFAULT_OPENROUTER_MODEL,
+            effort=effort,
+            providers=providers or DEFAULT_PROVIDERS,
+            allow_provider_fallbacks=allow_provider_fallbacks,
         )
     raise ValueError(f"unknown backend {backend!r}; want one of {BACKENDS}")
 

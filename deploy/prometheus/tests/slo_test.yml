@@ -2,6 +2,8 @@
 # Samples every 5s; "a+bxn" = n+1 samples starting at a, step b.
 rule_files: [../rules/slo.yml]
 evaluation_interval: 5s
+# Alert groups consume recording rules at the same evaluation timestamp.
+group_eval_order: [slo-recording, slo-alerts, symptom-alerts]
 
 tests:
   # 1. 10 rps ok + 2 rps 5xx (16.7% errors) for 10 min -> both burn alerts page.

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f0e8">
+  <meta name="description" content="Pager is a read-only incident investigation workbench: follow operational evidence, inspect recorded reports, and keep any action under a separate operator boundary.">
+  <title>Pager — incident workbench</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar" id="top">
+    <a class="brand" href="#top" aria-label="Pager home"><span class="brand-glyph" aria-hidden="true">P</span><span>pager<span class="brand-period">.</span></span></a>
+    <p class="masthead-note">INCIDENT WORKBENCH <span>·</span> SYNTHETIC SERVICE LAB</p>
+    <nav class="primary-nav" aria-label="Main navigation">
+      <a href="#workflow">Workflow</a>
+      <a href="#incidents">Incidents</a>
+      <a href="#results">Results</a>
+      <a href="#decision-review">Decision review</a>
+      <a class="nav-download" href="./pager-workbench.zip" download>Download bundle <span aria-hidden="true">↓</span></a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero page-width" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">A research workbench for incident reasoning</p>
+        <h1 id="hero-title">A page is a question.<br><em>Evidence is the answer.</em></h1>
+        <p class="hero-lede">Pager’s read-only investigation agent connects an alert to metrics, logs, traces and change history. It produces a cited report for a person to inspect; any later action stays behind a separate operator boundary.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#incidents">Explore recorded cases <span aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="M2 8h11M8 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></a>
+          <a class="button button-secondary" href="./pager-workbench.zip" download>Download the workbench <span aria-hidden="true">↓</span></a>
+        </div>
+        <p class="hero-status"><span class="status-mark" aria-hidden="true"></span>Static release · recorded evidence · no live model calls from this page</p>
+      </div>
+      <aside class="case-slip" aria-label="Recorded M3 example">
+        <div class="slip-top"><span>RECORDED M3 CASE</span><span>E11</span></div>
+        <p class="slip-alert">Error budget burn <span>ORDERS</span></p>
+        <h2>Pricing failures after a flag change</h2>
+        <dl class="slip-facts">
+          <div><dt>Report</dt><dd>Budget exhausted</dd></div>
+          <div><dt>Report fields</dt><dd>Service + mechanism match</dd></div>
+          <div><dt>Read</dt><dd>Flag correlation, not proof</dd></div>
+        </dl>
+        <p class="slip-note">GLM-5.3-flash via Morph · one historical investigation</p>
+      </aside>
+      <div class="hero-index" aria-hidden="true">01 <span>—</span> 07</div>
+    </section>
+
+    <section class="project-facts page-width" aria-label="Implementation scope">
+      <div><strong>7</strong><span>services in the lab</span></div>
+      <div><strong>14</strong><span>read-only investigation tools</span></div>
+      <div><strong>26</strong><span>injectable faults</span></div>
+      <p>The same lab powers the incident explorer and the reproducible benchmark.</p>
+    </section>
+
+    <section class="section page-width workflow-section" id="workflow" aria-labelledby="workflow-title">
+      <header class="section-heading">
+        <div><p class="eyebrow">01 / System path</p><h2 id="workflow-title">From alert to<br>an inspectable decision.</h2></div>
+        <p class="section-intro">The system separates observation, optional second opinion and operator action. The investigator cannot see benchmark truth or change service state.</p>
+      </header>
+      <div class="workflow" aria-label="Pager workflow">
+        <article class="workflow-step">
+          <span class="step-number">01</span><p class="step-label">SIGNAL</p><h3>Alert and lab</h3>
+          <p>A reversible fault changes the synthetic shop. Alertmanager emits the page.</p>
+          <span class="step-meta">Go · Postgres · Redis</span>
+        </article>
+        <div class="workflow-connector" aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="M2 8h11M8 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <article class="workflow-step">
+          <span class="step-number">02</span><p class="step-label">OBSERVE</p><h3>Operational evidence</h3>
+          <p>Read-only tools gather metrics, logs, traces, deploy history and runbook context.</p>
+          <span class="step-meta">Prometheus · Loki · Tempo</span>
+        </article>
+        <div class="workflow-connector" aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="M2 8h11M8 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <article class="workflow-step workflow-step-report">
+          <span class="step-number">03</span><p class="step-label">REPORT</p><h3>GLM investigation</h3>
+          <p>A structured report links hypotheses to evidence IDs and keeps uncertainty visible.</p>
+          <span class="step-meta">Recorded M3: GLM-5.3-flash via Morph</span>
+        </article>
+        <div class="workflow-connector optional-connector" aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="M2 8h11M8 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <article class="workflow-step workflow-step-optional">
+          <span class="step-number">04</span><p class="step-label">OPTIONAL · DECISION MODEL</p><h3>Liquid D1.1 review</h3>
+          <p>Typed post-report choice: evidence is supported, or more investigation is needed.</p>
+          <span class="step-meta">10 historical reports checked · E16</span>
+        </article>
+        <div class="workflow-connector" aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="M2 8h11M8 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <article class="workflow-step workflow-step-operator">
+          <span class="step-number">05</span><p class="step-label">SEPARATE M5 BOUNDARY</p><h3>Operator approval</h3>
+          <p>A different local tool reviews a bound proposal. An optional model review cannot approve or execute it.</p>
+          <span class="step-meta">Recorded rollback · crash recovery · E17</span>
+        </article>
+      </div>
+      <div class="architecture-note"><span class="note-rule" aria-hidden="true"></span><p><strong>Ground truth stays outside the investigation.</strong> Scoring happens after a report is saved. The static demo below contains only prerecorded records.</p></div>
+    </section>
+
+    <section class="section usecase-section" id="use-cases" aria-labelledby="usecase-title">
+      <div class="page-width">
+        <header class="section-heading">
+          <div><p class="eyebrow">02 / What the records exercise</p><h2 id="usecase-title">Three operational questions.<br>Real recorded cases.</h2></div>
+          <p class="section-intro">These examples come from the M3 archive. They show where the evidence helped, where the alert path stopped, and where a plausible report was still wrong.</p>
+        </header>
+        <div class="usecase-grid">
+          <article class="usecase-card">
+            <p class="case-index">CASE FAMILY 01 · CHANGE CORRELATION</p><h3>Was it the deploy—or the flag?</h3>
+            <p>The pricing report tied order failures to a feature-flag change and treated a nearby inventory deploy as a false lead. The report's status was budget exhausted, so the best hypothesis was not a verified cause.</p>
+            <a href="#incidents" data-open-case="flag-morph">Open the pricing case <span aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="M2 8h11M8 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></a>
+          </article>
+          <article class="usecase-card">
+            <p class="case-index">CASE FAMILY 02 · DEPENDENCY PATH</p><h3>Where did the request fail?</h3>
+            <p>The TLS case traced payment failures to an expired provider certificate. Separate recorded provider 429s are transport failures, not diagnosis-quality evidence.</p>
+            <a href="#incidents" data-open-case="cert-morph">Open the certificate case <span aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="M2 8h11M8 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></a>
+          </article>
+          <article class="usecase-card">
+            <p class="case-index">CASE FAMILY 03 · COVERAGE AND QUEUE</p><h3>Did the page fire—and was the mechanism right?</h3>
+            <p>The missing-index case never paged, so no investigation began. In a separate poison-message run the worker crash loop was observed, but the reported mechanism was wrong.</p>
+            <a href="#incidents" data-open-case="db-morph">Open the detection miss <span aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="M2 8h11M8 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section incidents-section" id="incidents" aria-labelledby="incidents-title">
+      <div class="page-width">
+        <header class="section-heading incident-heading">
+          <div><p class="eyebrow">03 / M3 incident records · 2026-11-10</p><h2 id="incidents-title">Follow the alert.<br>Inspect the evidence.</h2></div>
+          <p class="section-intro">Choose a prerecorded incident. Each view separates the agent's report, post-run truth and known limits. Costs are parsed successful-response usage, not confirmed invoices.</p>
+        </header>
+        <div class="incident-workbench" id="incident-demo" aria-busy="true">
+          <aside class="case-rail" aria-label="Recorded case selector">
+            <div class="rail-heading"><span>RECORDED CASES</span><span id="case-count">—</span></div>
+            <div class="case-list" id="case-list"><p class="loading">Loading recorded cases…</p></div>
+            <p class="rail-footer"><span class="offline-dot" aria-hidden="true"></span>Local JSON · no provider request</p>
+          </aside>
+          <article class="case-view" id="case-view" aria-label="Selected incident report" aria-live="polite"></article>
+        </div>
+        <div class="source-row"><span>CASE SOURCES</span><a href="../docs/M3_REPORT.md">M3 report</a><a href="../evidence/m3-cloud-20261110.tar.gz">M3 run archive</a><a href="../docs/EVIDENCE.md#e11-live-openrouter-investigations-in-the-cloud-2026-11-10">Evidence E11</a></div>
+      </div>
+    </section>
+
+    <section class="section decision-section" id="decision-review" aria-labelledby="decision-title">
+      <div class="page-width decision-layout">
+        <div class="decision-copy">
+          <p class="eyebrow">04 / Optional typed decision model</p><h2 id="decision-title">A second opinion<br>with a narrow contract.</h2>
+          <p class="section-intro">After an investigation is saved, <code>pageragent.decision</code> can send the report and only its cited evidence excerpts to the OpenRouter Decisions API. The typed response is one of two choices—not an open-ended replacement report.</p>
+          <div class="decision-choice-list">
+            <div><span class="choice-mark">A</span><div><strong>Supported</strong><p>Cited evidence supports the reported root cause.</p></div></div>
+            <div><span class="choice-mark">B</span><div><strong>Needs more investigation</strong><p>Evidence is missing, conflicting or insufficient.</p></div></div>
+          </div>
+          <p class="advisory-label">ADVISORY ONLY <span>It cannot change the report or authorize remediation.</span></p>
+        </div>
+        <aside class="decision-card" aria-label="Liquid D1.1 decision mode status">
+          <div class="decision-card-top"><span>DECISION MODE</span><span class="status-pill status-not-run">ONE SAVED RESPONSE</span></div>
+          <h3>Liquid D1.1</h3>
+          <dl><div><dt>Model</dt><dd><code>liquid/d1.1</code></dd></div><div><dt>Provider</dt><dd>Liquid only · no fallback</dd></div><div><dt>Input</dt><dd>Report + up to 8 cited excerpts</dd></div><div><dt>Local reservation</dt><dd>US$0.005 per request</dd></div></dl>
+          <p class="decision-caveat">The local reservation is conditional; it is not a provider-enforced price ceiling.</p>
+        </aside>
+      </div>
+      <div class="page-width decision-record" id="decision-sample" aria-live="polite" aria-busy="true">
+        <p class="loading">Loading the saved report and typed review…</p>
+      </div>
+      <div class="page-width source-row decision-source-row"><span>REVIEW SOURCE</span><a href="../docs/EVIDENCE.md#e15-liquid-decision-check-and-mimo-tool-compatibility-2026-11-14">Evidence E15 · saved request and response</a></div>
+      <div class="page-width command-panel">
+        <div class="command-heading"><div><p class="eyebrow">Use from a saved investigation</p><h3>Prepare offline, or make one explicit request.</h3></div><span>CLI · no browser/API action</span></div>
+        <div class="command-grid">
+          <div><p class="command-label">Prepare the typed request; no network call</p><pre><code>.venv/bin/python -m pageragent.decision \
+  --agent-dir runs/&lt;run&gt;/agent \
+  --out runs/&lt;run&gt;/decision-review</code></pre></div>
+          <div><p class="command-label">Live mode sends exactly one POST</p><pre><code>OPENROUTER_API_KEY=… .venv/bin/python -m pageragent.decision \
+  --agent-dir runs/&lt;run&gt;/agent \
+  --out runs/&lt;run&gt;/decision-review \
+  --live --max-cost-usd 0.005</code></pre></div>
+        </div>
+        <p class="command-note">Live mode may incur a charge and requires an explicit local command plus an API key in the environment. The request journal records an unknown outcome rather than retrying automatically. The output remains advisory and separate from operator approval.</p>
+      </div>
+    </section>
+
+    <section class="section results-section" id="results" aria-labelledby="results-title">
+      <div class="page-width">
+        <header class="section-heading">
+          <div><p class="eyebrow">05 / Measured reference study</p><h2 id="results-title">Agents, baselines<br>and decision review.</h2></div>
+          <p class="section-intro">The completed study compares new MiMo runs with selected historical GLM rows. Its separate Liquid review checks report evidence; the offline scorer checks reports against the fault record.</p>
+        </header>
+        <section class="reference-panel" id="reference-study" aria-labelledby="reference-title">
+          <header class="reference-heading">
+            <div><p class="eyebrow">MEASURED COHORT · 20 FAULTS</p><h3 id="reference-title">Twenty faults. Two investigation models.</h3></div>
+            <p>Separate from E14’s funding-stopped campaign. The new study uses 20 selected physical attempts and three MiMo strategies; 60 historical GLM condition rows are reused for pairing. These are matched, noncontemporaneous replays.</p>
+          </header>
+          <div id="reference-results" class="reference-results" aria-live="polite" aria-busy="true"><p class="loading">Loading the reference-study status…</p></div>
+          <div class="source-row reference-links"><span>STUDY RECORD</span><a href="../docs/MIMO20_PROTOCOL.md">Protocol</a><a href="../docs/MIMO20_REPORT.md">Study report</a><a href="../docs/FINALIZATION_REPORT.md">Finalization pilot · 2 paired incidents</a><a href="../docs/EVIDENCE.md#e15-liquid-decision-check-and-mimo-tool-compatibility-2026-11-14">E15 · single saved review</a><a href="../docs/EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14">E16 · reference and decision results</a></div>
+        </section>
+        <details class="earlier-cohorts" id="earlier-cohorts">
+          <summary>Earlier benchmark cohorts</summary>
+          <p class="historical-plan-note" id="formal-evaluation">The original P2 study was planned for 100 physical attempts and stopped incomplete. Its E14 results remain archived for comparison; this 20-fault follow-up is a separate scope.</p>
+          <div class="evaluation-controls">
+            <label for="evaluation-cohort">Recorded cohort</label>
+            <select id="evaluation-cohort" aria-controls="evaluation-results"></select>
+            <span class="local-data-label">ARCHIVED RESULTS · OFFLINE</span>
+          </div>
+          <div id="evaluation-results" class="evaluation-results" aria-live="polite" aria-busy="true"></div>
+          <div class="source-row"><span>METHOD &amp; ARCHIVE</span><a href="../docs/M4_PROTOCOL.md">Protocol</a><a href="../docs/M4_REPORT.md">M4 interim report</a><a href="../docs/EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11">E14 checkpoint</a><a href="../docs/release-checkpoint.html">Checkpoint deck</a><a href="../docs/release-checkpoint.pdf">Download PDF</a></div>
+        </details>
+      </div>
+    </section>
+
+    <section class="section operator-section" id="operator-boundary" aria-labelledby="operator-title">
+      <div class="page-width operator-layout">
+        <div><p class="eyebrow">06 / Separate operator boundary</p><h2 id="operator-title">A report can propose.<br>An operator decides.</h2><p class="section-intro">The investigator is read-only. A local operator reviews the report evidence and current deployment state in a separate approval workflow.</p></div>
+        <div class="operator-facts">
+          <div><span>01</span><strong>Review the proposal</strong><p>Inspect the cited report evidence and current deployment version and configuration.</p></div>
+          <div><span>02</span><strong>Record an operator decision</strong><p>Approve or reject the proposed lab action in the separate local workflow.</p></div>
+          <div><span>03</span><strong>Recover and reconcile</strong><p>The recorded demo recovered after a deliberate executor crash, rejected repeat execution and passed its recovery health gate after 170 seconds.</p></div>
+        </div>
+      </div>
+      <div class="page-width operator-note"><strong>Recorded operator workflow.</strong> An automated demo operator explicitly accepted a budget-exhausted report. Liquid has no action authority. <a href="../docs/EVIDENCE.md#e17-guarded-rollback-and-crash-recovery-2026-11-14">Inspect the recovery record <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="M2 8h11M8 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a></div>
+    </section>
+
+    <section class="section getting-started-section" id="materials" aria-labelledby="materials-title">
+      <div class="page-width">
+        <header class="section-heading">
+          <div><p class="eyebrow">07 / Take the workbench with you</p><h2 id="materials-title">A static bundle.<br>A reproducible lab.</h2></div>
+          <p class="section-intro">Download the self-contained portfolio, then use the private source checkout for live experiments. The public bundle contains recorded evidence and docs, not API credentials or live controls.</p>
+        </header>
+        <div class="materials-grid">
+          <article class="material-card material-download"><p class="eyebrow">STATIC PORTFOLIO</p><h3>Download the workbench</h3><p>HTML, local case data, rendered docs and sanitized evidence. Open through a local HTTP server for the interactive case and result data.</p><a class="button button-primary" href="./pager-workbench.zip" download>Download pager-workbench.zip <span aria-hidden="true">↓</span></a><p class="material-fine">This bundle is separate from the private source repository and does not include a runnable Docker lab.</p></article>
+          <article class="material-card"><p class="eyebrow">SOURCE CHECKOUT</p><h3>Run a recorded-style investigation</h3><p>Start with the quickstart, use synthetic lab alerts, and keep all live provider calls explicit.</p><pre><code>scripts/bootstrap.sh
+make up
+.venv/bin/python -m pageragent investigate \
+  --alerts &lt;alertmanager-alerts.json&gt; \
+  --out runs/example/agent \
+  --incident-id example \
+  --backend openrouter \
+  --model z-ai/glm-5.3-flash \
+  --providers morph</code></pre><p class="material-fine">Requires the private source checkout, local Docker lab and <code>OPENROUTER_API_KEY</code>. Investigation calls can incur charges. See the command help and project README before running.</p></article>
+          <article class="material-card"><p class="eyebrow">READ THE RECORD</p><h3>Reports, method, source</h3><ul><li><a href="../docs/MIMO20_REPORT.md">Twenty-fault reference study</a></li><li><a href="../docs/M3_REPORT.md">M3 report and recorded outcomes</a></li><li><a href="../docs/M4_REPORT.md">M4 funding-stop checkpoint</a></li><li><a href="../docs/DESIGN.md">Architecture and design</a></li><li><a href="../README.md">Project README</a></li><li><a href="../docs/EVIDENCE.md">Evidence ledger</a></li></ul></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="release-note" aria-labelledby="release-note-title">
+      <div class="page-width release-note-grid"><div><p class="eyebrow">Current state</p><h2 id="release-note-title">A working lab.<br>An inspectable record.</h2></div><p>Twenty physical incidents, cited investigation reports, typed decision reviews and a recorded crash-recovery workflow. Take the complete static portfolio with you, and follow each result back to its protocol, transcript and scorecard.</p><a href="../docs/RELEASE_STATUS.md">Release record <span aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="M2 8h11M8 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></a></div>
+    </section>
+  </main>
+
+  <footer class="footer page-width"><a class="brand" href="#top"><span class="brand-glyph" aria-hidden="true">P</span><span>pager<span class="brand-period">.</span></span></a><span>Research workbench · evidence before action</span><a href="../LICENSE">MIT License</a></footer>
+</body>
+</html>

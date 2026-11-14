@@ -1,21 +1,36 @@
 [project]
 name = "pagerbench"
 version = "0.1.0"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "psycopg[binary]>=3.2", "redis>=5", "cryptography>=43",
     "anthropic>=2.6", "langgraph>=1.2", "langgraph-checkpoint-sqlite>=3.1", "pydantic>=2.14", "httpx>=0.28",
 ]
 
+[project.scripts]
+pager = "pagercli.__main__:main"
+pagerbench = "pagerbench.__main__:main"
+pageragent = "pageragent.__main__:main"
+pagerops = "pagerops.__main__:main"
+
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-redis"]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "types-redis",
+    "markdown-it-py>=3,<5",
+]
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["bench", "agent"]
+include = ["pagerbench*", "pageragent*", "pagerops*", "pagercli*"]
 
 [tool.ruff]
 line-length = 110
@@ -33,7 +48,7 @@ ignore = ["S101", "S603", "S607", "S608", "S311", "S310"]  # S310: URLs are fixe
 strict = true
 python_version = "3.12"
 mypy_path = "bench:agent"
-packages = ["pagerbench", "pageragent"]
+packages = ["pagerbench", "pageragent", "pagerops", "pagercli"]
 
 [tool.pytest.ini_options]
 testpaths = ["bench/tests", "agent/tests"]
