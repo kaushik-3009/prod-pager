@@ -959,3 +959,18 @@ public keys; there was no Vercel session or deployment-protection bypass in
 these public checks. No new model calls, lab runs or performance claims are
 part of this hosting verification. The earlier GitHub Pages 403 remains a
 historical integration limitation, rather than a Vercel hosting blocker.
+
+
+**Product workspace release.** The redesigned interface was deployed from
+`b0f9926f35ec55d6b5acae86eb4f947f3d7b1973` to the same public alias. A fresh
+anonymous browser run passed search and filtering, replay/pause/reset,
+citation inspection, three views across all seven saved incident records,
+Markdown/JSON export, keyboard navigation and layouts at 390/768/1440 pixels.
+All 65 HTML routes returned 200 without browser errors. The downloaded ZIP
+matched the local build and its extracted workspace worked. Four records have
+report material and three have no report; these are UI fixture-availability
+counts, not newly measured model-success rates. The public 10-page product
+PDF matched its source bytes. Exact deployment, browser and artifact results
+are in the receipt's `product_release` section. CI and the static build passed
+at this source. This release adds product interaction and presentation;
+historical model-study outputs and their limitations are unchanged.

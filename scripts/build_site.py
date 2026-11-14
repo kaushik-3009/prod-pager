@@ -521,14 +521,15 @@ def main() -> int:
         encoding="utf-8",
     )
     (out / "START-HERE.txt").write_text(
-        "PAGER / RECORDED INCIDENT WORKBENCH\n\n"
+        "PAGER / INCIDENT WORKSPACE\n\n"
         "Extract this archive into a folder. From that folder, run:\n\n"
         "    python3 -m http.server 8088 --bind 127.0.0.1\n\n"
         "Then open http://127.0.0.1:8088 in your browser.\n"
         "The incident explorer loads local JSON, so serve the folder over HTTP\n"
         "instead of opening index.html as a file. No API key or model call is needed.\n\n"
-        "This download contains the website, reports, presentations and curated\n"
-        "evidence. Lab source and setup instructions are linked from README.html.\n",
+        "Search the inbox, replay evidence, inspect citations and export reports.\n\n"
+        "The bundle includes product guides, the presentation and technical records.\n"
+        "For a new investigation, follow the CLI setup in README.html.\n",
         encoding="utf-8",
     )
     bundle = write_download_bundle(out)

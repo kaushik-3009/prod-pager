@@ -74,6 +74,11 @@ acceptance state. Keep these limitations visible:
   and `make site-vercel` are on `main` at `f1b7aa1`; CI and the static build passed
   there. Integration passed at `88bc805`; deployment configuration changes no
   lab runtime code. Paid provider checks remain manual.
+- The product workspace was released at `b0f9926`: incident inbox search/filters,
+  replay controls, citation inspection, report/decision tabs and Markdown/JSON
+  exports. All seven records and 65 public HTML routes passed browser checks;
+  E19 retains the exact source and artifact scope. CLI help, product guides,
+  documentation skin and the 10-page product deck were updated together.
 
 ## Implemented investigation guardrails
 
