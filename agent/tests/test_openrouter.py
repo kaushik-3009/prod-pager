@@ -142,6 +142,19 @@ def test_retries_then_succeeds_and_gives_up() -> None:
         model(lambda _: httpx.Response(503, text="down")).create("S", CONVO, TOOLS)
 
 
+def test_explicit_fallback_restricts_providers() -> None:
+    client = model(lambda _: httpx.Response(200, json=completion()))
+    client.providers = ("darkbloom", "xiaomi", "deepinfra")
+    client.allow_provider_fallbacks = True
+    routing = client.request_body("S", CONVO, TOOLS)["provider"]
+    assert routing == {
+        "order": ["darkbloom", "xiaomi", "deepinfra"],
+        "only": ["darkbloom", "xiaomi", "deepinfra"],
+        "allow_fallbacks": True,
+        "require_parameters": True,
+    }
+
+
 def test_client_errors_and_error_bodies() -> None:
     with pytest.raises(OpenRouterError, match="HTTP 401"):
         model(lambda _: httpx.Response(401, text="bad key")).create("S", CONVO, TOOLS)
@@ -184,3 +197,19 @@ def test_missing_key_and_factory(monkeypatch: pytest.MonkeyPatch) -> None:
     assert make_model("openrouter").name == "z-ai/glm-5.3-flash"
     with pytest.raises(ValueError):
         make_model("nope")
+
+
+def test_exhausted_rate_limit_exposes_structured_status() -> None:
+    with pytest.raises(OpenRouterError) as exc:
+        model(lambda _: httpx.Response(429, text="limited"), max_attempts=1).create("S", CONVO, TOOLS)
+    assert exc.value.status_code == 429
+    with pytest.raises(OpenRouterError) as exc:
+        model(lambda _: httpx.Response(503, text="429 in unrelated text"), max_attempts=1).create(
+            "S", CONVO, TOOLS
+        )
+    assert exc.value.status_code == 503
+    with pytest.raises(OpenRouterError) as exc:
+        model(lambda _: httpx.Response(200, json={"error": {"code": 429}}), max_attempts=1).create(
+            "S", CONVO, TOOLS
+        )
+    assert exc.value.status_code == 429

@@ -143,6 +143,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-llm-calls", type=int, default=30)
     p.add_argument("--deadline-s", type=float, default=120)
     p.add_argument("--resume", action="store_true")
+    p.add_argument(
+        "--acknowledge-402", metavar="REASON", help="on resume, acknowledge resolved HTTP 402 stop"
+    )
     p.add_argument("--parallel-conditions", type=int, choices=range(1, 7), default=1)
     p = sub.add_parser("score", help="score recorded incidents without model calls")
     p.add_argument("run_dirs", nargs="+", type=Path)
@@ -242,6 +245,7 @@ def main(argv: list[str] | None = None) -> int:
             max_llm_calls=a.max_llm_calls,
             deadline_s=a.deadline_s,
             resume=a.resume,
+            acknowledge_402=a.acknowledge_402,
             parallel_conditions=a.parallel_conditions,
         )
         print(

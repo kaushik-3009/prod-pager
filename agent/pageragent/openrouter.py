@@ -46,7 +46,9 @@ def _retry_after(value: str | None) -> float:
 
 
 class OpenRouterError(RuntimeError):
-    pass
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
 
 
 def to_openai_messages(system: str, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -151,12 +153,14 @@ class OpenRouterModel:
         http: httpx.Client | None = None,
         max_attempts: int = 3,
         backoff_s: float = 2.0,
+        allow_provider_fallbacks: bool = False,
     ) -> None:
         key = api_key or os.environ.get(KEY_ENV)
         if not key:
             raise OpenRouterError(f"{KEY_ENV} is not set")
         self.name, self.effort, self.providers, self.max_tokens = model, effort, providers, max_tokens
         self.max_attempts, self.backoff_s = max_attempts, backoff_s
+        self.allow_provider_fallbacks = allow_provider_fallbacks
         if max_attempts < 1 or backoff_s < 0:
             raise ValueError("invalid retry settings")
         self.http = http or httpx.Client(timeout=180)
@@ -169,6 +173,13 @@ class OpenRouterModel:
     def request_body(
         self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
     ) -> dict[str, Any]:
+        provider: dict[str, Any] = {
+            "order": list(self.providers),
+            "allow_fallbacks": self.allow_provider_fallbacks,
+            "require_parameters": True,
+        }
+        if self.allow_provider_fallbacks:
+            provider["only"] = list(self.providers)
         return {
             "model": self.name,
             "messages": to_openai_messages(system, messages),
@@ -176,11 +187,7 @@ class OpenRouterModel:
             "max_tokens": self.max_tokens,
             "reasoning": {"effort": self.effort},
             "usage": {"include": True},
-            "provider": {
-                "order": list(self.providers),
-                "allow_fallbacks": False,  # only the listed providers, in order
-                "require_parameters": True,  # skip providers that ignore `tools`
-            },
+            "provider": provider,
         }
 
     def create(
@@ -188,8 +195,10 @@ class OpenRouterModel:
     ) -> dict[str, Any]:
         body = self.request_body(system, messages, tools)
         last = ""
+        last_status: int | None = None
         for attempt in range(self.max_attempts):
             retry_after = 0.0
+            last_status = None
             try:
                 r = self.http.post(f"{BASE_URL}/chat/completions", headers=self._headers, json=body)
             except httpx.TransportError as e:
@@ -202,19 +211,29 @@ class OpenRouterModel:
                         last = "HTTP 200 response body is not valid JSON"
                     else:
                         if "error" in data:  # OpenRouter can return 200 with an error body
-                            last = f"error body: {str(data['error'])[:300]}"
+                            error = data["error"]
+                            code = error.get("code") if isinstance(error, dict) else None
+                            last_status = (
+                                code if isinstance(code, int) and not isinstance(code, bool) else None
+                            )
+                            last = f"error body: {str(error)[:300]}"
                         else:
                             response = from_openai_response(data)
                             response["request_attempts"] = attempt + 1
                             return response
                 elif r.status_code in _RETRY_STATUS:
+                    last_status = r.status_code
                     last = f"HTTP {r.status_code}: {r.text[:300]}"
                     retry_after = _retry_after(r.headers.get("Retry-After"))
                 else:
-                    raise OpenRouterError(f"HTTP {r.status_code}: {r.text[:300]}")
+                    raise OpenRouterError(f"HTTP {r.status_code}: {r.text[:300]}", status_code=r.status_code)
             if attempt + 1 < self.max_attempts:
                 delay = max(self.backoff_s * (2**attempt), retry_after)
                 if delay > 60:
-                    raise OpenRouterError(f"retry delay exceeds 60 seconds; last: {last}")
+                    raise OpenRouterError(
+                        f"retry delay exceeds 60 seconds; last: {last}", status_code=last_status
+                    )
                 time.sleep(delay)
-        raise OpenRouterError(f"gave up after {self.max_attempts} attempts; last: {last}")
+        raise OpenRouterError(
+            f"gave up after {self.max_attempts} attempts; last: {last}", status_code=last_status
+        )

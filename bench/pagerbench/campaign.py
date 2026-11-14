@@ -2,21 +2,26 @@
 
 from __future__ import annotations
 
+import fcntl
+import functools
 import hashlib
+import inspect
 import json
 import math
 import multiprocessing
+import os
 import random
 import shutil
 import signal
 import sqlite3
 import time
 from collections.abc import Callable
+from contextlib import ExitStack
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from . import runner
+from . import runner, sh
 from .faults.catalog import ALL, BY_ID
 
 EXCLUSIONS = {
@@ -49,7 +54,11 @@ CONDITIONS: list[dict[str, Any]] = [
 
 
 class BudgetLedger:
-    """Reserve before each network request; unknown costs retain their reservation."""
+    """Reserve before each request; unknown costs retain their reservation.
+
+    A 402 blocks future reservations. Requests already reserved may still reach
+    the provider; the campaign stops subsequent waves after those workers finish.
+    """
 
     def __init__(self, path: Path, limit_usd: float) -> None:
         if not math.isfinite(limit_usd) or limit_usd <= 0:
@@ -69,12 +78,24 @@ class BudgetLedger:
         self.db.executemany(
             "INSERT OR IGNORE INTO provider_circuit VALUES (?, 0)", [("morph",), ("anthropic",)]
         )
+        self.db.execute(
+            "CREATE TABLE IF NOT EXISTS campaign_stop "
+            "(id INTEGER PRIMARY KEY CHECK(id=1), reason TEXT NOT NULL)"
+        )
+        self.db.execute(
+            "CREATE TABLE IF NOT EXISTS campaign_stop_events "
+            "(id INTEGER PRIMARY KEY, timestamp REAL NOT NULL, event TEXT NOT NULL, detail TEXT NOT NULL)"
+        )
         self.db.commit()
 
     def reserve(self, bound: float, provider: str = "morph") -> int:
         if not math.isfinite(bound) or bound <= 0:
             raise ValueError("request bound must be positive")
         self.db.execute("BEGIN IMMEDIATE")
+        if self.stop_reason():
+            self.db.rollback()
+            raise RuntimeError("provider HTTP 402")
+        self.db.execute("INSERT OR IGNORE INTO provider_circuit VALUES (?, 0)", (provider,))
         circuit = self.db.execute(
             "SELECT failures FROM provider_circuit WHERE provider = ?", (provider,)
         ).fetchone()
@@ -93,10 +114,15 @@ class BudgetLedger:
         assert cur.lastrowid is not None
         return cur.lastrowid
 
-    def settle(self, request_id: int, actual: float | None) -> None:
+    def settle(self, request_id: int, actual: float | None, *, http_402: bool = False) -> None:
+        self.db.execute("BEGIN IMMEDIATE")
         row = self.db.execute("SELECT bound, state FROM requests WHERE id = ?", (request_id,)).fetchone()
         if row is None or row[1] != "reserved":
+            self.db.rollback()
             raise ValueError("unknown or already settled reservation")
+        if http_402 and actual is not None:
+            self.db.rollback()
+            raise ValueError("HTTP 402 requires an unknown reservation")
         # A price exceeding the conditional bound invalidates the cap; retain it
         # and raise so the caller opens the circuit rather than hiding the excess.
         if actual is not None and math.isfinite(actual) and actual >= 0:
@@ -106,6 +132,12 @@ class BudgetLedger:
             )
         else:
             self.db.execute("UPDATE requests SET state = 'unknown' WHERE id = ?", (request_id,))
+        if http_402:
+            self.db.execute("INSERT OR IGNORE INTO campaign_stop VALUES (1, 'provider HTTP 402')")
+            self.db.execute(
+                "INSERT INTO campaign_stop_events(timestamp,event,detail) VALUES (?, 'stop', ?)",
+                (time.time(), f"provider HTTP 402; request {request_id}"),
+            )
         self.db.commit()
         if actual is not None and actual > row[0]:
             self.db.execute("UPDATE provider_circuit SET failures = 3")
@@ -113,6 +145,7 @@ class BudgetLedger:
             raise RuntimeError("actual request cost exceeds assumed bound")
 
     def observe(self, rate_limited: bool, provider: str = "morph") -> None:
+        self.db.execute("INSERT OR IGNORE INTO provider_circuit VALUES (?, 0)", (provider,))
         self.db.execute(
             "UPDATE provider_circuit SET failures = CASE WHEN failures >= 3 THEN failures "
             "WHEN ? THEN failures + 1 ELSE 0 END "
@@ -121,12 +154,32 @@ class BudgetLedger:
         )
         self.db.commit()
 
-    def stopped(self) -> bool:
+    def stopped(self, minimum_request_cost: float = 0.01) -> bool:
         open_count = self.db.execute("SELECT COUNT(*) FROM provider_circuit WHERE failures >= 3").fetchone()[
             0
         ]
         total = self.db.execute("SELECT COALESCE(SUM(charge), 0) FROM requests").fetchone()[0]
-        return bool(open_count >= 2 or total + 0.01 > self.limit_usd + 1e-9)
+        return bool(
+            self.stop_reason() or open_count >= 2 or total + minimum_request_cost > self.limit_usd + 1e-9
+        )
+
+    def stop_reason(self) -> str | None:
+        row = self.db.execute("SELECT reason FROM campaign_stop WHERE id=1").fetchone()
+        return str(row[0]) if row else None
+
+    def acknowledge_402(self, reason: str) -> None:
+        if not reason.strip():
+            raise ValueError("acknowledgement reason must not be empty")
+        self.db.execute("BEGIN IMMEDIATE")
+        if self.stop_reason() != "provider HTTP 402":
+            self.db.rollback()
+            raise ValueError("no HTTP 402 stop to acknowledge")
+        self.db.execute("DELETE FROM campaign_stop WHERE id=1")
+        self.db.execute(
+            "INSERT INTO campaign_stop_events(timestamp,event,detail) VALUES (?, 'acknowledge', ?)",
+            (time.time(), reason.strip()),
+        )
+        self.db.commit()
 
     def close(self) -> None:
         self.db.close()
@@ -144,24 +197,20 @@ AgentFactory = Callable[[dict[str, Any], BudgetLedger], runner.AgentFn]
 def _safe_factory(condition: dict[str, Any], ledger: BudgetLedger) -> runner.AgentFn:
     from .__main__ import _claude_agent
 
-    bound = 0.01 if condition["model"] == "z-ai/glm-5.3-flash" else 0.015
-    cfg = {
-        **condition,
-        "max_request_bytes": 65536,
-        "max_request_cost_usd": bound,
-        "max_cost_usd": bound * condition["max_llm_calls"],
-    }
+    bound = float(condition["max_request_cost_usd"])
+    cfg = {**condition}
 
     def wrap(model: Any) -> Any:
-        model.max_attempts = 1
-        model.max_tokens = 4096
+        model.max_attempts = condition["http_attempts_per_call"]
+        model.max_tokens = condition["max_completion_tokens"]
+        model.allow_provider_fallbacks = condition.get("provider_fallbacks", False)
 
         class Guard:
             name = model.name
             effort = getattr(model, "effort", None)
             providers = getattr(model, "providers", None)
-            max_tokens = 4096
-            max_attempts = 1
+            max_tokens = condition["max_completion_tokens"]
+            max_attempts = condition["http_attempts_per_call"]
 
             def create(
                 self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
@@ -169,14 +218,15 @@ def _safe_factory(condition: dict[str, Any], ledger: BudgetLedger) -> runner.Age
                 payload = json.dumps(
                     {"system": system, "messages": messages, "tools": tools}, ensure_ascii=False
                 ).encode()
-                if len(payload) > 65536:
-                    raise RuntimeError("campaign request exceeds 65536-byte cap")
+                if len(payload) > condition["max_request_bytes"]:
+                    raise RuntimeError("campaign request exceeds byte cap")
                 request_id = ledger.reserve(bound, condition["providers"])
                 try:
                     response: dict[str, Any] = model.create(system, messages, tools)
                 except BaseException as exc:
-                    ledger.settle(request_id, None)
-                    ledger.observe("429" in str(exc), condition["providers"])
+                    ledger.settle(request_id, None, http_402=getattr(exc, "status_code", None) == 402)
+                    if getattr(exc, "status_code", None) == 429:
+                        ledger.observe(True, condition["providers"])
                     raise
                 ledger.observe(False, condition["providers"])
                 usage = response.get("usage") or {}
@@ -335,6 +385,108 @@ def _tool_metadata(condition: dict[str, Any]) -> dict[str, str]:
     }
 
 
+def _condition_configs(
+    max_llm_calls: int,
+    deadline_s: float,
+    parallel_conditions: int,
+    conditions_override: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    conditions: list[dict[str, Any]] = [
+        {**c, "max_llm_calls": max_llm_calls, "deadline_s": deadline_s}
+        for c in (CONDITIONS if conditions_override is None else conditions_override)
+    ]
+    from pageragent.prompts import SYSTEM
+
+    for condition in conditions:
+        if conditions_override is None:
+            bound = 0.01 if condition["model"] == "z-ai/glm-5.3-flash" else 0.015
+            controls: dict[str, Any] = {
+                "max_request_bytes": 65536,
+                "max_request_cost_usd": bound,
+                "max_cost_usd": max_llm_calls * bound,
+                "http_attempts_per_call": 1,
+            }
+        else:
+            controls = {
+                k: condition.get(k)
+                for k in (
+                    "max_request_bytes",
+                    "max_request_cost_usd",
+                    "max_cost_usd",
+                    "http_attempts_per_call",
+                )
+            }
+            if (
+                condition.get("backend") != "openrouter"
+                or condition.get("model") != "xiaomi/mimo-v2.6-flash"
+                or condition.get("providers") != "darkbloom,xiaomi,deepinfra"
+                or condition.get("max_completion_tokens") != 4096
+                or controls.get("max_request_bytes") != 65536
+                or controls.get("max_request_cost_usd") != 0.011
+                or not isinstance(controls.get("max_cost_usd"), (int, float))
+                or not math.isclose(float(controls["max_cost_usd"]), 0.011 * max_llm_calls, rel_tol=1e-12)
+                or controls.get("http_attempts_per_call") != 1
+                or condition.get("strategy") not in ("tool_agent", "single_prompt")
+                or type(condition.get("runbooks")) is not bool
+                or condition.get("effort") != "medium"
+            ):
+                raise ValueError("unsupported MiMo condition or request controls")
+        condition.update(
+            observer_concurrency=parallel_conditions,
+            **controls,
+            prompt_sha256=hashlib.sha256(SYSTEM.encode()).hexdigest(),
+            **_tool_metadata(condition),
+            price_policy="conditional upper bounds from advertised rates and bounded local request envelope",
+        )
+        if conditions_override is not None:
+            condition["provider_fallbacks"] = True
+    ids = [c.get("id") for c in conditions]
+    if (
+        not conditions
+        or any(not isinstance(x, str) or not x or Path(x).name != x or x in {".", ".."} for x in ids)
+        or len(set(ids)) != len(ids)
+    ):
+        raise ValueError("condition ids must be unique safe names")
+    return conditions
+
+
+def _campaign_locked[**P](func: Callable[P, dict[str, Any]]) -> Callable[P, dict[str, Any]]:
+    @functools.wraps(func)
+    def wrapped(*args: P.args, **kwargs: P.kwargs) -> dict[str, Any]:
+        out = Path(inspect.signature(func).bind(*args, **kwargs).arguments["out_dir"]).resolve()
+        # The project-wide lock also covers different context names that refer
+        # to the same daemon. The second hash records the configured context
+        # without placing a possibly credential-bearing host in the filename.
+        project_key = hashlib.sha256(sh.PROJECT.encode()).hexdigest()
+        context_key = hashlib.sha256(
+            json.dumps([sh.PROJECT, os.environ.get("DOCKER_CONTEXT"), os.environ.get("DOCKER_HOST")]).encode()
+        ).hexdigest()
+        prefix = f"pager-campaign-{os.getuid()}"
+        # Fixed location lets separate worktrees and differing TMPDIR values coordinate.
+        lock_root = Path("/tmp")  # noqa: S108 -- per-user files are nofollow and owner-checked below
+        paths = [lock_root / f"{prefix}-{project_key}.lock", lock_root / f"{prefix}-{context_key}.lock"]
+        with ExitStack() as held:
+            for path in paths:
+                fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+                lock = held.enter_context(os.fdopen(fd, "a"))
+                if os.fstat(lock.fileno()).st_uid != os.getuid():
+                    raise RuntimeError("lab lock must be owned by the current user")
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError as exc:
+                    raise RuntimeError("campaign already has a running parent for this lab") from exc
+            out.parent.mkdir(parents=True, exist_ok=True)
+            lock = held.enter_context((out.parent / f".{out.name}.campaign.lock").open("a"))
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise RuntimeError("campaign already has a running parent for this output") from exc
+            return func(*args, **kwargs)
+
+    return wrapped
+
+
+@_campaign_locked
 def run_campaign(
     fault_ids: list[str],
     *,
@@ -349,7 +501,14 @@ def run_campaign(
     detect_timeout_s: float = 360,
     agent_factory: AgentFactory | None = None,
     parallel_conditions: int = 1,
+    planned_specs: list[runner.IncidentSpec] | None = None,
+    selection_metadata: dict[str, Any] | None = None,
+    selection_files: dict[str, bytes] | None = None,
+    acknowledge_402: str | None = None,
+    conditions_override: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    if acknowledge_402 is not None and not resume:
+        raise ValueError("HTTP 402 acknowledgement requires --resume")
     if not fault_ids or len(set(fault_ids)) != len(fault_ids) or any(f not in BY_ID for f in fault_ids):
         raise ValueError("fault IDs must be nonempty, known and unique")
     if reps < 1 or max_llm_calls < 1 or not 60 <= deadline_s <= 180:
@@ -360,24 +519,39 @@ def run_campaign(
         raise ValueError("custom agent factories require serial conditions")
     if agent_factory is None:
         agent_factory = _safe_factory
-    specs = runner.plan(fault_ids, reps, seed)
-    conditions: list[dict[str, Any]] = [
-        {**c, "max_llm_calls": max_llm_calls, "deadline_s": deadline_s} for c in CONDITIONS
-    ]
-    from pageragent.prompts import SYSTEM
-
-    for condition in conditions:
-        bound = 0.01 if condition["model"] == "z-ai/glm-5.3-flash" else 0.015
-        condition.update(
-            observer_concurrency=parallel_conditions,
-            max_request_bytes=65536,
-            max_request_cost_usd=bound,
-            max_cost_usd=max_llm_calls * bound,
-            http_attempts_per_call=1,
-            prompt_sha256=hashlib.sha256(SYSTEM.encode()).hexdigest(),
-            **_tool_metadata(condition),
-            price_policy="conditional upper bounds from advertised rates and bounded local request envelope",
-        )
+    if (planned_specs is None) != (selection_metadata is None) or (planned_specs is None) != (
+        selection_files is None
+    ):
+        raise ValueError("matched plans require both explicit specs and selection metadata")
+    if planned_specs is not None:
+        if resume:
+            raise ValueError("matched campaigns cannot automatically resume or retry")
+        assert selection_files is not None and selection_metadata is not None
+        for filename, key in (
+            ("source_manifest.json", "source_manifest_sha256"),
+            ("source_campaign.json", "source_campaign_sha256"),
+            ("source_scorecard.json", "source_scorecard_sha256"),
+            ("selection.json", "selection_sha256"),
+        ):
+            if filename not in selection_files or hashlib.sha256(
+                selection_files[filename]
+            ).hexdigest() != selection_metadata.get(key):
+                raise ValueError(f"matched provenance file mismatch: {filename}")
+        if ("provider_prices.json" in selection_files or "provider_prices_sha256" in selection_metadata) and (
+            "provider_prices.json" not in selection_files
+            or hashlib.sha256(selection_files["provider_prices.json"]).hexdigest()
+            != selection_metadata.get("provider_prices_sha256")
+        ):
+            raise ValueError("matched provenance file mismatch: provider_prices.json")
+        if (
+            not planned_specs
+            or len({s.index for s in planned_specs}) != len(planned_specs)
+            or len({(s.fault_id, s.seed) for s in planned_specs}) != len(planned_specs)
+            or any(s.index < 0 or s.fault_id not in fault_ids for s in planned_specs)
+        ):
+            raise ValueError("invalid or duplicated matched incident specifications")
+    specs = planned_specs if planned_specs is not None else runner.plan(fault_ids, reps, seed)
+    conditions = _condition_configs(max_llm_calls, deadline_s, parallel_conditions, conditions_override)
     args = {
         "faults": fault_ids,
         "reps": reps,
@@ -389,6 +563,8 @@ def run_campaign(
         "detect_timeout_s": detect_timeout_s,
         "parallel_conditions": parallel_conditions,
     }
+    if selection_metadata is not None:
+        args["matched_selection"] = selection_metadata
     if parallel_conditions > 1:
         args["worker_watchdog_grace_s"] = WORKER_WATCHDOG_GRACE_S
     if resume:
@@ -397,6 +573,20 @@ def run_campaign(
             raise ValueError("resume configuration differs from original campaign")
     else:
         out_dir.mkdir(parents=True, exist_ok=False)
+        if selection_files is not None:
+            provenance = out_dir / "provenance"
+            provenance.mkdir()
+            for filename in (
+                "source_manifest.json",
+                "source_campaign.json",
+                "source_scorecard.json",
+                "selection.json",
+            ):
+                with (provenance / filename).open("xb") as f:
+                    f.write(selection_files[filename])
+            if "provider_prices.json" in selection_files:
+                with (provenance / "provider_prices.json").open("xb") as f:
+                    f.write(selection_files["provider_prices.json"])
         (out_dir / "campaign.json").write_text(
             json.dumps(
                 {
@@ -418,12 +608,23 @@ def run_campaign(
     physics = out_dir / "physics"
     physics.mkdir(exist_ok=True)
     ledger = BudgetLedger(out_dir / "budget.sqlite", budget_usd)
+    try:
+        if acknowledge_402 is not None:
+            ledger.acknowledge_402(acknowledge_402)
+        elif ledger.stop_reason():
+            raise RuntimeError("provider HTTP 402; resume requires explicit acknowledgement")
+    except BaseException:
+        ledger.close()
+        raise
     broken = 0
     abort_reason: str | None = None
     try:
         for spec in specs:
-            if ledger.stopped():
-                abort_reason = "budget exhausted or provider circuit open"
+            if ledger.stopped(min(float(c["max_request_cost_usd"]) for c in conditions)):
+                abort_reason = ledger.stop_reason() or "budget exhausted or provider circuit open"
+                break
+            if all(not ledger.provider_available(c["providers"]) for c in conditions):
+                abort_reason = "all configured provider circuits open"
                 break
             name = f"{spec.index:03d}-{spec.fault_id}"
             physical = physics / "incidents" / name
@@ -440,6 +641,9 @@ def run_campaign(
                 nonlocal abort_reason
                 if parallel_conditions > 1:
                     for offset in range(0, len(ordered), parallel_conditions):  # noqa: B023
+                        if ledger.stop_reason():
+                            abort_reason = ledger.stop_reason()
+                            break
                         wave_results, cancelled = _parallel_wave(
                             ordered[offset : offset + parallel_conditions],  # noqa: B023
                             alerts,
@@ -455,11 +659,17 @@ def run_campaign(
                                 "wave": offset // parallel_conditions,
                             }
                         summaries.update(wave_results)  # noqa: B023
+                        if ledger.stop_reason():
+                            abort_reason = ledger.stop_reason()
+                            break
                         if cancelled:
                             abort_reason = "cancelled"
                             break
                     return {"status": "paired", "condition_order": [c["id"] for c in ordered]}  # noqa: B023
                 for condition in ordered:  # noqa: B023
+                    if ledger.stop_reason():
+                        abort_reason = ledger.stop_reason()
+                        break
                     path = out_dir / "conditions" / condition["id"] / "incidents" / name / "agent"  # noqa: B023
                     path.mkdir(parents=True, exist_ok=True)
                     print(f"  condition {condition['id']} started", flush=True)
@@ -493,6 +703,9 @@ def run_campaign(
                     )
                     if summaries[condition["id"]].get("status") == "cancelled":  # noqa: B023
                         abort_reason = "cancelled"
+                        break
+                    if ledger.stop_reason():
+                        abort_reason = ledger.stop_reason()
                         break
                 return {"status": "paired", "condition_order": [c["id"] for c in ordered]}  # noqa: B023
 
