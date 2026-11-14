@@ -718,6 +718,14 @@ diagnoses. Four reviewed reports had at least one diagnostic field mismatch.
 This is a comparison of different criteria, not a calibrated false-positive
 rate: Liquid received only the report and bounded cited evidence, never truth.
 
+Of the four field mismatches, three used broader mechanism labels
+(`config_regression` or `code_regression`), while the fourth named `postgres`
+instead of primary service `inventory` for lock contention; the latter passes
+the scorer's alternative-service field check. The gateway narrative still
+describes the observed rate-limit setting and traffic. Do not equate these
+taxonomy/completion differences with four unsupported narratives. The follow-up
+report retains this distinction alongside the exact field counts.
+
 The 10 reviews reported $0.00044878, or $0.00055846 cumulatively including the
 three compatibility calls from E15. No retry or remediation was performed.
 The raw batch retains request/response/review JSON, each request journal, the

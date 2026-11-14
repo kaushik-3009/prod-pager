@@ -12,10 +12,11 @@
 
 ## Portfolio artifact and hosting
 
-The site workflow always builds and validates the bundle and uploads the
+The site workflow builds and validates pull requests, matching pushes to `main`,
+and manual runs, and uploads the
 `portfolio-site` artifact to the workflow run. Download it from the run's
 Artifacts section with an account that can access the private repository.
-An artifact is not a public deployment. GitHub Pages configuration has returned
+Pull-request runs skip public deployment even when hosting is enabled. GitHub Pages configuration has returned
 HTTP 403 for the current repository/account, so public hosting is unverified.
 After confirming that the hosting account and repository support Pages, enable
 Pages using GitHub Actions as the source and set the repository variable

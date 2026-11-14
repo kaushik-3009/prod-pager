@@ -43,6 +43,28 @@ by its bounded cited excerpts. It is neither a truth score nor calibrated
 confidence. Review coverage excludes missing reports explicitly; probabilities
 are retained with the evidence supplied and any truncation.
 
+## Completed historical GLM shadow review
+
+The selected historical tool-agent cohort contains 10 reports and 10 missing
+reports. Liquid reviewed the 10 available reports and returned `supported` for
+all of them. Primary service matched in nine, mechanism in seven, and both
+fields in six. Four earned strict success; two reports with matching fields
+had exhausted their investigation budget. The 10 reviews reported $0.00044878,
+or $0.00055846 including the three compatibility calls. See
+[E16](EVIDENCE.md#e16-twenty-fault-reference-and-shadow-decision-study-2026-11-14).
+
+The four field mismatches deserve a closer reading. Three reports used broader
+mechanism labels: `config_regression` instead of `rate_limit_misconfig`, and
+`code_regression` instead of `consumer_stalled` or `conn_pool_exhaustion`.
+For example, the gateway report described `RATE_LIMIT_RPS=8` under about 20 rps
+of traffic, but selected the broader configuration label. The fourth report
+named `postgres` for a database lock that affected `inventory`; the scorer
+accepts that component as an alternative, while strict scoring requires the
+primary service. These are differences in completion and answer granularity,
+not evidence of six incorrect narratives or a measured Liquid false-positive
+rate. The decision model's bounded evidence review complements the explicit
+benchmark contract; it does not enforce that contract or replace truth scoring.
+
 ## Reproduce the analysis
 
 After the controller finishes, analyze saved artifacts offline:

@@ -16,6 +16,7 @@ on:
       - 'pyproject.toml'
       - 'uv.lock'
       - '.github/workflows/pages.yml'
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -42,14 +43,14 @@ jobs:
           name: portfolio-site
           path: dist/site
           if-no-files-found: error
-      - if: vars.PAGES_ENABLED == 'true'
+      - if: vars.PAGES_ENABLED == 'true' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist/site
   deploy:
     name: Public deployment (hosting must be enabled)
     needs: build
-    if: vars.PAGES_ENABLED == 'true'
+    if: vars.PAGES_ENABLED == 'true' && github.event_name != 'pull_request'
     permissions:
       contents: read
       pages: write
