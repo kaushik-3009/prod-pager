@@ -1,10 +1,14 @@
 "use strict";
 
-if (window.location.hash === "#workspace") {
-  window.location.replace(new URL("workspace.html", window.location.href).href);
+function openLegacyWorkspace() {
+  if (window.location.hash === "#workspace") {
+    window.location.replace(
+      new URL("workspace.html", window.location.href).href,
+    );
+  }
 }
-
-("use strict");
+openLegacyWorkspace();
+window.addEventListener("hashchange", openLegacyWorkspace);
 
 const previews = {
   signal: [

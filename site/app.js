@@ -116,11 +116,49 @@ function selectIncident(id) {
 }
 function download(format) {
   const item = current();
-  const record = item.id === "notifications-review" ? decision : item;
+  const reviewed = item.id === "notifications-review";
+  const questions = reviewed ? decision.report.unknowns : [];
+  const record = {
+    schemaVersion: "0.2.0",
+    id: reviewed ? decision.id : item.id,
+    title: item.name,
+    status: item.agentStatus,
+    summary: item.finding,
+    report: reviewed
+      ? {
+          ...decision.report,
+          status: item.agentStatus,
+          evidenceRefs: item.citations,
+        }
+      : hasReport(item)
+        ? {
+            summary: item.finding,
+            status: item.agentStatus,
+            evidenceRefs: item.citations,
+          }
+        : null,
+    timeline: item.evidence,
+    evidence: reviewed ? decision.evidence : [],
+    ...(reviewed ? { decision: decision.decision } : {}),
+  };
+  const markdown =
+    [
+      `# ${item.name}`,
+      "## Finding",
+      item.finding,
+      "## Evidence",
+      item.evidence
+        .map((event) => `- ${event.time}: ${event.label}`)
+        .join("\n"),
+      ...(questions.length
+        ? [
+            "## Open questions",
+            questions.map((question) => `- ${question}`).join("\n"),
+          ]
+        : []),
+    ].join("\n\n") + "\n";
   const content =
-    format === "json"
-      ? JSON.stringify(record, null, 2)
-      : `# ${item.name}\n\nRecorded incident replay.\n\n## Finding\n\n${item.finding}\n\n## Limitations\n\n${item.limits}\n\n## Evidence timeline\n\n${item.evidence.map((e) => `- ${e.time}: ${e.label}`).join("\n")}\n\n## Source\n\n${item.source}\n`;
+    format === "json" ? JSON.stringify(record, null, 2) : markdown;
   const url = URL.createObjectURL(
     new Blob([content], {
       type: format === "json" ? "application/json" : "text/markdown",

@@ -151,6 +151,7 @@ def package_desktop(site: Path) -> list[dict[str, str | int]]:
                         "Pager.app/Contents/Info.plist": (info, 0o644),
                         "Pager.app/Contents/MacOS/Pager": (binary, 0o755),
                         "LICENSE": ((ROOT / "LICENSE").read_bytes(), 0o644),
+                        "GO-LICENSE.txt": ((ROOT / "desktop/GO-LICENSE.txt").read_bytes(), 0o644),
                     },
                 )
             elif goos == "windows":
@@ -159,6 +160,7 @@ def package_desktop(site: Path) -> list[dict[str, str | int]]:
                     {
                         "Pager.exe": (binary, 0o755),
                         "LICENSE": ((ROOT / "LICENSE").read_bytes(), 0o644),
+                        "GO-LICENSE.txt": ((ROOT / "desktop/GO-LICENSE.txt").read_bytes(), 0o644),
                     },
                 )
             else:
@@ -175,6 +177,7 @@ def package_desktop(site: Path) -> list[dict[str, str | int]]:
                     for filename, data, mode in (
                         ("Pager", binary, 0o755),
                         ("LICENSE", (ROOT / "LICENSE").read_bytes(), 0o644),
+                        ("GO-LICENSE.txt", (ROOT / "desktop/GO-LICENSE.txt").read_bytes(), 0o644),
                     ):
                         entry = tarfile.TarInfo(filename)
                         entry.size, entry.mode, entry.mtime = len(data), mode, 0

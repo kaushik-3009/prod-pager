@@ -1,0 +1,91 @@
+{
+  "date": "2026-11-14T20:34:55.823406-05:00",
+  "version": "0.2.0",
+  "source_base_commit": "2aa287c1bcafa86ff2a0ccaab0bf9d2d0889cf46",
+  "source_file_sha256": {
+    "site/index.html": "cf73391c8581449fb8663db12e81e03b4042a94e210bca44faea7786f9ed4301",
+    "site/workspace.html": "39bd9dd48dbeaaa57ef49f2dbe8ad4df36e9e5cd6355d3cdac1bef70be5cfbab",
+    "site/app.js": "2951720fe5446fca552d9ae23d710f8d4b2e3a34c15ce51519085fe95212b455",
+    "site/landing.js": "a289fed9c8e52f5b006f45a503ddfa27b3b742155a86a26e3c4aac339350cec6",
+    "site/styles.css": "ab8e29a446f5208914abcbebb0defea92ad82d80bf1d9390b4479a8dd210fa08",
+    "scripts/build_site.py": "7bc76f7155745efed75f11ce66b18caa8231f3fd426fabec38a0f7ee6a8fac98",
+    "scripts/build_desktop.py": "7e112f0ff27a8f0c3410ccb766dc2ffd0d73693370e5473d6f083e741f141e32",
+    "desktop/main.go": "8ce23fd77911745ef0d2df54280dc42d62f98a32c8e073e46148dc23d72f033a"
+  },
+  "host": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "go_version": "go version go1.27.4 linux/amd64",
+  "native_checks": {
+    "version": "0.2.0",
+    "linux_native_execution": "passed",
+    "archive_checksums": "passed",
+    "payload_matches_portable_file": true,
+    "offline_browser_execution": "passed",
+    "network_requests": [],
+    "browser_errors": [],
+    "exports": [
+      "md",
+      "json"
+    ],
+    "packages": [
+      {
+        "file": "Pager-Workspace.html",
+        "bytes": 58963,
+        "sha256": "a0f696b5a7eab7cf3f9ef290db7f48efb7b21699e8ef1b9c391502394dbd114f"
+      },
+      {
+        "file": "Pager-Windows-x64.zip",
+        "bytes": 1021128,
+        "sha256": "dd8043abe7382d0b557bd37f8de37c3610e8a39663f9cab5d51e6ae03cc5f18c"
+      },
+      {
+        "file": "Pager-macOS-AppleSilicon.zip",
+        "bytes": 898906,
+        "sha256": "d53131194b8fb9b76b0119f50596c241a2ef9df4b004c11e9ae67296ddc452df"
+      },
+      {
+        "file": "Pager-macOS-Intel.zip",
+        "bytes": 964009,
+        "sha256": "c8fe00f8fe58a29d321da7a69dd98b9bceeb71a487f7a15412ec4caf737388a3"
+      },
+      {
+        "file": "Pager-Linux-x64.tar.gz",
+        "bytes": 980378,
+        "sha256": "a249927747595d5174f91bf07191957d8103d02409a5d1fb57a44f002392c324"
+      }
+    ]
+  },
+  "deck_checks": {
+    "responsive": [
+      {
+        "width": 390,
+        "slides": 8,
+        "horizontal_overflow": false
+      },
+      {
+        "width": 768,
+        "slides": 8,
+        "horizontal_overflow": false
+      },
+      {
+        "width": 1440,
+        "slides": 8,
+        "horizontal_overflow": false
+      }
+    ],
+    "print_overflow": []
+  },
+  "commands": [
+    "GO=/workspace/.tools/go/bin/go .venv/bin/python scripts/build_site.py",
+    "go test ./... (desktop/)",
+    "go vet ./... (desktop/)",
+    "python runtime/test_desktop_release.py"
+  ],
+  "ci_native_platform_run": 43662801724,
+  "ci_platforms_passed": [
+    "ubuntu-latest",
+    "windows-latest",
+    "macos-latest"
+  ],
+  "offline_test_method": "Execute the HTML extracted from the compiled Linux launcher in a fresh Chromium document with network access disabled. All data, CSS and application code are embedded.",
+  "screenshots": "runtime/polish-screenshots/; before/after and integrated captures retained locally"
+}

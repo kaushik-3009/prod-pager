@@ -974,3 +974,28 @@ PDF matched its source bytes. Exact deployment, browser and artifact results
 are in the receipt's `product_release` section. CI and the static build passed
 at this source. This release adds product interaction and presentation;
 historical model-study outputs and their limitations are unchanged.
+
+
+### E20. Pager 0.2 desktop distribution and product acceptance (2026-11-14)
+
+The product release adds a dedicated landing page and workspace, a platform
+picker, product-only published guides, and compiled desktop launchers. The
+[release receipt](../evidence/product-desktop-release-20261114.json) records the
+source base and exact file hashes, compiler, host, commands and outputs.
+
+Windows x64, macOS Apple Silicon, macOS Intel and Linux x64 packages were
+cross-compiled with Go 1.27.4 and checked against their release manifest. The
+Linux executable ran and extracted the exact portable workspace bytes to a
+path containing spaces. That extracted HTML executed in Chromium with
+networking disabled: search, replay, citation inspection, decision view and
+Markdown/JSON export passed, with zero network requests or page errors.
+Native source tests and extraction passed on Ubuntu, Windows and macOS in
+workflow run `43662801724`. Go runtime licensing accompanies the packages.
+
+The presentation passed 24 slide/viewport combinations (8 slides at 390,
+768 and 1440 pixels) without horizontal document overflow, and print bounds
+passed. Terra's screenshot audit and prioritized checklist are in
+[PRODUCT_POLISH_PLAN.md](PRODUCT_POLISH_PLAN.md). The published documentation
+is curated to product guides; the existing technical study records remain in
+source control. These checks concern application distribution and interaction;
+existing model-study outcomes are unchanged.
