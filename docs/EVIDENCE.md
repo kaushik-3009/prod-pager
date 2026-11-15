@@ -990,7 +990,7 @@ path containing spaces. That extracted HTML executed in Chromium with
 networking disabled: search, replay, citation inspection, decision view and
 Markdown/JSON export passed, with zero network requests or page errors.
 Native source tests and extraction passed on Ubuntu, Windows and macOS in
-workflow run `43662801724`. Go runtime licensing accompanies the packages.
+workflow run `43663764032`. Go runtime licensing accompanies the packages.
 
 The presentation passed 24 slide/viewport combinations (8 slides at 390,
 768 and 1440 pixels) without horizontal document overflow, and print bounds
@@ -999,3 +999,11 @@ passed. Terra's screenshot audit and prioritized checklist are in
 is curated to product guides; the existing technical study records remain in
 source control. These checks concern application distribution and interaction;
 existing model-study outcomes are unchanged.
+
+Public acceptance against `b4d3bdef214196d2308b2872a41e01111100bb95`
+verified all five downloads against the release hashes, the interactive
+landing preview, the download menu, legacy workspace navigation, all seven
+records and their three views, search/filter/replay/citations, and exports.
+Every rendered product page passed at 390/768/1440 pixels with zero browser
+errors. JSON export includes schema version 0.2.0 and a null report for records
+without an investigation report. The receipt contains the exact results.

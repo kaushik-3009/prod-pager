@@ -1,7 +1,6 @@
 {
-  "date": "2026-11-14T20:34:55.823406-05:00",
+  "date": "2026-11-14T20:41:00.114922-05:00",
   "version": "0.2.0",
-  "source_base_commit": "2aa287c1bcafa86ff2a0ccaab0bf9d2d0889cf46",
   "source_file_sha256": {
     "site/index.html": "cf73391c8581449fb8663db12e81e03b4042a94e210bca44faea7786f9ed4301",
     "site/workspace.html": "39bd9dd48dbeaaa57ef49f2dbe8ad4df36e9e5cd6355d3cdac1bef70be5cfbab",
@@ -80,12 +79,47 @@
     "go vet ./... (desktop/)",
     "python runtime/test_desktop_release.py"
   ],
-  "ci_native_platform_run": 43662801724,
+  "ci_native_platform_run": 43663764032,
   "ci_platforms_passed": [
     "ubuntu-latest",
     "windows-latest",
     "macos-latest"
   ],
   "offline_test_method": "Execute the HTML extracted from the compiled Linux launcher in a fresh Chromium document with network access disabled. All data, CSS and application code are embedded.",
-  "screenshots": "runtime/polish-screenshots/; before/after and integrated captures retained locally"
+  "screenshots": "runtime/polish-screenshots/; before/after and integrated captures retained locally",
+  "verified_source_commit": "b4d3bdef214196d2308b2872a41e01111100bb95",
+  "public_acceptance": {
+    "source_commit": "b4d3bdef214196d2308b2872a41e01111100bb95",
+    "public_url": "https://prod-pager.vercel.app/",
+    "downloaded_and_hash_verified": [
+      "Pager-Workspace.html",
+      "Pager-Windows-x64.zip",
+      "Pager-macOS-AppleSilicon.zip",
+      "Pager-macOS-Intel.zip",
+      "Pager-Linux-x64.tar.gz"
+    ],
+    "landing_preview_download_menu_legacy_redirect": "passed",
+    "workspace_records": 7,
+    "views_per_record": 3,
+    "search_filters_replay_citations_exports": "passed",
+    "public_html_pages_200": [
+      "CHANGELOG.html",
+      "README.html",
+      "docs/ARCHITECTURE.html",
+      "docs/BLOG.html",
+      "docs/GETTING_STARTED.html",
+      "docs/INTEGRATIONS.html",
+      "docs/PRODUCT.html",
+      "docs/ROADMAP.html",
+      "docs/release-checkpoint.html",
+      "index.html",
+      "workspace.html"
+    ],
+    "viewport_widths": [
+      390,
+      768,
+      1440
+    ],
+    "browser_errors": []
+  }
 }
