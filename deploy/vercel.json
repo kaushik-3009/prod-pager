@@ -49,6 +49,15 @@
           "value": "attachment; filename=\"pager-workbench.zip\""
         }
       ]
+    },
+    {
+      "source": "/downloads/(.*)",
+      "headers": [
+        {
+          "key": "Content-Disposition",
+          "value": "attachment"
+        }
+      ]
     }
   ]
 }

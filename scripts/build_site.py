@@ -8,49 +8,27 @@ import html
 import os
 import re
 import shutil
-import subprocess
 import tarfile
 import zipfile
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
 
+from build_desktop import package_desktop
 from markdown_it import MarkdownIt
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist" / "site"
 MAX_ARCHIVE_MEMBER_BYTES = 32 * 1024 * 1024
-PRESENTATIONS = ("presentation.html", "release-checkpoint.html")
-EVIDENCE_NAMES = {
-    "vercel-deployment-20261114.json",
-    "m5-rollback-20261114.tar.gz",
-    "m6-finalization-20261114.tar.gz",
-    "mimo20-reference-20261114.tar.gz",
-    "decision-study-20261114.tar.gz",
-    "decision-compat-20261114.tar.gz",
-    "m4-funding-stop-20261111.tar.gz",
-    "static-image-security-20261111.tar.gz",
-    "m4-aborted-p6-20261111.tar.gz",
-    "m4-pilots-20261111.tar.gz",
-    "m4-pilots-20261111.summary.json",
-    "release-checks-20261111.tar.gz",
-    "m1-docker-stats-under-load.txt",
-    "m1-k6-20rps-3m.json",
-    "m2-detect-n4-35bbfe4.manifest.json",
-    "m2-detect-n4-35bbfe4.results.jsonl",
-    "m2-detect-n4-35bbfe4.summary.md",
-    "m3-cloud-20261110.summary.json",
-    "m3-cloud-20261110.tar.gz",
-    "m3-cloud-checks.log",
-    "m3-cloud-grafana.png",
-    "m3-fdlimit-n4-93aaac0.results.jsonl",
-    "m3-fdlimit-n4-93aaac0.summary.md",
-    "m3-heavy-n4-ebe9017.pgconns.log",
-    "m3-heavy-n4-ebe9017.results.jsonl",
-    "m3-heavy-n4-ebe9017.summary.md",
-    "m3-regress-26x1-e3fc5a0.manifest.json",
-    "m3-regress-26x1-e3fc5a0.results.jsonl",
-    "m3-regress-26x1-e3fc5a0.summary.md",
+PRESENTATIONS = ("release-checkpoint.html",)
+PUBLIC_DOCS = {
+    "docs/GETTING_STARTED.md",
+    "docs/PRODUCT.md",
+    "docs/INTEGRATIONS.md",
+    "docs/ROADMAP.md",
+    "docs/ARCHITECTURE.md",
+    "docs/BLOG.md",
+    "CHANGELOG.md",
 }
 SECRET_PATTERNS = [
     re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----"),
@@ -63,29 +41,12 @@ SECRET_PATTERNS = [
 ]
 
 
-def tracked_paths() -> list[Path]:
-    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True, stdout=subprocess.PIPE).stdout
-    return [ROOT / item.decode() for item in out.split(b"\0") if item]
-
-
 def is_site_markdown(path: Path) -> bool:
-    rel = path.relative_to(ROOT).as_posix()
-    return (
-        rel == "README.md"
-        or rel in {"CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md"}
-        or rel.startswith(("docs/", "runbooks/", "evidence/"))
-    ) and path.suffix.lower() == ".md"
+    return path.relative_to(ROOT).as_posix() in PUBLIC_DOCS
 
 
 def markdown_sources() -> list[Path]:
-    paths = [ROOT / "README.md"]
-    paths.extend(ROOT.glob("CHANGELOG.md"))
-    paths.extend(ROOT.glob("CONTRIBUTING.md"))
-    paths.extend(ROOT.glob("SECURITY.md"))
-    for folder in (ROOT / "docs", ROOT / "runbooks", ROOT / "evidence"):
-        if folder.exists():
-            paths.extend(folder.rglob("*.md"))
-    return sorted({p for p in paths if p.is_file() and is_site_markdown(p)})
+    return sorted(ROOT / name for name in PUBLIC_DOCS if (ROOT / name).is_file())
 
 
 def html_target(rel: str) -> str:
@@ -158,6 +119,12 @@ def rewrite_target(target: str, source_rel: str) -> str:
             continue
         parts.append(part)
     dest = PurePosixPath(*parts)
+    if dest.as_posix() == "README.md":
+        dest = PurePosixPath("docs/GETTING_STARTED.md")
+    if dest.suffix == ".md" and dest.as_posix() not in PUBLIC_DOCS:
+        return "https://github.com/kaushik-3009/prod-pager/blob/main/" + dest.as_posix()
+    if dest.parts and dest.parts[0] in {"evidence", "runbooks"}:
+        return "https://github.com/kaushik-3009/prod-pager/blob/main/" + dest.as_posix()
     original = ROOT / str(dest)
     if original.is_dir():
         dest = dest / "index.html"
@@ -237,19 +204,13 @@ def wrap_document(title: str, content: str, css_href: str, home_href: str, licen
     safe_root = html.escape(root, quote=True)
     links = [
         ("Product overview", "docs/PRODUCT.html"),
-        ("Install and run", "README.html"),
+        ("Get started", "docs/GETTING_STARTED.html"),
         ("Coding-agent handoff", "docs/INTEGRATIONS.html"),
-        ("Deploy the website", "docs/RELEASE.html"),
+        ("Architecture", "docs/ARCHITECTURE.html"),
         ("Product roadmap", "docs/ROADMAP.html"),
     ]
     primary_nav = "".join(f'<a href="{safe_root}/{target}">{label}</a>' for label, target in links)
-    records = [
-        ("Architecture", "docs/DESIGN.html"),
-        ("Release status", "docs/RELEASE_STATUS.html"),
-        ("Evidence ledger", "docs/EVIDENCE.html"),
-        ("Reference evaluation", "docs/MIMO20_REPORT.html"),
-        ("Finalization pilot", "docs/FINALIZATION_REPORT.html"),
-    ]
+    records = [("Release notes", "CHANGELOG.html")]
     record_nav = "".join(f'<a href="{safe_root}/{target}">{label}</a>' for label, target in records)
     title_block = (
         '<div class="doc-context"><p class="doc-kicker">Pager documentation</p></div>'
@@ -272,19 +233,22 @@ def wrap_document(title: str, content: str, css_href: str, home_href: str, licen
 <body class="document-page">
   <a class="skip-link" href="#document">Skip to document</a>
   <header class="doc-top">
-    <a href="{safe_home}" class="doc-brand"><span aria-hidden="true">P</span> pager.</a>
+    <a href="{safe_home}" class="doc-brand">
+      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 1v22M1 12h22M4.2 4.2l15.6 15.6M19.8 4.2L4.2 19.8"
+      fill="none" stroke="#69983d" stroke-width="2.5"/></svg> pager.</a>
     <span class="doc-section-label">Documentation</span>
     <nav class="doc-nav" aria-label="Main navigation">
-      <a href="{safe_home}#workspace">Open workspace</a>
-      <a href="{safe_root}/pager-workbench.zip" download>Download</a>
+      <a href="{safe_root}/workspace.html">Open workspace</a>
+      <a href="{safe_root}/downloads/Pager-Workspace.html" download>Download</a>
     </nav>
   </header>
   <div class="doc-layout">
     <aside class="doc-sidebar" aria-label="Documentation navigation">
       <p class="doc-nav-label">Get started</p>
       <nav>{primary_nav}</nav>
-      <details class="doc-records"><summary>Technical records</summary><nav>{record_nav}</nav></details>
-      <a class="doc-workspace-link" href="{safe_home}#workspace">Try the incident workspace</a>
+      <details class="doc-records"><summary>Resources</summary><nav>{record_nav}</nav></details>
+      <a class="doc-workspace-link" href="{safe_root}/workspace.html">Try the incident workspace</a>
     </aside>
     <main class="doc-main" id="document">
       <details class="doc-mobile-nav">
@@ -377,31 +341,25 @@ def write_download_bundle(root: Path) -> Path:
 
 
 def source_rewrite_site(html_text: str) -> str:
-    replacements = {
-        "../docs/M3_REPORT.md": "./docs/M3_REPORT.html",
-        (
-            "../docs/EVIDENCE.md#e11-live-openrouter-investigations-in-the-cloud-2026-11-10"
-        ): "./docs/EVIDENCE.html#e11-live-openrouter-investigations-in-the-cloud-2026-11-10",
-        "../docs/EVIDENCE.md": "./docs/EVIDENCE.html",
-        "../docs/DESIGN.md": "./docs/DESIGN.html",
-        "../docs/RELEASE.md": "./docs/RELEASE.html",
-        "../docs/ADR/0015-cloud-provider-validation.md": "./docs/ADR/0015-cloud-provider-validation.html",
-        "../docs/presentation.html": "./docs/presentation.html",
-        "../docs/release-checkpoint.html": "./docs/release-checkpoint.html",
-        "../docs/release-checkpoint.pdf": "./docs/release-checkpoint.pdf",
-        "../README.md": "./README.html",
-        "../LICENSE": "./LICENSE",
-        "../PROVENANCE.html": "./PROVENANCE.html",
-    }
-    for old, new in replacements.items():
-        html_text = html_text.replace(f'href="{old}"', f'href="{new}"')
-    html_text = re.sub(r'href="\.\./evidence/([^\"]+)"', r'href="./evidence/\1"', html_text)
-    html_text = re.sub(
-        r'href="\.\./([^"#]+)\.md(#[^"]*)?"',
-        lambda match: f'href="./{match[1]}.html{match[2] or ""}"',
-        html_text,
-    )
-    return html_text
+    def replace(match: re.Match[str]) -> str:
+        value = html.unescape(match[1])
+        if not value.startswith("../"):
+            return match[0]
+        source = value[3:]
+        path, _, fragment = source.partition("#")
+        if path == "README.md":
+            target = "./docs/GETTING_STARTED.html"
+            fragment = ""
+        elif path in PUBLIC_DOCS:
+            target = "./" + html_target(path)
+        elif path.endswith(".md") or path.startswith("evidence/"):
+            target = "https://github.com/kaushik-3009/prod-pager/blob/main/" + source
+            fragment = ""
+        else:
+            target = "./" + path
+        return f'href="{html.escape(target + ("#" + fragment if fragment else ""), quote=True)}"'
+
+    return re.sub(r'href="([^\"]+)"', replace, html_text)
 
 
 def main() -> int:
@@ -414,16 +372,18 @@ def main() -> int:
     if out == ROOT or ROOT not in out.parents:
         parser.error("output must be a subdirectory of this repository")
 
-    tracked = tracked_paths()
-    evidence = sorted(p for p in tracked if p.parent == ROOT / "evidence" and p.name in EVIDENCE_NAMES)
+    evidence: list[Path] = []
     markdown = markdown_sources()
     required = [
         ROOT / "site/index.html",
+        ROOT / "site/workspace.html",
         ROOT / "site/styles.css",
         ROOT / "site/favicon.svg",
         ROOT / "deploy/vercel.json",
+        *(ROOT / "site/assets").rglob("*.*"),
         ROOT / "site/docs.css",
         ROOT / "site/app.js",
+        ROOT / "site/landing.js",
         ROOT / "site/data/incidents.json",
         ROOT / "site/data/evaluation.json",
         ROOT / "site/data/decision.json",
@@ -450,6 +410,7 @@ def main() -> int:
     shutil.copy2(ROOT / "deploy/vercel.json", out / "vercel.json")
     shutil.copy2(ROOT / "site/docs.css", out / "docs.css")
     shutil.copy2(ROOT / "site/app.js", out / "app.js")
+    shutil.copy2(ROOT / "site/landing.js", out / "landing.js")
     (out / "data").mkdir()
     shutil.copy2(ROOT / "site/data/incidents.json", out / "data/incidents.json")
     shutil.copy2(ROOT / "site/data/evaluation.json", out / "data/evaluation.json")
@@ -457,6 +418,10 @@ def main() -> int:
     shutil.copy2(ROOT / "site/data/reference.json", out / "data/reference.json")
     index = source_rewrite_site((ROOT / "site/index.html").read_text(encoding="utf-8"))
     (out / "index.html").write_text(index, encoding="utf-8")
+    workspace = source_rewrite_site((ROOT / "site/workspace.html").read_text())
+    (out / "workspace.html").write_text(workspace, encoding="utf-8")
+    if (ROOT / "site/assets").exists():
+        shutil.copytree(ROOT / "site/assets", out / "assets")
     (out / "docs").mkdir(parents=True, exist_ok=True)
     for name in (*PRESENTATIONS, "release-checkpoint.pdf"):
         if name.endswith(".html"):
@@ -499,37 +464,18 @@ def main() -> int:
             presentation.read_text(encoding="utf-8"),
         )
         presentation.write_text(ptxt, encoding="utf-8")
-    provenance = "\n".join(
-        [
-            "<h1>Bundle provenance</h1>",
-            "<p>This static release bundle is generated from repository files by "
-            "<code>scripts/build_site.py</code>. Incident records are a curated "
-            "summary of M3 evidence entry E11 and the committed cloud archive "
-            "dated 2026-11-10.</p>",
-            "<p>Markdown reports are rendered with raw HTML escaped. Local links "
-            "and fragments are checked during the build. Referenced evidence "
-            "files are copied only after a credential-pattern scan. No live data "
-            "or new model results are generated by this build.</p>",
-            "<p>Repository access is private at the time this bundle was prepared. "
-            "The code destination requires repository access; included reports "
-            "and artifacts are usable from this bundle without it.</p>",
-            '<p>Licensed under the MIT License. See <a href="./LICENSE">LICENSE</a>.</p>',
-        ]
-    )
-    (out / "PROVENANCE.html").write_text(
-        wrap_document("Bundle provenance", provenance, "./docs.css", "./index.html", "./LICENSE"),
+    (out / "README.html").write_text(
+        '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" '
+        'content="0;url=docs/GETTING_STARTED.html"><a href="docs/GETTING_STARTED.html">Get started</a>',
         encoding="utf-8",
     )
+    packages = package_desktop(out)
+    for package in packages:
+        print(f"desktop package: {package['file']} ({package['bytes']:,} bytes)")
     (out / "START-HERE.txt").write_text(
-        "PAGER / INCIDENT WORKSPACE\n\n"
-        "Extract this archive into a folder. From that folder, run:\n\n"
-        "    python3 -m http.server 8088 --bind 127.0.0.1\n\n"
-        "Then open http://127.0.0.1:8088 in your browser.\n"
-        "The incident explorer loads local JSON, so serve the folder over HTTP\n"
-        "instead of opening index.html as a file. No API key or model call is needed.\n\n"
-        "Search the inbox, replay evidence, inspect citations and export reports.\n\n"
-        "The bundle includes product guides, the presentation and technical records.\n"
-        "For a new investigation, follow the CLI setup in README.html.\n",
+        "PAGER 0.2.0\n\nOpen downloads/Pager-Workspace.html to use Pager.\n"
+        "Or choose the desktop package for your operating system in downloads/.\n"
+        "Your incident inbox, evidence replay, decision review and exports are ready.\n",
         encoding="utf-8",
     )
     bundle = write_download_bundle(out)

@@ -1,0 +1,31 @@
+name: Desktop launcher
+on:
+  push:
+    paths: ["desktop/**", "scripts/build_desktop.py", ".github/workflows/desktop.yml"]
+  pull_request:
+    paths: ["desktop/**", "scripts/build_desktop.py", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  launcher:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.mod
+      - run: go test ./...
+      - run: go vet ./...
+      - name: Extract embedded fixture
+        run: |
+          go run . --extract "$RUNNER_TEMP/Pager Workspace.html" --no-open
+          grep -F '<title>Pager</title>' "$RUNNER_TEMP/Pager Workspace.html"

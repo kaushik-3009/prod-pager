@@ -402,3 +402,16 @@ summary:focus-visible {
     max-width: none;
   }
 }
+/* Match the mark used throughout the product. */
+.doc-brand span {
+  background: transparent;
+  color: #70a94e;
+  font-size: 0;
+}
+.doc-brand span::before {
+  content: "";
+  width: 26px;
+  height: 26px;
+  background: center / contain no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1v22M1 12h22M4.2 4.2l15.6 15.6M19.8 4.2L4.2 19.8' fill='none' stroke='%2370a94e' stroke-width='2.5'/%3E%3C/svg%3E");
+}

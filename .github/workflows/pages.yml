@@ -13,6 +13,8 @@ on:
       - 'SECURITY.md'
       - 'LICENSE'
       - 'scripts/build_site.py'
+      - 'scripts/build_desktop.py'
+      - 'desktop/**'
       - 'pyproject.toml'
       - 'uv.lock'
       - '.github/workflows/pages.yml'
@@ -32,6 +34,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: desktop/go.mod
       - uses: astral-sh/setup-uv@v6
         with:
           version: '0.13.5'

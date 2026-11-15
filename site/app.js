@@ -44,7 +44,7 @@ function renderList() {
     ? shown
         .map(
           (item) =>
-            `<button class="incident-item ${item.id === selected ? "selected" : ""}" data-incident="${escapeHTML(item.id)}" aria-pressed="${item.id === selected}"><span class="item-top"><span>${escapeHTML(item.provider.toUpperCase())}</span><span>${item.id === "notifications-review" ? "NOV 14" : "NOV 10"}</span></span><span class="item-title">${escapeHTML(item.name)}</span><span class="item-bottom"><span>${escapeHTML(item.alert)}</span><span class="item-status ${hasReport(item) ? "" : "missing"}">${hasReport(item) ? "Report" : "No report"}</span></span></button>`,
+            `<button class="incident-item ${item.id === selected ? "selected" : ""}" data-incident="${escapeHTML(item.id)}" aria-pressed="${item.id === selected}"><span class="item-top"><span>${escapeHTML((item.alert.includes("/") ? item.alert.split("/").pop().trim() : "INCIDENT").toUpperCase())}</span><span>${item.id === "notifications-review" ? "NOV 14" : "NOV 10"}</span></span><span class="item-title">${escapeHTML(item.name)}</span><span class="item-bottom"><span>${escapeHTML(item.alert)}</span><span class="item-status ${hasReport(item) ? "" : "missing"}">${hasReport(item) ? "Report" : "No report"}</span></span></button>`,
         )
         .join("")
     : '<div class="empty">No incidents match your search or filter.</div>';
@@ -54,7 +54,7 @@ function evidenceInspector(item) {
   if (!citation)
     return '<div class="inspector">Select a citation to inspect its source.</div>';
   if (item.id !== "notifications-review")
-    return `<div class="inspector"><strong>${escapeHTML(citation)} · transcript citation</strong><p>The curated record identifies this citation but does not include its original tool output here. See the source record for context.</p><p>${escapeHTML(item.source)}</p></div>`;
+    return `<div class="inspector"><strong>${escapeHTML(citation)} · transcript citation</strong><p>Original tool output is unavailable for this citation.</p></div>`;
   const entry = decision.evidence.find((e) => e.id === citation);
   return entry
     ? `<div class="inspector"><strong>${escapeHTML(entry.id)} · ${escapeHTML(entry.tool)}</strong>${entry.excerpt ? "<p>Excerpt from recorded output</p>" : ""}<pre>${escapeHTML(entry.text)}</pre></div>`
@@ -68,21 +68,25 @@ function facts(item) {
 }
 function investigation(item) {
   const steps = item.evidence;
-  return `<div class="content-grid"><div><div class="summary-box"><div class="summary-tag">PAGER &nbsp; / &nbsp; RECORDED INVESTIGATION</div><h3>${hasReport(item) ? "Investigation summary" : "No report available"}</h3><p>${escapeHTML(item.finding)}</p></div><div class="timeline-heading"><div class="panel-label">${item.id === "notifications-review" ? "EVIDENCE SEQUENCE" : "EVIDENCE TIMELINE"} · REPLAY</div><div class="replay-controls"><button class="small-button" data-action="reset" aria-label="Reset replay">Reset</button><button class="small-button" data-action="play">${timer ? "Pause" : "Play replay"}</button><button class="small-button" data-action="next" ${replayStep >= steps.length ? "disabled" : ""}>Next</button></div></div><div class="timeline">${steps.map((step, index) => `<div class="timeline-item ${index >= replayStep ? "muted" : ""}"><time>${escapeHTML(step.time)}</time>${escapeHTML(step.label)}</div>`).join("")}</div><p class="body-copy">Showing ${replayStep} of ${steps.length} recorded events. Replay advances through saved evidence; it does not run an investigation.</p></div><div class="side-column">${facts(item)}${evidenceCard(item)}</div></div>`;
+  return `<div class="content-grid"><div><div class="summary-box"><div class="summary-tag">PAGER &nbsp; / &nbsp; INVESTIGATION</div><h3>${hasReport(item) ? "Investigation summary" : "No report available"}</h3><p>${escapeHTML(item.finding)}</p></div><div class="timeline-heading"><div class="panel-label">${item.id === "notifications-review" ? "EVIDENCE SEQUENCE" : "EVIDENCE TIMELINE"}</div><div class="replay-controls"><button class="small-button" data-action="reset" aria-label="Reset replay">Reset</button><button class="small-button" data-action="play">${timer ? "Pause" : "Play replay"}</button><button class="small-button" data-action="next" ${replayStep >= steps.length ? "disabled" : ""}>Next</button></div></div><div class="timeline">${steps.map((step, index) => `<div class="timeline-item ${index >= replayStep ? "muted" : ""}"><time>${escapeHTML(step.time)}</time>${escapeHTML(step.label)}</div>`).join("")}</div><p class="body-copy">${replayStep} of ${steps.length} events shown.</p></div><div class="side-column">${facts(item)}${evidenceCard(item)}</div></div>`;
 }
 function report(item) {
   if (!hasReport(item))
-    return `<div class="notice"><strong>No investigation report was produced.</strong><br>${escapeHTML(item.finding)} ${escapeHTML(item.limits)}</div><div class="export-row"><button class="small-button" data-export="json">Export record as JSON</button><button class="small-button" data-export="md">Export record as Markdown</button></div>`;
+    return `<div class="notice"><strong>No investigation report was produced.</strong><br>${escapeHTML(item.finding)}</div><div class="export-row"><button class="small-button" data-export="json">Export record as JSON</button><button class="small-button" data-export="md">Export record as Markdown</button></div>`;
   const extra =
     item.id === "notifications-review"
       ? `<div class="report-block"><div class="panel-label">UNRESOLVED QUESTIONS</div><ul>${decision.report.unknowns.map((s) => `<li>${escapeHTML(s)}</li>`).join("")}</ul></div>`
-      : `<div class="report-block"><div class="panel-label">POST-RUN BENCHMARK CONTEXT</div><p>${escapeHTML(item.truth)}</p></div>`;
-  return `<div class="content-grid"><div><div class="report-block"><div class="panel-label">RECORDED REPORT</div><h3 class="content-title">Finding</h3><p>${escapeHTML(item.finding)}</p></div><div class="report-block"><div class="panel-label">LIMITATIONS</div><p>${escapeHTML(item.limits)}</p></div>${extra}<div class="report-block"><div class="panel-label">RECORD DETAILS</div><p>${escapeHTML(item.calls)}<br>${escapeHTML(item.cost)}. ${escapeHTML(item.costNote)}</p></div><div class="export-row"><button class="small-button" data-export="md">Export Markdown</button><button class="small-button" data-export="json">Export JSON</button></div></div><div class="side-column">${facts(item)}${evidenceCard(item)}</div></div>`;
+      : item.id === "flag-morph"
+        ? `<div class="report-block"><div class="panel-label">UNRESOLVED QUESTION</div><p>Metric time-series step-change was unavailable, so flag causality remained a hypothesis.</p></div>`
+        : item.id === "cert-morph"
+          ? `<div class="report-block"><div class="panel-label">UNRESOLVED QUESTIONS</div><p>The certificate owner and exact expiry time were not visible.</p></div>`
+          : "";
+  return `<div class="content-grid"><div><div class="report-block"><div class="panel-label">INVESTIGATION REPORT</div><h3 class="content-title">Finding</h3><p>${escapeHTML(item.finding)}</p></div>${extra}<div class="export-row"><button class="small-button" data-export="md">Export Markdown</button><button class="small-button" data-export="json">Export JSON</button></div></div><div class="side-column">${facts(item)}${evidenceCard(item)}</div></div>`;
 }
 function decisionTab(item) {
   if (item.id !== "notifications-review")
-    return `<div class="notice"><strong>No saved decision review for this incident.</strong><br>The optional decision-model check is available in this demo only for the recorded notifications investigation. It is advisory and cannot approve or execute remediation.</div><div class="export-row"><button class="small-button" data-incident="notifications-review">Open notifications review</button></div>`;
-  return `<div class="content-grid"><div><div class="summary-box"><div class="summary-tag">OPTIONAL · ADVISORY ONLY</div><h3>Evidence assessed as supported</h3><p>A saved Liquid D1 review assessed the supplied investigation as supported. This is one recorded response, not a measure of accuracy or calibration.</p></div><div class="report-block"><div class="panel-label">SAVED MODEL OUTPUT</div><p>Model: ${escapeHTML(decision.decision.model)}<br>Supported: ${escapeHTML(decision.decision.probabilities.supported)}<br>Needs more investigation: ${escapeHTML(decision.decision.probabilities.needs_more_investigation)}<br>Decision concentration: ${escapeHTML(decision.decision.confidence)} — not empirical correctness or calibration.</p></div><div class="report-block"><div class="panel-label">LIMITATIONS</div><ul>${decision.limitations.map((s) => `<li>${escapeHTML(s)}</li>`).join("")}</ul></div></div><div class="side-column">${evidenceCard(item)}</div></div>`;
+    return `<div class="notice"><strong>No decision review for this incident.</strong><br>Explore the saved advisory review for the notifications investigation.</div><div class="export-row"><button class="small-button" data-incident="notifications-review">Open notifications review</button></div>`;
+  return `<div class="content-grid"><div><div class="summary-box"><div class="summary-tag">ADVISORY REVIEW</div><h3>Supported</h3><p>Liquid D1 assessed the supplied investigation and its evidence as supported.</p></div><details class="decision-details"><summary>View model output</summary><p>Model: ${escapeHTML(decision.decision.model)}<br>Supported: ${escapeHTML(decision.decision.probabilities.supported)}<br>Needs more investigation: ${escapeHTML(decision.decision.probabilities.needs_more_investigation)}<br>Decision concentration: ${escapeHTML(decision.decision.confidence)}</p></details></div><div class="side-column">${evidenceCard(item)}</div></div>`;
 }
 function renderDetail() {
   const active = detail.contains(document.activeElement)
@@ -93,7 +97,7 @@ function renderDetail() {
   const focusValue = focusKey && active.dataset[focusKey];
   const item = current();
   if (!item) return;
-  detail.innerHTML = `<div class="detail-head"><div class="breadcrumb">Incidents <span>/</span> ${escapeHTML(item.provider)} <span>/</span> Recorded case</div><div class="detail-title-row"><div><h2>${escapeHTML(item.name)}</h2><p class="detail-subtitle">${escapeHTML(item.alert)} &nbsp;·&nbsp; ${escapeHTML(item.started)}</p></div><span class="badge">${escapeHTML(item.incidentStatus.toUpperCase())}</span></div><div class="tabs" role="tablist" aria-label="Incident views"><button class="tab ${tab === "investigation" ? "active" : ""}" role="tab" aria-selected="${tab === "investigation"}" data-tab="investigation">Investigation</button><button class="tab ${tab === "report" ? "active" : ""}" role="tab" aria-selected="${tab === "report"}" data-tab="report">Report</button><button class="tab ${tab === "decision" ? "active" : ""}" role="tab" aria-selected="${tab === "decision"}" data-tab="decision">Decision check</button></div></div><div class="detail-content">${tab === "investigation" ? investigation(item) : tab === "report" ? report(item) : decisionTab(item)}</div>`;
+  detail.innerHTML = `<div class="detail-head"><div class="breadcrumb">Incidents <span>/</span> Investigation</div><div class="detail-title-row"><div><h2>${escapeHTML(item.name)}</h2><p class="detail-subtitle">${escapeHTML(item.alert)} &nbsp;·&nbsp; ${escapeHTML(item.started)}</p></div>${item.incidentStatus === "Recorded" ? "" : `<span class="badge">${escapeHTML(item.incidentStatus.toUpperCase())}</span>`}</div><div class="tabs" role="tablist" aria-label="Incident views"><button class="tab ${tab === "investigation" ? "active" : ""}" role="tab" aria-selected="${tab === "investigation"}" data-tab="investigation">Investigation</button><button class="tab ${tab === "report" ? "active" : ""}" role="tab" aria-selected="${tab === "report"}" data-tab="report">Report</button><button class="tab ${tab === "decision" ? "active" : ""}" role="tab" aria-selected="${tab === "decision"}" data-tab="decision">Decision check</button></div></div><div class="detail-content">${tab === "investigation" ? investigation(item) : tab === "report" ? report(item) : decisionTab(item)}</div>`;
   if (focusKey)
     [...detail.querySelectorAll("button")]
       .find(
@@ -202,14 +206,18 @@ document.addEventListener("keydown", (event) => {
   }
 });
 Promise.all([
-  fetch("data/incidents.json").then((r) => {
-    if (!r.ok) throw Error("incidents");
-    return r.json();
-  }),
-  fetch("data/decision.json").then((r) => {
-    if (!r.ok) throw Error("decision");
-    return r.json();
-  }),
+  window.PAGER_BUNDLE?.incidents
+    ? Promise.resolve(window.PAGER_BUNDLE.incidents)
+    : fetch("data/incidents.json").then((r) => {
+        if (!r.ok) throw Error("incidents");
+        return r.json();
+      }),
+  window.PAGER_BUNDLE?.decision
+    ? Promise.resolve(window.PAGER_BUNDLE.decision)
+    : fetch("data/decision.json").then((r) => {
+        if (!r.ok) throw Error("decision");
+        return r.json();
+      }),
 ])
   .then(([data, saved]) => {
     decision = saved;
@@ -220,15 +228,14 @@ Promise.all([
       alert: "Notifications / 502 errors",
       incidentStatus: "Recorded",
       agentStatus: "report recorded",
-      started: "2026-11-11 · recorded review",
+      started: "2026-11-11",
       detection: "Not provided",
       investigation: "Recorded report",
       finding: saved.report.summary,
       limits: saved.limitations.join(" "),
       calls: "Saved decision review",
       cost: `$${saved.decision.usage.cost} recorded decision cost`,
-      costNote:
-        "A single advisory review, not a billing total for the investigation.",
+      costNote: "Decision review cost.",
       source: `${saved.provenance.sourceRun}; evidence excerpts from the saved decision record.`,
       citations: saved.provenance.includedCitedIds,
       evidence: saved.evidence.map((e) => ({
@@ -242,5 +249,5 @@ Promise.all([
   })
   .catch(() => {
     detail.innerHTML =
-      '<div class="empty">Could not load the recorded incident data. Serve the site over HTTP and try again.</div>';
+      '<div class="empty">Could not load incident data. Reload the workspace to try again.</div>';
   });

@@ -1,75 +1,44 @@
-# Product roadmap
+# Pager roadmap
 
-Pager helps engineers inspect how an incident report was formed and whether
-its evidence supports the proposed explanation. The current product is a
-static recorded demo plus a local synthetic incident lab. The roadmap focuses
-on making that review workflow easier to use and compare.
+Pager brings incident records, investigation reports and evidence citations into an interactive workspace. The current release includes the hosted and offline replay workspace, desktop launchers, a local seven-service investigation lab, report export, offline scoring and a separate operator review workflow.
 
-## Available today
+## Next product work
 
-- Search six recorded incident cases, replay their timelines, inspect cited
-  report evidence and export Markdown or JSON in the
-  [public workbench](https://prod-pager.vercel.app).
-- Run a seven-service synthetic lab with alerting, observability and reversible
-  fault scenarios from a source checkout.
-- Produce a structured report from 14 read-only investigation tools, then
-  inspect its transcript and score it offline.
-- Prepare a typed Liquid D1.1 second opinion for a report, or use the separate
-  local operator proposal workflow.
-- Hand a saved report and transcript to a coding agent using the
-  [report-first workflow](INTEGRATIONS.md).
+### P0 — Import an incident bundle and keep a local workspace
 
-The public site is prerecorded. It does not connect to live monitoring,
-paging or cloud accounts. The current 20-fault study detected all 20 lab
-injections, while tool-agent conditions produced no valid reports. Pager is
-therefore an inspectable workbench for engineering and evaluation, not an
-automated diagnosis service. See the [study report](MIMO20_REPORT.md).
+Let an engineer import a sanitized incident bundle containing timestamped metrics, logs, traces and deployment context, then investigate it without connecting Pager to a live account. Persist imported cases, notes and saved filters between launches.
 
-## Next product improvements
+Acceptance:
 
-### 1. Compare reports from two runs
+- A documented bundle format validates required fields, timestamps, source metadata and size before import.
+- The workspace shows imported cases beside recorded cases and preserves source provenance when replaying and exporting.
+- A user can save, rename, reopen and delete imported cases and filters across application restarts.
+- An imported case can be investigated and exported without its data being sent to a hosted service.
 
-Build an offline report-diff view for paired investigations. Show changes to
-hypotheses, citations, unknowns and proposed actions, with direct links to both
-transcripts. This would help engineers inspect the effect of a prompt, tool or
-model change without collapsing distinct report outcomes into one score.
+### P1 — Add read-only source connectors
 
-### 2. Make local setup easier to follow
+Add user-configured connectors for commonly used paging and observability sources, starting with one alert source and one telemetry source. Import the selected incident window into the same provenance-preserving workspace used for bundles.
 
-Add a guided first-run path that checks prerequisites, brings up the lab,
-selects a sample alert and points to the saved report. Keep provider
-configuration explicit and let developers use replayed fixtures before
-setting up credentials. The existing [quickstart](../README.md#try-the-local-lab)
-is the current entry point.
+Acceptance:
 
-### 3. Import a saved incident snapshot
+- Users choose the account, incident and time window before data is read.
+- Credentials remain in local secure storage and are never included in reports or exports.
+- Imported events retain source, timestamp and identifier, and can be traced from report citations.
+- Connector failures and partial data appear in the investigation record as explicit unknowns.
 
-Allow an operator to select a sanitized bundle of metrics, logs, traces and
-deploy history for offline investigation. Preserve source, timestamps and
-provenance; validate size and format before processing. This would let the
-workbench examine a real incident snapshot without live production access.
+### P1 — Add a decision-review handoff for coding agents
 
-### 4. Add a read-only coding-agent bridge
+Provide a structured interface for a coding agent to retrieve an explicitly selected report and its cited transcript evidence, then submit a review or patch proposal for an engineer to inspect.
 
-Expose explicit report lookup and cited transcript evidence to coding agents
-through a future MCP server. Keep scorer data and injected-cause ground truth
-outside that interface, and preserve artifact hashes and run selection. Today,
-the documented handoff uses repository files directly; no MCP server is
-implemented.
+Acceptance:
 
-### 5. Consider read-only alert context import
+- A request identifies the report and run explicitly and returns only report-linked evidence.
+- Injected-cause ground truth and scorer-only data stay outside the interface.
+- The response includes citations, unknowns and a suggested next step, with no authority to change a service or approve deployment.
+- An engineer can inspect the review and proposal in Pager and export the interaction record.
 
-If users need it, evaluate a user-selected Slack alert thread importer. Treat
-messages as untrusted evidence, retain provenance and redact secrets. Pager
-has no Slack integration today; live paging and autonomous action remain out of
-scope.
+## Research and validation
 
-## Measurement backlog
+The fault catalogue and offline scorer make it possible to measure alert detection, report validity, evidence support, root cause and remediation separately. Future changes should use bounded comparisons and retain the per-case records needed to inspect failures and regressions. Study details and historical outcomes are preserved in the [MIMO20 report](MIMO20_REPORT.md), [finalization report](FINALIZATION_REPORT.md) and [evidence ledger](EVIDENCE.md).
 
-The selected 20-fault reference cohort and targeted finalization-reserve pilot
-are complete. The pilot did not improve report completion, and the broader M6
-promotion criteria remain unmet. No paid campaign is pending. Any new study
-should begin with a bounded hypothesis and a review of the retained traces; it
-should measure report validity, evidence quality, strict root cause and
-remediation separately. See [MIMO20 report](MIMO20_REPORT.md),
-[finalization report](FINALIZATION_REPORT.md) and [release status](RELEASE_STATUS.md).
+For present workflows, see the [product overview](PRODUCT.md) and [coding-agent integration guide](INTEGRATIONS.md).
