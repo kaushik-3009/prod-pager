@@ -31,7 +31,7 @@ const STORIES = {
   "030": {
     label: "A wrong one",
     intro:
-      "The gateway runs out of file descriptors. Server-side metrics stay clean; only the synthetic edge probe fails. Two seconds after the first alert, a harmless <code>inventory</code> deploy lands. Haiku blames the deploy and proposes rolling back inventory, which would not have helped.",
+      "Here Pager gets it wrong. The gateway runs out of file descriptors. Server-side metrics stay clean; only the synthetic edge probe fails. Two seconds after the first alert, a harmless <code>inventory</code> deploy lands. Haiku blames the deploy and proposes rolling back inventory, which would not have helped.",
   },
 };
 
@@ -41,11 +41,36 @@ async function load(path) {
   return res.json();
 }
 
+/* ---------- theme ---------- */
+function themeToggle() {
+  const btn = $(".theme-toggle");
+  const root = document.documentElement;
+  const sync = () => {
+    const dark = root.dataset.theme === "dark";
+    btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    document.querySelector('meta[name="theme-color"]').content = dark ? "#111316" : "#f6f4ef";
+  };
+  btn.addEventListener("click", () => {
+    const dark = root.dataset.theme !== "dark";
+    if (dark) root.dataset.theme = "dark";
+    else delete root.dataset.theme;
+    try {
+      localStorage.setItem("pager-theme", dark ? "dark" : "light");
+    } catch (e) {
+      /* storage blocked: theme lasts for this page view */
+    }
+    sync();
+  });
+  sync();
+}
+themeToggle();
+
 /* ---------- headline numbers ---------- */
 function stats(study) {
   const best = study.summary.conditions[0];
   const set = (key, text) => document.querySelectorAll(`[data-stat="${key}"]`).forEach((el) => (el.textContent = text));
-  set("best-strict", `${best.strict.n} / ${best.strict.of}`);
+  set("best-strict-pct", `${pct(best.strict.n, best.strict.of)}%`);
+  set("incidents", String(best.strict.of));
   set("best-cost", money(best.cost_mean));
   set("detect", `${Math.round(study.summary.detection_s.p50)} s`);
   set("fault-count", String(study.faults.length));
@@ -67,7 +92,7 @@ function results(study) {
         <td><div class="bar"><div class="bar-track" role="img" aria-label="${pct(s.n, s.of)}%, 95% interval ${Math.round(ci[0] * 100)} to ${Math.round(ci[1] * 100)}%">
           <div class="bar-fill" style="width:${(100 * s.n) / s.of}%"></div>
           <div class="bar-ci" style="left:${ci[0] * 100}%;width:${(ci[1] - ci[0]) * 100}%"></div></div>
-          <span class="bar-num">${pct(s.n, s.of)}% <small>${s.n}/${s.of}</small></span></div></td>
+          <span class="bar-num"><b>${pct(s.n, s.of)}%</b> <small>${s.n}/${s.of}</small></span></div></td>
         <td class="num">${c.valid} / ${c.attempts}</td>
         <td class="num">${harm}</td>
         <td class="num">${money(c.cost_mean)}</td></tr>`;
@@ -88,20 +113,20 @@ function results(study) {
 
   const findings = [
     [
-      `Haiku in the tool loop: ${pct(best.strict.n, best.strict.of)}% right`,
-      `${best.strict.n} of ${best.strict.of} incidents, 95% interval ${ci[0]}–${ci[1]}%, at about ${money(perCorrect)} per correct diagnosis. Without the runbooks it got ${noRb.strict.n} of ${noRb.strict.of}, so the generic runbooks made no measurable difference.`,
+      `${pct(best.strict.n, best.strict.of)}% exact diagnoses with Claude Haiku 5.5`,
+      `${best.strict.n} of ${best.strict.of} incidents (95% interval ${ci[0]}–${ci[1]}%) at about ${money(perCorrect)} per correct diagnosis. Without runbooks it got ${noRb.strict.n} of ${noRb.strict.of}, so the tools do the work, not the runbooks.`,
     ],
     [
-      "GLM-5.3-flash scored higher with one prompt than in the tool loop",
-      `In the tool loop it ran out of budget or time in ${glmStuck} of ${glmTool.attempts} incidents and got ${glmTool.strict.n} right. Given a fixed bundle of evidence collected up front and a single model request, it got ${glmOne.strict.n} right at ${money(glmOne.cost_mean)} a run.`,
+      "Small models do better with evidence handed to them",
+      `GLM-5.3-flash in the tool loop ran out of budget or time in ${glmStuck} of ${glmTool.attempts} incidents and got ${glmTool.strict.n} right. Given a fixed bundle of evidence collected up front and a single model request, the same model got ${glmOne.strict.n} right at ${money(glmOne.cost_mean)} a run.`,
     ],
     [
-      "Rejecting malformed citations lets the model fix its report",
+      "The citation check pays for itself",
       `Haiku's first report usually put sentences into fields meant for evidence ids, such as "E2: inventory 0% errors" instead of "E2". In the tool loop the validator sent the report back and Haiku corrected it. A single prompt has no second turn, so ${haikuOne.valid} of ${haikuOne.attempts} of those reports passed.`,
     ],
     [
-      `${harmN} harmful fixes in ${harmOf} valid reports`,
-      "Six rolled back a decoy deploy, for example inventory while the gateway was out of file descriptors (the second replay above). One restarted Redis, which drops sessions and the queue, when deleting the leaked keys would have done. A fix stays a proposal until a person approves it.",
+      `${harmN} harmful fixes in ${harmOf} reports, none applied`,
+      "Six rolled back a decoy deploy, like inventory while the gateway was out of file descriptors (the second demo above). One restarted Redis when deleting the leaked keys would have done. This is why every fix waits for a person to approve it.",
     ],
   ];
   $("#findings").innerHTML = findings.map(([h, p]) => `<article><h3>${esc(h)}</h3><p>${esc(p)}</p></article>`).join("");
@@ -138,7 +163,7 @@ function matrix(study) {
               const r = i.runs[c];
               if (!r) return "<td>–</td>";
               let what = esc(STATUS[r.status] || r.status);
-              if (r.rc && r.o === "unscored") what = `<code>${esc(r.rc.join(" / "))}</code><br><span class="muted">after ${what}</span>`;
+              if (r.rc && r.o === "unscored") what = `<code>${esc(r.rc.join(" / "))}</code><br><span class="muted">(${what})</span>`;
               else if (r.rc) what = `<code>${esc(r.rc.join(" / "))}</code>`;
               return `<td><i class="sq ${r.o}${r.harm ? " harm" : ""}"></i> ${what}</td>`;
             })
@@ -195,6 +220,14 @@ function makeReplay(stories) {
     [...list.querySelectorAll("li[data-i]")].forEach((li) => li.classList.toggle("future", Number(li.dataset.i) >= shown));
     const last = steps[Math.min(shown, steps.length) - 1];
     $("#clock").textContent = `t = ${(last ? last.at : 0).toFixed(1)} s`;
+    // The submitted report appears once the replay reaches the end.
+    $("#report").hidden = shown < steps.length;
+  }
+  // Keep the newest step in view inside the list's own scroll area (desktop only).
+  function follow() {
+    if (list.scrollHeight <= list.clientHeight) return;
+    const li = list.querySelector(`li[data-i="${shown - 1}"]`);
+    if (li) list.scrollTop = Math.max(0, li.offsetTop + li.offsetHeight - list.clientHeight + 8);
   }
   function place() {
     if (!narrow.matches) {
@@ -214,7 +247,7 @@ function makeReplay(stories) {
     active = eid;
     list.querySelectorAll("button.step").forEach((b) => b.classList.toggle("active", b.dataset.eid === eid));
     const citedBy = citations(story.report)[eid];
-    inspector.innerHTML = `<h3>${esc(s.id)} · ${esc(s.name)}</h3><div class="args">${esc(args(s.input)) || "no arguments"}</div><pre>${esc(s.text)}</pre>${
+    inspector.innerHTML = `<h3><span class="eid">${esc(s.id)}</span> ${esc(s.name)}</h3><div class="args">${esc(args(s.input)) || "no arguments"}</div><pre>${esc(s.text)}</pre>${
       citedBy ? `<p class="cited">Cited in the report: ${esc(citedBy.join(", "))}.</p>` : ""
     }`;
     place();
@@ -230,6 +263,7 @@ function makeReplay(stories) {
     const s = steps[shown - 1];
     if (s.kind === "tool") inspect(s.id);
     render();
+    follow();
   }
 
   function show(key) {
@@ -284,11 +318,12 @@ function makeReplay(stories) {
       if (timer) return stop();
       if (shown >= steps.length) shown = 0;
       render();
+      list.scrollTop = 0;
       e.target.textContent = "Pause";
       timer = setInterval(step, 900);
     } else if (action === "next") {
       stop();
-      if (shown >= steps.length) shown = 0;
+      if (shown >= steps.length) (shown = 0), (list.scrollTop = 0);
       step();
     } else if (action === "all") {
       stop();
@@ -325,15 +360,14 @@ function report(story) {
   const badge = (good, yes, no, label) =>
     `<div><b class="${good ? "ok" : "bad"}">${good ? yes : no}</b><span>${label}</span></div>`;
   const el = $("#report");
-  el.hidden = false;
-  el.innerHTML = `<div class="report-head"><h3>The report it submitted</h3><span class="muted">confidence ${esc(r.confidence)}</span></div>
+  el.innerHTML = `<div class="report-head"><h3>The report Pager submitted</h3><span class="muted">confidence ${esc(r.confidence)}</span></div>
     <h4>Root cause</h4>
     <p class="rc"><code>${esc(r.root_cause.service)} / ${esc(r.root_cause.mechanism)}</code> ${esc(r.root_cause.explanation)}</p>
     <h4>Hypotheses</h4>${hyps}
     <h4>Proposed fix</h4>
     <p><code>${esc(r.remediation.action_type)} ${esc(r.remediation.target)}</code> ${esc(r.remediation.rationale)}</p>
     <div class="cite-row">Cites ${chips(r.remediation.evidence_refs)}</div>
-    ${r.unknowns?.length ? `<h4>What it said it didn't know</h4><ul>${r.unknowns.map((u) => `<li>${esc(u)}</li>`).join("")}</ul>` : ""}
+    ${r.unknowns?.length ? `<h4>Open questions it flagged</h4><ul>${r.unknowns.map((u) => `<li>${esc(u)}</li>`).join("")}</ul>` : ""}
     <h4>Scored against ground truth</h4>
     <div class="score">
       ${badge(sc.service, "✓ match", "✗ miss", `service: ${esc(t.service)}`)}
