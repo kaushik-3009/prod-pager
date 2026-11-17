@@ -183,9 +183,10 @@ llm ──tool calls──▶ tools ──▶ llm … ──submit_report (valid
   remediation (action type, target, rationale, evidence refs), unknowns and a
   postmortem draft. A report that fails the schema or cites an id that does not
   exist is returned to the model as an error.
-- **Budgets.** Model calls (30), input and output tokens, request size
-  (64 KiB), dollars per run, and a wall-clock deadline, all checked before each
-  call.
+- **Budgets.** Model calls (30), input and output tokens (4,096 output per
+  request), request size (64 KiB), dollars per run, and a 120 s wall-clock
+  deadline, all checked before each call. A model request that raises ends the
+  run as `failed` with the error and the cost recorded in `run.json`.
 - **Durability.** A SQLite checkpoint after every node plus a request journal,
   so a crashed run resumes without paying twice for a model call.
 - **Strategies.** `tool_agent` (the loop above) and `single_prompt` (a fixed

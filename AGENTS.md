@@ -71,7 +71,10 @@ Changing dependencies: edit `pyproject.toml`, then `uv lock` (uv 0.13.5).
 - **Postgres connections** peak near the 45-connection limit during
   `db-heavy-query` (40 of 45, E10).
 - **Spend caps** need a backend that reports cost per response (OpenRouter).
-  The cap is checked between investigations, so a run can overshoot by one.
+  A condition starts only if spend so far plus its worst case
+  (`--max-llm-calls` × `--max-request-cost-usd`, default $0.015) fits under
+  the cap. A run stops on HTTP 402 (out of credits) or Ctrl-C and marks the
+  rest unrun.
 
 History before the November 2026 cleanup (product site, desktop launchers,
 per-study scripts and reports) is at tag `archive/product-0.2`.
