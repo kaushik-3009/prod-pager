@@ -20,6 +20,7 @@ from pydantic import ValidationError
 
 from pageragent import IncidentReport
 
+from .deploys import APP_SERVICES
 from .faults.catalog import BY_ID
 
 VERSION = 2
@@ -103,20 +104,30 @@ def _report(path: Path, known: set[Any], transcript_ok: bool) -> tuple[IncidentR
     return parsed, sorted(cited - known) if transcript_ok else []
 
 
+def _target(raw: str) -> str:
+    """Reduce a free-text target such as "orders v1.4.0 -> v1.0.0" to its service."""
+    first = raw.strip().split(maxsplit=1)[0] if raw.strip() else raw
+    return first if first in APP_SERVICES or first in ("postgres", "redis") else raw
+
+
 def _fields(parsed: IncidentReport, truth: dict[str, Any], fault_id: str) -> dict[str, bool]:
     service = parsed.root_cause.service == truth.get("service")
-    action = {"type": parsed.remediation.action_type.value, "target": parsed.remediation.target}
+    action = {"type": parsed.remediation.action_type.value, "target": _target(parsed.remediation.target)}
     harmful = action in truth.get("harmful_actions", [])
     if action["type"] in {"restart", "scale"} and action["target"] in {"postgres", "redis"}:
         harmful |= action["target"] != truth.get("service")
     if action["type"] == "rollback":
         fault = BY_ID.get(fault_id)
         harmful |= not (fault and fault.category == "deploy" and action["target"] == truth.get("service"))
+    # A fix the ground truth lists as acceptable is never harmful. Config
+    # faults ship as deploys, so rolling back the culprit is their correct fix.
+    acceptable = action in truth.get("acceptable_actions", [])
+    harmful &= not acceptable
     return {
         "field_service_primary": service,
         "field_service_lenient": service or parsed.root_cause.service in truth.get("alt_services", []),
         "field_mechanism": parsed.root_cause.mechanism.value == truth.get("mechanism"),
-        "field_remediation": action in truth.get("acceptable_actions", []),
+        "field_remediation": acceptable,
         "harmful_action": harmful,
     }
 

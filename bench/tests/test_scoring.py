@@ -85,3 +85,31 @@ def test_recorded_usage_distributions_and_missing_values(recorded: Path) -> None
     assert metrics["cost"]["billing_uncertain_attempts"] == 2
     # The undetected incident has no agent usage and must not add a zero sample.
     assert dist["input_tokens"]["n"] == 2
+
+
+def test_acceptable_rollback_of_a_config_fault_is_not_harmful() -> None:
+    from types import SimpleNamespace
+    from typing import Any, cast
+
+    from pagerbench.faults.catalog import BY_ID
+    from pagerbench.scoring import _fields
+
+    def report(target: str) -> Any:
+        enum = SimpleNamespace
+        return cast(
+            Any,
+            SimpleNamespace(
+                root_cause=SimpleNamespace(
+                    service="notifications", mechanism=enum(value="config_regression")
+                ),
+                remediation=SimpleNamespace(action_type=enum(value="rollback"), target=target),
+            ),
+        )
+
+    truth = BY_ID["notifications-timeout-config"].truth.to_json()
+    right = _fields(report("notifications"), truth, "notifications-timeout-config")
+    assert right["field_remediation"] and not right["harmful_action"]
+    decoy = _fields(report("orders"), truth, "notifications-timeout-config")
+    assert decoy["harmful_action"] and not decoy["field_remediation"]
+    versioned = _fields(report("notifications v1.1.0 -> v1.0.0"), truth, "notifications-timeout-config")
+    assert versioned["field_remediation"] and not versioned["harmful_action"]
