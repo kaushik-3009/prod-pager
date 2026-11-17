@@ -1,314 +1,257 @@
-# Handoff
+# Coding agent handoff
 
-Updated 2026-11-14. Start with this file, then read `AGENTS.md`,
-`docs/DESIGN.md`, `docs/EVIDENCE.md`, and the [release completion ledger](RELEASE_STATUS.md).
-E11 and the original [M3 report](M3_REPORT.md) preserve the 2026-11-10
-investigation results; do not rewrite them to reflect later code changes.
+Updated November 16, 2026 (America/New_York). This is the current continuation
+point, replacing the older research-era handoff. Read `AGENTS.md` as well.
 
-## What Pager is
+## Start here
 
-Pager is a research and portfolio lab: a fault-injectable microservice system,
-a read-only incident investigator, offline scoring and baselines, and a separate
-local operator tool for reviewing possible rollbacks. It is not a production
-SRE service, and the agent cannot execute remediation. The intended public
-surface is the static, prerecorded portfolio demo.
+Pager 0.2 is shipped: a product landing page, a separate incident workspace,
+Windows/macOS/Linux downloads, portable offline HTML, product guides and an
+8-slide presentation. The latest product polish request is complete. There is
+no active benchmark or paid model job to resume.
 
-## Current status
+- Repository: `kaushik-3009/prod-pager` (source visibility remains private).
+- Working checkout: `/workspace/prod-pager-vercel`, branch `codex/vercel-deploy`.
+- Verified local HEAD before this handoff edit:
+  `8bbdd02aea0169f3592d8556e675ce7ec458a7b3`, previously pushed to `main`.
+- Deployed product source: `b4d3bdef214196d2308b2872a41e01111100bb95`.
+  The subsequent `8bbdd02` commit adds verification receipts; rebuilding proved
+  all 33 published files identical to the deployed build.
+- Landing: <https://prod-pager.vercel.app/>
+- Workspace: <https://prod-pager.vercel.app/workspace.html>
+- Downloads: <https://prod-pager.vercel.app/#download>
 
-| Milestone | State |
-|---|---|
-| M1 system under test, observability, SLO alerts | Done; E1–E6 |
-| M2 fault library, runner, detection measurement | Done; E7–E10 |
-| M3 read-only investigation report and replay | Narrow exit met; E11 remains the historical live-model record |
-| M4 scorer, baseline, and ablation | Tools implemented; historical P2 is funding-stopped/incomplete in E14; reduced 20-specification reference and review study completed in E16 |
-| M5 operator-reviewed rollback | E17 automated local rollback and crash-reconciliation demo completed; investigation was budget-exhausted and explicitly acknowledged by an automated demo operator |
-| M6 improvement loop | E18 two-fault reserve pilot completed with no report completion; broader improvement/promotion criteria remain unmet, further study is backlog |
+This handoff update is a documentation change after the recorded release SHA.
+Check `git status`, `git log` and remote refs before making new changes. Do not
+assume ignored runtime files or the current machine will survive a new session.
+The original `/workspace/prod-pager` checkout contains preserved earlier user
+work; do not reset, clean or overwrite it. Other worktrees hold experiment data.
 
-The [release completion ledger](RELEASE_STATUS.md) has the current detailed
-acceptance state. Keep these limitations visible:
+## Product intent and user preferences
 
-- The completed [MIMO20 study](MIMO20_REPORT.md) follows
-  [MIMO20_PROTOCOL.md](MIMO20_PROTOCOL.md): one selected physical specification
-  per portable fault family, three MiMo conditions, and existing GLM rows for
-  a noncontemporaneous comparison. It ran from clean commit `1b75219`. Lab
-  alerting detected all 20 injected incidents. Each tool-agent condition had 0/20 valid reports;
-  single prompt had 3/20 valid, 1/20 strict and 3/20 remediation-correct
-  outcomes. This reduced follow-up is complete; the old 100-attempt P2 remains
-  an archived, incomplete historical cohort, not the active scope.
-- MiMo's ledger records 281 parsed responses costing $0.148494375216 and 51
-  unknown reservations totaling $0.561; all conditions are terminal, and no
-  402 stop occurred. Providers were Darkbloom (240 responses) and Xiaomi (41);
-  none used DeepInfra. Across MiMo and Liquid, new paid work stays under the
-  $2 protocol allocation. Keep measured charges distinct from unknown
-  reservations; they are not an invoice total.
-- E16 records ten Liquid reviews of available historical GLM reports: all ten
-  returned `supported`; six matched both primary service and mechanism, and
-  four met strict completion-gated scoring. Ten missing reports were skipped.
-  This is not a false-positive or accuracy measure. E15's three compatibility
-  calls remain retained; E16's ten reviews add $0.00044878, for $0.00055846
-  across both batches. No Liquid calls were made for the MiMo cohort.
-- The completed MiMo run plus E15/E16 Liquid reviews report $0.148494375216 in
-  parsed MiMo charges and $0.00055846 in Liquid charges, plus $0.561 unknown
-  MiMo reservations. Do not report the parsed values as account billing or
-  treat unknown reservations as free.
+Pager helps engineers move from an incident signal to a cited explanation,
+inspect the supporting timeline and evidence, review an optional decision-model
+check, and export a useful handoff. Present agentic investigation and decision
+review together; decision review does not grant execution authority.
 
-- The original full M4 profile was 20 portable faults × 5 repetitions = 100 physical
-  incidents across six conditions = 600 planned condition records. Six
-  condition records attached to one injected incident are paired observations,
-  not six independent faults. This is narrower than the older DESIGN §9 plan of
-  25+ faults × 4 seeds per configuration; report the revised scope explicitly.
-  The six exclusions and their exact reasons are listed in ADR-0016.
-- P2 stopped before the planned 100 physical attempts. Its outcomes, provider
-  failures, funding limitation and safe continuation boundary are recorded in
-  the [M4 interim report](M4_REPORT.md) and [E14](EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11).
-  This 100-attempt historical P2 target remains incomplete, but is not the
-  active gate for the reduced MIMO20 follow-up, which is complete in E16.
-- E17 demonstrates a local rollback and crash-reconciliation flow, but not a
-  completed investigator or human-approval success. The public site contains
-  no approval, deployment, or remediation controls.
-- The public portfolio is deployed at [prod-pager.vercel.app](https://prod-pager.vercel.app)
-  using Vercel CLI 65.16.0. E19 records the anonymous HTTPS and artifact checks.
-  Earlier GitHub Pages permission failures remain historical evidence. Source
-  visibility is unchanged; only the curated static website is public.
-- PR #1 merged into `main` as `20317b9`. Vercel configuration, CLI instructions
-  and `make site-vercel` are on `main` at `f1b7aa1`; CI and the static build passed
-  there. Integration passed at `88bc805`; deployment configuration changes no
-  lab runtime code. Paid provider checks remain manual.
-- The product workspace was released at `b0f9926`: incident inbox search/filters,
-  replay controls, citation inspection, report/decision tabs and Markdown/JSON
-  exports. All seven records and 65 public HTML routes passed browser checks;
-  E19 retains the exact source and artifact scope. CLI help, product guides,
-  documentation skin and the 10-page product deck were updated together.
+The user wants a polished product, practical use cases and real downloads.
+Keep the landing page distinct from the full workspace. Preserve the current
+interactive preview, platform picker, focused content and green/lime design.
+Avoid generic marketing filler, repetitive disclaimers, internal research
+metadata and copy/paste server instructions in the customer experience. Keep
+technical evaluation context in the source reports, with claims accurate.
+Required MIT/Go license notices stay in distributions.
 
-## Implemented investigation guardrails
+For substantial UI work, the user requested Terra screenshot audits, an explicit
+prioritized fix list and verification at phone/tablet/desktop widths. Terra and
+Luna were requested for well-scoped parallel work when useful. Avoid unnecessary
+tests, generated result clutter and unrelated rewrites.
 
-The current implementation has materially changed since E11. Its code and tests
-now provide:
+## What is implemented
 
-- A hard total model-call cap that includes finalization. The M3 fixture with 31
-  calls against a 30-call setting remains historical evidence of the old graph.
-- A whole-investigation deadline and cancellation propagation. Canceled campaign
-  workers are stopped and completed condition outcomes are retained. The
-  campaign worker watchdog, latched provider circuits and nested-deadline fixes
-  passed the 120-test run recorded in E12.
-- A committed request journal and cached responses for recovery. Unknown request
-  attempts fail closed, and resumed runs must keep the original run identity.
-- A maximum local serialized request size, completion-token limits, per-request
-  and total spend reservations, partial-charge retention, and per-provider
-  circuits. Cost bounds depend on advertised prices and a bounded local request
-  envelope; provider billing is not independently guaranteed. Never present a
-  reservation as an invoice ceiling.
-- Deterministic offline scoring for report schema, citation validity, strict and
-  alternative service match, mechanism, remediation correctness, and harmful
-  actions. Crashes, invalid citations and exhausted deadlines remain failures;
-  unattempted or invalid incidents do not inflate agent denominators.
-- A single-prompt baseline with a fixed evidence bundle, one request, the same
-  schema/citation checks, and immutable resume behavior. The no-runbook condition
-  keeps resource limits fixed while changing the tool condition.
-
-The M3 outcome and cost caveats remain exactly as recorded in E11. The new
-controls do not retroactively change that evidence.
-
-## Historical M4 pilot: exact recorded outcomes
-
-The archived run is `runs/m4-pilot-20261111/`, retained in
-[E13](EVIDENCE.md#e13-serial-and-paired-process-engineering-pilots-2026-11-11). Its
-campaign manifest records
-commit `e98875a38e99456521cc58c4d618cfffd231c7b0` with a dirty working tree,
-started `2026-11-11T07:44:52Z`, Linux x86_64, one `flag-new-pricing` physical
-incident, campaign seed 73, physical seed 1201798311, high load at 28 rps,
-20-second hold, and 360-second detection timeout. A 120-second investigation
-deadline and a $1 campaign budget were configured. The six conditions ran
-serially against the same fault. Their order was rotated, but observations
-change over time; this is a pilot, not an accuracy benchmark or a provider
-ranking.
-
-| Condition | Agent outcome | Strict RCA / remediation | Agent elapsed | Tool calls | Parsed response cost (USD) |
-|---|---|---|---:|---:|---:|
-| GLM tool agent | Complete; cited report valid | Correct / correct | 107.3 s | 23 | 0.00568436220 |
-| GLM single prompt | Complete; cited report valid | Correct / incorrect remediation | 55.6 s | 9 | 0.00051050439 |
-| GLM without runbooks | `deadline_exceeded`; no report | Incorrect / no report | 120.0 s | 26 | 0.00510843564 observed; billing uncertain |
-| Claude tool agent | Complete; cited report valid | Correct / correct | 43.5 s | 24 | 0.01603572300 |
-| Claude single prompt | Failed citation validation; no report | Incorrect / no report | 9.6 s | 9 | 0.00157637700 |
-| Claude without runbooks | Complete; cited report valid | Correct / correct | 43.9 s | 22 | 0.01441053900 |
-
-All six conditions saw the same detected incident with 68.1-second detection
-latency. In the Claude single-prompt transcript, narrative sentences were put
-in `evidence_refs`; the citation validator rejected them because they were not
-evidence IDs. The GLM no-runbook run reached its 120-second deadline. Its
-scorecard retains measured successful-response costs but marks billing
-uncertain. Other costs are sums of parsed successful-response usage, not
-confirmed invoice totals. Do not sum them into a billed-cost claim.
-
-The scorecard records four strict RCA matches and three correct remediations
-out of the six attempted conditions;
-failed/deadline outcomes are scored as incorrect. With one shared physical
-incident, these counts do not support statistical comparisons. The artifacts
-are archived in E13. Leave E11 unchanged.
-
-## Operator boundary (M5)
-
-`pagerops` is a distinct local operator tool, not an investigator tool. Its
-proposal builder checks the source report and transcript citations, records
-hashes of the report/transcript/run, and binds the proposal to the exact current
-and previous deployment/configuration. The local executor checks the Docker
-context, Compose project, deployment ledger and target container before it can
-roll back the local lab.
-
-The approval journal and HMAC key require private user-owned files and record
-the OS identity. Stale, changed, expired or already-decided approvals are
-rejected; ambiguous writes require explicit operator reconciliation against
-observed lab state. Execution is dry-run by default. `--execute` is an explicit
-opt-in for approved local lab writes. The loopback approval page and its token
-are a local single-user boundary, not production authentication or a remotely
-hosted control plane. No live rollback/recovery demo has been run for release.
-See [ADR-0016](ADR/0016-guarded-campaign-and-operator-boundary.md).
-
-## Commands
-
-Use the frozen environment for repeatable setup:
-
-```bash
-scripts/bootstrap.sh                 # uv sync --frozen --extra dev
-make test-unit                       # Go, Python and Prometheus rule checks
-make lint                            # golangci-lint, Ruff and config validation
-make typecheck                       # go vet and mypy --strict
-make test-integration                # requires the local stack
-make score RUNS='runs/a runs/b'      # offline; no model calls
-make site                            # build and validate dist/site; no model calls
-```
-
-`make bench` and `pager benchmark` show profile help by default. Live execution
-requires both `--execute` and an explicit profile. The current `reference20`
-profile runs the frozen matched MiMo study described in
-[MIMO20_PROTOCOL.md](MIMO20_PROTOCOL.md); see [Integrations](INTEGRATIONS.md)
-for its command. The explicit `legacy` profile preserves older campaign
-reproduction and its original model choices. Use a fresh output path and keep
-every failure. Offline rescoring uses
-`pagerbench score <run-dir> --out <new-scorecard.json>`; existing artifacts are
-never overwritten.
-
-For the local approval interface, `pagerops serve --port 8766` binds to
-127.0.0.1. Review a proposal before deciding; the separate `serve --execute`
-flag enables approved lab writes. Do not point this tool at remote Docker
-contexts, arbitrary Compose files, or production services.
-
-CI details are in `.github/workflows/ci.yml`, `integration.yml`,
-`live-smoke.yml`, and `pages.yml`. The live smoke workflow requires manual
-selection of one provider and makes one paid request. Pages builds `dist/site`;
-building the bundle locally does not publish it.
+- Landing has a three-stage signal/change/finding preview, accessible download
+  menu and a redirect from legacy `/#workspace` on load and hash changes.
+- Workspace has seven saved cases, inbox search/filters, replay controls,
+  evidence inspection, report/decision views, and Markdown/JSON downloads.
+  Four cases contain report material and three do not; this describes fixture
+  availability, not model performance. Missing reports export as `report: null`.
+- JSON exports use `schemaVersion: "0.2.0"`. Preserve their report, timeline,
+  evidence and optional decision structure when extending the product.
+- Portable HTML embeds all application code, styles and saved data. Native
+  launchers write the embedded HTML to a private cache and open the browser;
+  there is no local web daemon or Python requirement for end users.
+- The developer toolchain includes a read-only investigator, evidence-cited
+  reports, fault lab, offline scorer and separate local operator review tool.
+  Live connectors, imported-case persistence and coding-agent review APIs are
+  roadmap work, not shipped functionality.
 
 ## Repository map
 
-```text
-sut/         Go microservices and role implementations
-deploy/      Compose, observability, database seed, and local site container
-bench/       Fault catalog, runner, campaign, deterministic scorer
-agent/       Read-only investigator, request journal, baseline, pagerops
-runbooks/    Generic per-alert guidance; keep fault-specific hints out
-scripts/     Setup, provider smoke/audit and static-site build
-site/        Static portfolio and sanitized prerecorded incident data
-docs/        Design, evidence, reports, release status, ADRs and handoff
-evidence/    Committed evidence only; promote validated pilot artifacts here
-runs/        Local run artifacts; git-ignored
+| Path | Purpose / important constraint |
+| --- | --- |
+| `site/index.html`, `site/landing.js` | Product landing and interactions; keep JavaScript external for CSP. |
+| `site/workspace.html`, `site/app.js` | Workspace, replay, citations and exports; portable builds use `window.PAGER_BUNDLE`. |
+| `site/styles.css`, `site/docs.css` | Shared responsive product styling. |
+| `site/data/` | Historical saved fixtures; preserve provenance and outcomes. |
+| `site/assets/architecture.svg` | Architecture graphic rendered on the public site. |
+| `scripts/build_site.py` | Curated public docs, link/fragment validation, secret scan and distribution build. |
+| `scripts/build_desktop.py` | Self-contained HTML and deterministic cross-platform native packaging. |
+| `desktop/` | Stdlib Go launcher, unit tests and license notices. |
+| `deploy/vercel.json` | Static output, CSP and attachment headers. |
+| `deploy/site.*` | Separate hardened local static-site container. |
+| `agent/pageragent/` | Read-only investigation, providers, journal and guardrails. |
+| `agent/pagercli/`, `agent/pagerops/` | Product CLI and separate guarded local operator workflow. |
+| `bench/pagerbench/`, `sut/`, `runbooks/` | Faults/scoring, seven Go services and generic alert guidance. |
+| `docs/`, `evidence/` | Product docs, technical history and committed verification records. |
+
+`desktop/assets/Workspace.html` is deliberately a small checked-in build fixture.
+The packager generates the real payload temporarily and restores that fixture
+in `finally`. Never replace it with generated app output or ship the placeholder.
+The embedded app script must run after its body markup; inline `defer` does not
+provide deferred execution.
+
+Only curated product guides, changelog and product presentation are published.
+Do not restore the old 65-page internal documentation dump, research landing
+page or historical run archives to public downloads. `README.html` redirects
+to Getting Started; raw Markdown HTML is escaped by the site renderer.
+
+## Build, check and deploy
+
+Fresh development environments: use `scripts/bootstrap.sh` for the frozen uv
+setup, then inspect the Makefile and CI workflows. Python requires 3.12+;
+Markdown rendering is a dev dependency. The Python distribution still declares
+version `0.1.0` in `pyproject.toml`; the desktop/product release is `0.2.0`.
+Do not assume these versions are already unified.
+
+Known working build in this cloud workspace:
+
+```bash
+cd /workspace/prod-pager-vercel
+GO=/workspace/.tools/go/bin/go \
+  /workspace/prod-pager-follow-up/.venv/bin/python scripts/build_site.py
 ```
 
-## Hard constraints and known limitations
+This builds `dist/site`, native downloads, manifests/checksums and the optional
+compatibility ZIP. System Python lacks the Markdown dependency. `/usr/bin/go`
+on this host is a board game; use the actual Go compiler above (Go 1.27.4).
+Caches must be writable; the packager defaults to `dist/go-cache`. If using the
+shared interpreter for source CLI/tests, set `PYTHONPATH=bench:agent` to avoid
+importing another checkout's editable installation.
 
-- Keep agent tools read-only and benchmark ground truth inaccessible during
-  investigation (DESIGN I1/I3). Evaluate against truth only after a run.
-- Preserve valid, undetected, invalid, crashed and unrun incidents. Do not rerun
-  or overwrite a failed attempt to make a result look clean.
-- Keep alerts and fault calibration separate (ADR-0011); change fault severity
-  or system configuration rather than tuning page thresholds.
-- The host-sensitive fault exclusions and six E11-era provider outcomes are
-  listed in the evidence log. Do not infer general diagnostic accuracy,
-  provider reliability, cost billing, or remediation quality from the small
-  samples here.
-- Live provider checks are paid. Credentials stay in secret-managed environment
-  variables; never write them to `.env`, logs, evidence or run artifacts.
-- The lab is sized for an 8 GB laptop. Keep container memory limits, Grafana
-  opt-in, avoid simultaneous long jobs, and `make down` after lab work.
-- Several detections depend on host calibration. In particular, E7 records the
-  `db-connection-hog` misses and E10 notes Postgres reached 40/45 connections.
-  Use `docs/EVIDENCE.md` for exact context and limitations.
+Checks should match the change:
 
-## Historical continuation checkpoint — 2026-11-11
+```bash
+make test-unit
+make lint
+make typecheck
+# In desktop/, with the real Go compiler on PATH and writable GOCACHE:
+go test ./...
+go vet ./...
+# Only when changing the lab and after bringing it up:
+make test-integration
+```
 
-E13/E13a archive the earlier pilots and the explicitly aborted six-observer
-scale cohort. Read those entries and Amendment A in `M4_PROTOCOL.md` before
-interpreting their results. The aborted cohort retains one injected case, one
-attempt cancelled before injection, and 98 unrun cases; preserve that record.
-E12a records the static image patch and mobile clipping fix.
+Documentation-only handoff work does not require running the full suite or
+paid experiments. For UI changes, check actual interactions, exports and
+390/768/1440 layouts; test the generated portable artifact as well as the site.
 
-P2 stopped after five HTTP 402 responses in case 076 because provider account
-credits were unavailable. The campaign's local $10 reservation had headroom;
-account billing totals and key identifiers are not part of the release record.
-The snapshot retains 77 injected attempts, 74 detected and three undetected
-`db-connection-hog` faults, one index 077 attempt cancelled before injection,
-and 22 unrun cases. Five case-076 HTTP 402 responses and two Anthropic HTTP 429
-responses in case 052 remain recorded; their causes are not generalized. The
-74 detected incidents produced 444 observed invocations across six paired
-conditions. This is not a completed 100-attempt evaluation. See the
-[interim report](M4_REPORT.md) and [E14](EVIDENCE.md#e14-two-observer-campaign-checkpoint-funding-stop-2026-11-11).
+Vercel uses manual CLI deployment; Git pushes alone do not deploy. CLI location:
+`/workspace/.tools/vercel-cli/node_modules/.bin/vercel`. Authentication is
+already stored outside Git; never print or commit auth files. A deployment,
+when requested, uses the freshly built `dist/site`:
 
-That historical continuation remained funding-stopped; do not mutate or
-overwrite its snapshot. Its earlier proposed resume is superseded for new work
-by the separately identified 2026-11-14 reference protocol below.
+```bash
+XDG_DATA_HOME=/workspace/.cache/vercel/data \
+XDG_CONFIG_HOME=/workspace/.cache/vercel/config \
+VERCEL_TELEMETRY_DISABLED=1 \
+  /workspace/.tools/vercel-cli/node_modules/.bin/vercel \
+  --cwd dist/site deploy --prod --yes --project prod-pager --create-if-missing
+```
 
-At this historical checkpoint, the next items were the local operator demo and
-M6. Their current status is in the dated follow-up below.
-At that historical checkpoint, GitHub Pages and repository creation had
-returned 403; the source repository was private. Current hosting status is
-recorded above and in the release ledger. Do not publish the cloud environment.
+Project: `prod-pager`, scope `kaushik3009s-projects`. Verify the canonical public
+alias after deployment; unique deployment URLs may be protected. Do not publish
+the cloud environment configuration or change repository visibility. Optional
+GitHub About metadata updates previously returned 403; this does not block the
+live product. The README already links to it.
 
-The portfolio is a static prerecorded bundle, not a live incident console.
-The public portfolio is served on Vercel; the source repository remains private.
-Retain the source-access limitation and do not publish the cloud environment.
+## Recorded validation — do not relabel as new checks
 
-## Current follow-up — 2026-11-14
+The durable release receipt is
+[product-desktop-release-20261114.json](../evidence/product-desktop-release-20261114.json),
+with scope and provenance in [EVIDENCE.md](EVIDENCE.md), entry E20.
 
-E15 and E16 record the completed decision compatibility and shadow-review
-checks. Across three compatibility calls, two responses failed validation and
-the third returned canonical `liquid/d1.1-20261027`, `supported`, six cited
-items with partial evidence, and reported $0.00003656. The ten-report GLM
-review batch returned `supported` ten times; six reports matched both primary
-service and mechanism, four met strict completion-gated scoring and ten
-reports were missing and skipped. Together the batches reported $0.00055846.
-No Liquid judgments replaced offline truth scores, and no calls reviewed MiMo
-outputs. The successful decision and these small samples are not accuracy or
-calibration results.
+- Public downloads: all five package/payload hashes matched their manifest.
+- Landing preview, menu, legacy redirect, seven cases × three views,
+  search/filter, replay, citations and exports passed recorded browser checks.
+- All 11 rendered public page routes returned 200 at the tested widths; no
+  horizontal overflow or browser errors. The portable payload is another HTML
+  artifact, giving 12 HTML files among the 33 published files.
+- Linux launcher executed and extracted identical portable HTML, including a
+  destination path with spaces. Offline browser interactions and exports
+  completed with zero network requests and errors.
+- Native Go tests/vet/fixture extraction passed Ubuntu, Windows and macOS in
+  [Desktop run 43663764032](https://github.com/kaushik-3009/prod-pager/actions/runs/43663764032).
+- Final recorded main checks: [CI 43664238858](https://github.com/kaushik-3009/prod-pager/actions/runs/43664238858)
+  and [site build 43664238904](https://github.com/kaushik-3009/prod-pager/actions/runs/43664238904)
+  succeeded. The recorded Python baseline is 169 tests.
+- Product deck: eight slides/pages, responsive checks at all three widths and
+  print overflow checks. Public PDF matched the committed artifact.
 
-The [MIMO20 study](MIMO20_REPORT.md) completed from clean commit `1b75219`:
-lab alerts on all 20 injected physical incidents, 60 MiMo condition observations, with 20
-tool-agent deadlines and zero valid reports in each tool-agent condition. The
-single-prompt condition had three valid reports, one strict RCA match and three
-correct remediations; failures and deadlines are retained. The ledger records
-281 parsed responses ($0.148494375216) and 51 unknown reservations ($0.561),
-with no 402 stop or active request. The three conditions used Darkbloom 240
-times and Xiaomi 41 times, with no DeepInfra responses. Matched specifications
-and seeds are distinct physical replays; these data do not establish broad
-provider rankings or production performance. The original P2 100-attempt
-cohort remains archived and incomplete; the reduced 20-case follow-up is
-complete and does not silently repair P2.
+Local-only diagnostics, if retained: `runtime/v02-live/checks.json`,
+`runtime/desktop-acceptance/results.json`, `runtime/polished-deck/checks.json`,
+`runtime/polish-screenshots/`. The prioritized UI audit is
+[PRODUCT_POLISH_PLAN.md](PRODUCT_POLISH_PLAN.md).
 
-M5's three-attempt local demo is complete under E17. The 64 KiB attempt failed
-on request size and the first 96 KiB attempt hit its deadline; both remain
-retained. The third attempt produced a valid cited `budget_exhausted` report,
-which an **automated demo operator** explicitly acknowledged. The proposal's
-service, mechanism and action fields matched the injected fault, but strict
-completion-gated scores remain false. After rollback, the child intentionally
-exited with code 77; the parent reconciled the action to `executed`, rejected
-duplicate execution and passed the health gate after 170.19 seconds. This is a
-local automated demo, not human approval, production recovery or a strict
-investigation success. See [M5 demo](M5_DEMO.md) and [E17](EVIDENCE.md#e17-guarded-rollback-and-crash-recovery-2026-11-14).
+## Known issues and traps
 
-The completed [E18 finalization pilot](FINALIZATION_REPORT.md) used two
-targeted faults and four MiMo conditions (zero- and 60-second finalization
-reserve). Alerts detected both injections and the runner reverted them. All four investigations
-hit the 120-second deadline with no report; the reserve markers appeared in
-both intervention conditions, but subsequent requests were interrupted. The
-pilot showed no completion improvement. Its 23 measured responses cost
-$0.010829647224 and four unknown reservations total $0.044; nothing remains
-pending. The broader M6 improvement/promotion criteria are unmet and retained
-as backlog; there is no active study waiting to run.
+- Managed Chromium blocks `file://`. Recorded offline acceptance executed the
+  actual extracted HTML using `page.set_content` with networking disabled;
+  do not claim managed file-URI navigation was tested.
+- Use normal verified HTTPS. If Chromium needs the managed proxy's CA handling,
+  use only installed proxy CA SPKI pins (`runtime/proxy-trust-spki.txt`, if
+  present); do not disable TLS verification globally.
+- Prefer a dynamically allocated local HTTP port for browser testing. Earlier
+  sessions occupied several fixed ports. Firefox setup was attempted but hung;
+  it is not part of the recorded passing browser scope.
+- Last recorded local site was on loopback port 8088; SUT was stopped with
+  volumes preserved. Recheck actual container state before starting work.
+- Keep container memory limits and inspect real host resources before heavy
+  jobs. Do not remove guardrails merely to run more jobs in parallel.
+
+## Model, evaluation and operator boundaries
+
+No paid work is needed to continue the product release. New paid experiments
+need an explicit task scope and budget; never restart archived campaigns merely
+because credits exist. Never expose API keys or dump environment variable values.
+
+The user's latest model preferences were OpenRouter GLM-5.3-flash as main
+(Morph/Relace/Darkbloom routing), MiMo-v2.6-flash as reference, and Liquid D1.1
+as an optional typed decision check through Liquid. Inspect registry/protocol
+files for canonical IDs and routing before any new call. Do not make new Claude
+Haiku calls. Historical Haiku records remain intact.
+
+Preserve these invariants:
+
+- Investigation stays read-only and cannot see injected ground truth;
+  `pageragent` must not import `pagerbench`.
+- Decision-model output is advisory, never a truth scorer or action approval.
+- Model-call caps include finalization; deadlines propagate cancellation.
+  Preserve request journals, unknown charges, provider circuits and 402 stops.
+- Keep every failed, missing, cancelled and unrun outcome. Resume only with the
+  original run identity and validated recovery state; never overwrite evidence.
+- `pagerops` is separate and dry-run by default. Local execution requires an
+  explicit approved proposal bound to exact report/source/deployment hashes,
+  journal/lock checks and reconciliation for ambiguous writes.
+- Do not tune alert thresholds to force successful fault detection.
+
+Historical study context is in [MIMO20_REPORT.md](MIMO20_REPORT.md),
+[M4_REPORT.md](M4_REPORT.md), [M5_DEMO.md](M5_DEMO.md),
+[FINALIZATION_REPORT.md](FINALIZATION_REPORT.md) and the evidence ledger.
+The reduced 20-incident study is complete; the old 100-attempt cohort remains
+incomplete and archived. The M5 local automated rollback demonstration passed
+its recovery gate but did not constitute a strict investigation success or
+human approval. The finalization reserve pilot showed no completion improvement.
+Do not turn these into general accuracy or production recovery claims.
+
+## Next work, in priority order
+
+Follow [ROADMAP.md](ROADMAP.md) for full acceptance criteria. These features are
+not implemented yet:
+
+1. **P0: incident-bundle import and local persistence.** Define and validate a
+   bounded timestamped bundle with provenance. Add imported cases, saved notes
+   and filters that survive reopening; support rename/delete and local export.
+   Keep imports local unless the user explicitly initiates a remote operation.
+2. **P1: read-only connectors.** Start with one alert and one telemetry source.
+   Explicitly select account, incident and window; protect credentials, preserve
+   source IDs and show partial-data failures in the incident record.
+3. **P1: coding-agent decision handoff.** Return an explicitly selected report
+   and its cited evidence through a structured interface, accept a review or
+   patch proposal, and let the engineer inspect/export it. Exclude scorer truth,
+   deployment authority and automatic service mutation.
+
+Before implementing a new request, inspect current status and relevant code,
+pick a bounded product slice, and retain the current release's working paths.
+After implementation, run meaningful checks, record only material new evidence,
+and report exactly what changed and what was actually verified. Do not repeat
+completed polish, redeploy or run benchmarks just to recreate this handoff.
