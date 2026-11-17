@@ -3,18 +3,19 @@
 import ast
 from pathlib import Path
 
-from pageragent import registry, taxonomy
-from pageragent.tools.base import Endpoints
+import pytest
+
+from pageragent import registry, schema
+from pageragent.tools import ops
+from pageragent.tools.base import Endpoints, Tool, ToolResult
 from pagerbench.faults import base as bench_base
 
-AGENT_SRC = Path(taxonomy.__file__).parent
+AGENT_SRC = Path(schema.__file__).parent
 
 
 def test_taxonomy_matches_bench() -> None:
-    assert [(m.name, m.value) for m in taxonomy.Mechanism] == [
-        (m.name, m.value) for m in bench_base.Mechanism
-    ]
-    assert [(m.name, m.value) for m in taxonomy.ActionType] == [
+    assert [(m.name, m.value) for m in schema.Mechanism] == [(m.name, m.value) for m in bench_base.Mechanism]
+    assert [(m.name, m.value) for m in schema.ActionType] == [
         (m.name, m.value) for m in bench_base.ActionType
     ]
 
@@ -33,23 +34,20 @@ def test_agent_never_imports_bench() -> None:
     assert offenders == []
 
 
-def test_registry_is_read_only_and_complete() -> None:
-    """I1: every registered tool is read-only; the M3 tool list is present."""
-    tools = registry.build_tools(Endpoints())
-    assert all(t.read_only for t in tools)
-    names = {t.name for t in tools}
-    for required in (
-        "promql_instant", "promql_range", "alerts_active", "logs_search", "traces_search", "trace_get",
-        "recent_changes", "feature_flags", "db_activity", "container_describe", "list_containers",
-        "dependency_health", "runbook_search", "runbook_read",
-    ):  # fmt: skip
-        assert required in names
-    assert not {n for n in names if n.startswith("runbook_")} & {
-        t.name for t in registry.build_tools(Endpoints(), runbooks=False)
-    }
+def test_registry_offers_exactly_the_read_only_allowlist() -> None:
+    """I1: the registry offers only reviewed read-only tools, and refuses anything else."""
+    assert {t.name for t in registry.build_tools(Endpoints())} == registry.READ_ONLY_TOOLS
+    without = {t.name for t in registry.build_tools(Endpoints(), runbooks=False)}
+    assert without == {n for n in registry.READ_ONLY_TOOLS if not n.startswith("runbook_")}
+
+
+def test_registry_rejects_a_tool_not_on_the_allowlist(monkeypatch: pytest.MonkeyPatch) -> None:
+    extra = Tool("restart_service", "writes", {"type": "object"}, lambda: ToolResult(text=""))
+    real = ops.make_tools
+    monkeypatch.setattr(ops, "make_tools", lambda ep: [*real(ep), extra])
+    with pytest.raises(RuntimeError, match="restart_service"):
+        registry.build_tools(Endpoints())
 
 
 def test_agent_db_role_is_read_only() -> None:
-    from pageragent.tools import ops
-
     assert ops.AGENT_DSN.startswith("postgresql://pager_ro:")

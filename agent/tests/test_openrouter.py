@@ -1,5 +1,4 @@
-"""OpenRouter backend tests. Transport is mocked: nothing here touches the network
-and none of it proves the live API behaves this way (see docs/handoff.md)."""
+"""OpenRouter backend tests. Transport is mocked; nothing here touches the network."""
 
 from __future__ import annotations
 
@@ -9,11 +8,10 @@ from typing import Any
 import httpx
 import pytest
 
-from pageragent.llm import make_model
+from pageragent import ModelError, make_model
 from pageragent.openrouter import (
     DEFAULT_OPENROUTER_MODEL,
     DEFAULT_PROVIDERS,
-    OpenRouterError,
     OpenRouterModel,
     from_openai_response,
     to_openai_messages,
@@ -63,7 +61,7 @@ def completion(**over: Any) -> dict[str, Any]:
 
 def model(handler: Any, **kw: Any) -> OpenRouterModel:
     client = httpx.Client(transport=httpx.MockTransport(handler))
-    return OpenRouterModel(api_key="k", http=client, backoff_s=0, **kw)
+    return OpenRouterModel(api_key="k", http=client, **kw)
 
 
 def test_messages_translate_tool_results_follow_calls() -> None:
@@ -123,23 +121,17 @@ def test_request_pins_provider_order_without_fallback() -> None:
     assert b["tools"][0]["function"]["name"] == "promql_instant" and seen["auth"] == "Bearer k"
 
 
-def test_retries_then_succeeds_and_gives_up() -> None:
-    calls = {"n": 0}
+def test_one_request_per_call_and_no_retry() -> None:
+    calls = 0
 
-    def flaky(_: httpx.Request) -> httpx.Response:
-        calls["n"] += 1
-        return (
-            httpx.Response(429, text="slow down")
-            if calls["n"] < 3
-            else httpx.Response(200, json=completion())
-        )
+    def limited(_: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(429, text="slow down")
 
-    response = model(flaky).create("S", CONVO, TOOLS)
-    assert response["usage"]["output_tokens"] == 50
-    assert response["request_attempts"] == 3
-    assert calls["n"] == 3
-    with pytest.raises(OpenRouterError, match="gave up"):
-        model(lambda _: httpx.Response(503, text="down")).create("S", CONVO, TOOLS)
+    with pytest.raises(ModelError, match="HTTP 429") as exc:
+        model(limited).create("S", CONVO, TOOLS)
+    assert calls == 1 and exc.value.status_code == 429
 
 
 def test_explicit_fallback_restricts_providers() -> None:
@@ -155,61 +147,30 @@ def test_explicit_fallback_restricts_providers() -> None:
     }
 
 
-def test_client_errors_and_error_bodies() -> None:
-    with pytest.raises(OpenRouterError, match="HTTP 401"):
-        model(lambda _: httpx.Response(401, text="bad key")).create("S", CONVO, TOOLS)
-    with pytest.raises(OpenRouterError, match="gave up"):
-        model(lambda _: httpx.Response(200, json={"error": {"message": "no provider"}})).create(
-            "S", CONVO, TOOLS
-        )
-
-
-def test_malformed_json_retries_and_exhausts_with_backend_error() -> None:
-    calls = 0
-
-    def malformed_then_valid(_: httpx.Request) -> httpx.Response:
-        nonlocal calls
-        calls += 1
-        return httpx.Response(200, text="not JSON") if calls == 1 else httpx.Response(200, json=completion())
-
-    response = model(malformed_then_valid).create("S", CONVO, TOOLS)
-    assert response["provider"] == "Relace"
-    assert response["request_attempts"] == 2
-    assert calls == 2
-
-    calls = 0
-
-    def always_malformed(_: httpx.Request) -> httpx.Response:
-        nonlocal calls
-        calls += 1
-        return httpx.Response(200, text="not JSON")
-
-    with pytest.raises(OpenRouterError, match="HTTP 200 response body is not valid JSON"):
-        model(always_malformed, max_attempts=3).create("S", CONVO, TOOLS)
-    assert calls == 3
+@pytest.mark.parametrize(
+    "reply,match,status",
+    [
+        (httpx.Response(401, text="bad key"), "HTTP 401", 401),
+        (httpx.Response(503, text="429 in unrelated text"), "HTTP 503", 503),
+        (httpx.Response(200, text="not JSON"), "not valid JSON", None),
+        (httpx.Response(200, json={"error": {"message": "no provider"}}), "error body", None),
+        (httpx.Response(200, json={"error": {"code": 429}}), "error body", 429),
+    ],
+)
+def test_failures_raise_model_error_with_status(
+    reply: httpx.Response, match: str, status: int | None
+) -> None:
+    with pytest.raises(ModelError, match=match) as exc:
+        model(lambda _: reply).create("S", CONVO, TOOLS)
+    assert exc.value.status_code == status
 
 
 def test_missing_key_and_factory(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
-    with pytest.raises(OpenRouterError, match="OPENROUTER_API_KEY"):
+    with pytest.raises(ModelError, match="OPENROUTER_API_KEY"):
         make_model("openrouter")
     monkeypatch.setenv("OPENROUTER_API_KEY", "k")
-    assert make_model("openrouter").name == "z-ai/glm-5.3-flash"
+    built = make_model("openrouter", max_tokens=4096)
+    assert built.name == "z-ai/glm-5.3-flash" and getattr(built, "max_tokens", None) == 4096
     with pytest.raises(ValueError):
         make_model("nope")
-
-
-def test_exhausted_rate_limit_exposes_structured_status() -> None:
-    with pytest.raises(OpenRouterError) as exc:
-        model(lambda _: httpx.Response(429, text="limited"), max_attempts=1).create("S", CONVO, TOOLS)
-    assert exc.value.status_code == 429
-    with pytest.raises(OpenRouterError) as exc:
-        model(lambda _: httpx.Response(503, text="429 in unrelated text"), max_attempts=1).create(
-            "S", CONVO, TOOLS
-        )
-    assert exc.value.status_code == 503
-    with pytest.raises(OpenRouterError) as exc:
-        model(lambda _: httpx.Response(200, json={"error": {"code": 429}}), max_attempts=1).create(
-            "S", CONVO, TOOLS
-        )
-    assert exc.value.status_code == 429
