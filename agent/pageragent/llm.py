@@ -6,12 +6,22 @@ unchanged, thinking blocks included), stop_reason, model, usage.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, Protocol
 
+from .transcript import read_events
+
 DEFAULT_MODEL = "claude-opus-5-5"
+DEFAULT_MAX_TOKENS = 16000
+
+
+class ModelError(RuntimeError):
+    """A provider request failed. `status_code` is the HTTP or provider error code, when known."""
+
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
 
 
 class ModelClient(Protocol):
@@ -29,7 +39,9 @@ class AnthropicModel:
     records `model` per call so a fallback turn is visible in scoring.
     """
 
-    def __init__(self, model: str = DEFAULT_MODEL, effort: str = "medium", max_tokens: int = 16000) -> None:
+    def __init__(
+        self, model: str = DEFAULT_MODEL, effort: str = "medium", max_tokens: int = DEFAULT_MAX_TOKENS
+    ) -> None:
         import anthropic  # deferred: replay tests must not need credentials
 
         self.name, self.effort, self.max_tokens = model, effort, max_tokens
@@ -62,11 +74,12 @@ def make_model(
     effort: str = "medium",
     providers: tuple[str, ...] | None = None,
     *,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
     allow_provider_fallbacks: bool = False,
 ) -> ModelClient:
     """Build a live model client. Imports are deferred so offline runs need no credentials."""
     if backend == "anthropic":
-        return AnthropicModel(model or DEFAULT_MODEL, effort=effort)
+        return AnthropicModel(model or DEFAULT_MODEL, effort=effort, max_tokens=max_tokens)
     if backend == "openrouter":
         from .openrouter import DEFAULT_OPENROUTER_MODEL, DEFAULT_PROVIDERS, OpenRouterModel
 
@@ -74,6 +87,7 @@ def make_model(
             model or DEFAULT_OPENROUTER_MODEL,
             effort=effort,
             providers=providers or DEFAULT_PROVIDERS,
+            max_tokens=max_tokens,
             allow_provider_fallbacks=allow_provider_fallbacks,
         )
     raise ValueError(f"unknown backend {backend!r}; want one of {BACKENDS}")
@@ -89,12 +103,7 @@ class ScriptedModel:
     @classmethod
     def from_transcript(cls, path: str | Path) -> ScriptedModel:
         """Load every recorded `llm` event from a transcript.jsonl."""
-        out = []
-        for line in Path(path).read_text().splitlines():
-            ev = json.loads(line)
-            if ev.get("kind") == "llm":
-                out.append(ev["response"])
-        return cls(out, name="replay")
+        return cls([e["response"] for e in read_events(path) if e.get("kind") == "llm"], name="replay")
 
     def create(
         self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]

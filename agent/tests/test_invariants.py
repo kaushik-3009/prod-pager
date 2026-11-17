@@ -5,19 +5,17 @@ from pathlib import Path
 
 import pytest
 
-from pageragent import registry, taxonomy
+from pageragent import registry, schema
 from pageragent.tools import ops
 from pageragent.tools.base import Endpoints, Tool, ToolResult
 from pagerbench.faults import base as bench_base
 
-AGENT_SRC = Path(taxonomy.__file__).parent
+AGENT_SRC = Path(schema.__file__).parent
 
 
 def test_taxonomy_matches_bench() -> None:
-    assert [(m.name, m.value) for m in taxonomy.Mechanism] == [
-        (m.name, m.value) for m in bench_base.Mechanism
-    ]
-    assert [(m.name, m.value) for m in taxonomy.ActionType] == [
+    assert [(m.name, m.value) for m in schema.Mechanism] == [(m.name, m.value) for m in bench_base.Mechanism]
+    assert [(m.name, m.value) for m in schema.ActionType] == [
         (m.name, m.value) for m in bench_base.ActionType
     ]
 

@@ -1,15 +1,17 @@
 """The investigation loop as a checkpointed LangGraph (ADR-0007).
 
-    llm ──tool_use──▶ tools ──▶ llm ... ──submit_report(valid)──▶ END
-     │                                    budget hit ──▶ force ──▶ END
+    llm ──tool_use──▶ tools ──▶ llm ... ──submit_report(valid)──▶ finish
+     │                                    budget hit ──▶ force ──▶ finish
      └─no tool call──▶ nudge ──▶ llm
 
 LLM calls and tool calls are separate nodes, so a crash after a tool call
-resumes without re-paying for the LLM call that asked for it. Every node's
-output is JSON (no SDK objects), so it checkpoints in SQLite.
+resumes without re-running it. Node outputs are JSON, so they checkpoint in
+SQLite. Each tool result is numbered as evidence (E1, E2, ...); a report is
+accepted only if every id it cites exists (DESIGN I2).
 
-Each read-only tool result is numbered as evidence (E1, E2, ...). A report is
-accepted only if every evidence id it cites exists (DESIGN I2).
+Billing: one `Investigator.call` is one provider request. Budgets are checked
+before it, it is journaled so a resume never pays twice, and nothing retries
+it: a request whose outcome is unknown ends the run as failed.
 """
 
 from __future__ import annotations
@@ -21,41 +23,37 @@ import signal
 import sqlite3
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
-from pydantic import ValidationError
 
 from .llm import ModelClient
-from .schema import IncidentReport, report_tool_schema
+from .schema import report_tool_schema, validate_report
 from .tools.base import Tool
+from .transcript import Transcript
 
 REPORT_TOOL = "submit_report"
+MAX_REPORT_ATTEMPTS = 3
+TOKEN_KEYS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
+CONTEXT_KEYS = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 
 
 @dataclass(frozen=True)
 class Budget:
-    """Call cap and observed token thresholds; optional conservative cost reservation."""
+    """Per-investigation limits, all checked before each model request."""
 
     max_llm_calls: int = 30
-    max_input_tokens: int = 1_500_000  # summed over calls (cached reads included)
+    max_input_tokens: int = 1_500_000  # summed over calls, cached reads included
     max_output_tokens: int = 120_000
-    max_request_bytes: int = 65_536
+    max_request_bytes: int = 65_536  # serialized request envelope
     max_cost_usd: float | None = None
-    max_request_cost_usd: float | None = None
-    reserve_final_seconds: float = 0
+    max_request_cost_usd: float | None = None  # assumed upper bound per request, reserved up front
 
     def __post_init__(self) -> None:
-        if (
-            isinstance(self.reserve_final_seconds, bool)
-            or not math.isfinite(self.reserve_final_seconds)
-            or self.reserve_final_seconds < 0
-        ):
-            raise ValueError("finalization reserve must be finite and nonnegative")
         if self.max_llm_calls < 1:
             raise ValueError("max_llm_calls must be positive")
         if self.max_request_bytes < 1:
@@ -81,8 +79,11 @@ class Usage(TypedDict):
     cache_creation_input_tokens: int
     peak_input_tokens: int
     tool_calls: int
-    cost_usd: float | None
+    cost_usd: float | None  # None once any call's cost is unknown
     model_calls: list[ModelCall]
+
+
+Status = Literal["running", "complete", "budget_exhausted", "failed", "cancelled", "deadline_exceeded"]
 
 
 class State(TypedDict):
@@ -91,126 +92,214 @@ class State(TypedDict):
     evidence: dict[str, dict[str, Any]]
     usage: Usage
     report: dict[str, Any] | None
-    status: Literal["running", "complete", "budget_exhausted", "failed", "cancelled", "deadline_exceeded"]
+    status: Status
     report_attempts: int
     started_at: float
     finished_at: float | None
-    pending_request: bool
 
 
-def _empty_usage() -> Usage:
-    return Usage(
-        llm_calls=0,
-        input_tokens=0,
-        output_tokens=0,
-        cache_read_input_tokens=0,
-        cache_creation_input_tokens=0,
-        peak_input_tokens=0,
-        tool_calls=0,
-        cost_usd=None,
-        model_calls=[],
+def initial_state(incident_id: str, first_message: str) -> State:
+    return State(
+        incident_id=incident_id,
+        messages=[{"role": "user", "content": first_message}],
+        evidence={},
+        usage=Usage(
+            llm_calls=0,
+            input_tokens=0,
+            output_tokens=0,
+            cache_read_input_tokens=0,
+            cache_creation_input_tokens=0,
+            peak_input_tokens=0,
+            tool_calls=0,
+            cost_usd=None,
+            model_calls=[],
+        ),
+        report=None,
+        status="running",
+        report_attempts=0,
+        started_at=time.time(),
+        finished_at=None,
     )
 
 
-class Transcript:
-    """Append-only JSONL of every LLM call and tool call, with token counts."""
-
-    def __init__(self, path: Path | None) -> None:
-        self.path = path
-        if path:
-            path.parent.mkdir(parents=True, exist_ok=True)
-
-    def write(self, kind: str, **data: Any) -> None:
-        if self.path:
-            with self.path.open("a") as f:
-                f.write(json.dumps({"ts": time.time(), "kind": kind, **data}, default=str) + "\n")
-
-
 class RequestInterrupted(RuntimeError):
-    """An existing request may have been billed or differs from the saved request."""
+    """A journaled request may have been billed, or differs from the one saved for its slot."""
 
 
 class BudgetExceeded(RequestInterrupted):
-    """A request was rejected before it was sent because its budget is exhausted."""
+    """A request was refused before it was sent."""
 
 
 class IdentityMismatch(ValueError):
-    """A checkpoint belongs to another request or predates identity tracking."""
+    """A checkpoint belongs to a different run configuration."""
+
+
+class InvestigationInterrupted(BaseException):
+    def __init__(self, status: Literal["deadline_exceeded", "cancelled"]) -> None:
+        self.status = status
+        super().__init__(status)
 
 
 def model_config(model: ModelClient) -> dict[str, Any]:
     return {key: getattr(model, key, None) for key in ("name", "effort", "max_tokens", "providers")}
 
 
-def run_identity(inv: Investigator, first_message: str) -> str:
-    payload = [first_message, model_config(inv.model), inv.system_prompt, inv.tool_defs, vars(inv.budget)]
-    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+def digest(value: Any) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
-class RequestJournal:
+class Checkpoint:
+    """Durable state of a run: LangGraph checkpoints in `path`, and in `path.requests.sqlite`
+    the run's identity and saved context plus a journal of model requests by ordinal."""
+
     def __init__(self, path: str | Path) -> None:
-        self.conn = sqlite3.connect(str(path))
-        self.conn.execute(
-            "CREATE TABLE IF NOT EXISTS requests (incident TEXT, ordinal INTEGER, "
-            "hash TEXT, response TEXT, PRIMARY KEY (incident, ordinal))"
-        )
-        self.conn.execute("CREATE TABLE IF NOT EXISTS run_identity (incident TEXT PRIMARY KEY, hash TEXT)")
-        self.conn.commit()
-
-    def check_identity(self, incident: str, digest: str, *, checkpoint_exists: bool) -> None:
-        with self.conn:
-            row = self.conn.execute("SELECT hash FROM run_identity WHERE incident=?", (incident,)).fetchone()
-            if row is None:
-                if checkpoint_exists:
-                    raise IdentityMismatch("checkpoint has no run identity")
-                self.conn.execute("INSERT INTO run_identity VALUES (?, ?)", (incident, digest))
-            elif row[0] != digest:
-                raise IdentityMismatch("checkpoint run identity differs")
-
-    def reserve(self, incident: str, ordinal: int, digest: str) -> dict[str, Any] | None:
-        with self.conn:
-            self.conn.execute(
-                "INSERT OR IGNORE INTO requests VALUES (?, ?, ?, NULL)", (incident, ordinal, digest)
+        self.path = Path(path)
+        self.db = sqlite3.connect(f"{path}.requests.sqlite")
+        with self.db:
+            self.db.execute(
+                "CREATE TABLE IF NOT EXISTS requests (incident TEXT, ordinal INTEGER, "
+                "hash TEXT, response TEXT, PRIMARY KEY (incident, ordinal))"
             )
-            row = self.conn.execute(
+            self.db.execute(
+                "CREATE TABLE IF NOT EXISTS runs (incident TEXT PRIMARY KEY, identity TEXT, context TEXT)"
+            )
+
+    def __enter__(self) -> Checkpoint:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.db.close()
+
+    def load_run(self, incident: str, identity: str) -> dict[str, Any] | None:
+        """The saved context of this run, or None if the checkpoint has not seen it."""
+        row = self.db.execute("SELECT identity, context FROM runs WHERE incident=?", (incident,)).fetchone()
+        if row is None:
+            return None
+        if row[0] != identity:
+            raise IdentityMismatch("checkpoint run identity differs from this investigation")
+        context: dict[str, Any] = json.loads(row[1])
+        return context
+
+    def save_run(self, incident: str, identity: str, context: dict[str, Any]) -> None:
+        with self.db:
+            self.db.execute(
+                "INSERT OR REPLACE INTO runs VALUES (?, ?, ?)", (incident, identity, json.dumps(context))
+            )
+
+    def reserve(self, incident: str, ordinal: int, request_hash: str) -> dict[str, Any] | None:
+        """Claim a request slot. Returns the saved response if that request already completed."""
+        with self.db:
+            inserted = self.db.execute(
+                "INSERT OR IGNORE INTO requests VALUES (?, ?, ?, NULL)", (incident, ordinal, request_hash)
+            ).rowcount
+            saved_hash, response = self.db.execute(
                 "SELECT hash, response FROM requests WHERE incident=? AND ordinal=?", (incident, ordinal)
             ).fetchone()
-            if row[0] != digest:
-                raise RequestInterrupted("request changed for reserved ordinal")
-            # changes() is one only when this transaction inserted the reservation.
-            inserted = self.conn.execute("SELECT changes()").fetchone()[0]
-            if not inserted and row[1] is None:
-                raise RequestInterrupted("request outcome unknown; refusing automatic retry")
-            return json.loads(row[1]) if row[1] is not None else None
+        if saved_hash != request_hash:
+            raise RequestInterrupted("request changed for reserved ordinal")
+        if response is None and not inserted:
+            raise RequestInterrupted("request outcome unknown; refusing automatic retry")
+        return json.loads(response) if response is not None else None
 
     def complete(self, incident: str, ordinal: int, response: dict[str, Any]) -> None:
-        with self.conn:
-            self.conn.execute(
+        with self.db:
+            self.db.execute(
                 "UPDATE requests SET response=? WHERE incident=? AND ordinal=?",
                 (json.dumps(response), incident, ordinal),
             )
 
+    @contextmanager
+    def saver(self) -> Iterator[Any]:
+        from langgraph.checkpoint.sqlite import SqliteSaver
 
-@dataclass
+        conn = sqlite3.connect(str(self.path), check_same_thread=False)
+        try:
+            yield SqliteSaver(conn)
+        finally:
+            conn.close()
+
+
+@contextmanager
+def deadline_scope(deadline_s: float | None) -> Iterator[None]:
+    """Raise InvestigationInterrupted on the deadline (SIGALRM), SIGINT or SIGTERM."""
+    if deadline_s is not None and (not math.isfinite(deadline_s) or deadline_s <= 0):
+        raise ValueError("deadline must be positive and finite")
+    if threading.current_thread() is not threading.main_thread():
+        if deadline_s is not None:
+            raise RuntimeError("hard deadline requires the main thread")
+        yield
+        return
+    if signal.getitimer(signal.ITIMER_REAL)[0] > 0:
+        raise RuntimeError("deadline scopes do not nest")
+
+    def interrupt(signum: int, frame: Any) -> None:
+        raise InvestigationInterrupted("deadline_exceeded" if signum == signal.SIGALRM else "cancelled")
+
+    old = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGALRM)}
+    try:
+        for sig in old:
+            signal.signal(sig, interrupt)
+        if deadline_s is not None:
+            signal.setitimer(signal.ITIMER_REAL, deadline_s)
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        for sig, handler in old.items():
+            signal.signal(sig, handler)
+
+
+def _cost(value: Any) -> float | None:
+    try:
+        cost = float(value)
+    except (TypeError, ValueError):
+        return None
+    return cost if math.isfinite(cost) and cost >= 0 else None
+
+
+def _add_usage(usage: Usage, resp: dict[str, Any]) -> Usage:
+    ru = resp.get("usage") or {}
+    cost = _cost(ru.get("cost_usd"))
+    u = Usage(**usage)
+    total = u["cost_usd"] if u["llm_calls"] else 0.0
+    u["cost_usd"] = None if total is None or cost is None else total + cost
+    call = ModelCall(model=resp.get("model"), provider=resp.get("provider"), cost_usd=cost)
+    u["model_calls"] = [*u["model_calls"], call]
+    u["llm_calls"] += 1
+    for k in TOKEN_KEYS:
+        u[k] += int(ru.get(k) or 0)  # type: ignore[literal-required]
+    u["peak_input_tokens"] = max(u["peak_input_tokens"], sum(int(ru.get(k) or 0) for k in CONTEXT_KEYS))
+    return u
+
+
+def _tool_result(tid: str, content: str, is_error: bool | None = None) -> dict[str, Any]:
+    out: dict[str, Any] = {"type": "tool_result", "tool_use_id": tid}
+    if is_error is not None:
+        out["is_error"] = is_error
+    out["content"] = content
+    return out
+
+
 class Investigator:
-    model: ModelClient
-    tools: list[Tool]
-    system_prompt: str
-    budget: Budget = field(default_factory=Budget)
-    transcript: Transcript = field(default_factory=lambda: Transcript(None))
-    max_report_attempts: int = 3
-    journal: RequestJournal | None = field(default=None, init=False, repr=False)
-    finalization_at: float | None = field(default=None, init=False, repr=False)
+    """Runs one investigation against a model with the given tools. Does not modify the model."""
 
-    def __post_init__(self) -> None:
-        # Retries are separate billable requests and cannot bypass the graph's cap.
-        if hasattr(self.model, "max_attempts"):
-            self.model.max_attempts = 1
-        self.by_name = {t.name: t for t in self.tools}
+    def __init__(
+        self,
+        model: ModelClient,
+        tools: list[Tool],
+        system_prompt: str,
+        budget: Budget | None = None,
+        transcript: Transcript | None = None,
+        checkpoint: Checkpoint | None = None,
+    ) -> None:
+        self.model, self.system_prompt = model, system_prompt
+        self.budget = budget or Budget()
+        self.transcript = transcript or Transcript(None)
+        self.checkpoint = checkpoint
+        self.by_name = {t.name: t for t in tools}
         if REPORT_TOOL in self.by_name:
             raise ValueError(f"{REPORT_TOOL} is reserved")
         self.tool_defs: list[dict[str, Any]] = [
-            {"name": t.name, "description": t.description, "input_schema": t.input_schema} for t in self.tools
+            {"name": t.name, "description": t.description, "input_schema": t.input_schema} for t in tools
         ] + [
             {
                 "name": REPORT_TOOL,
@@ -220,18 +309,16 @@ class Investigator:
                 "input_schema": report_tool_schema(),
             }
         ]
+        self.in_flight = False  # a request was sent and may be billed, but has not returned
 
-    # ---- nodes ---------------------------------------------------------------
+    # ---- model requests -------------------------------------------------------------
 
-    def _over_budget(self, u: Usage) -> str | None:
+    def over_budget(self, u: Usage) -> str | None:
         b = self.budget
         if u["llm_calls"] >= b.max_llm_calls:
             return f"llm_calls {u['llm_calls']} >= {b.max_llm_calls}"
-        if (
-            b.max_cost_usd is not None
-            and b.max_request_cost_usd is not None
-            and (u["llm_calls"] + 1) * b.max_request_cost_usd > b.max_cost_usd
-        ):
+        cost_cap, per_request = b.max_cost_usd, b.max_request_cost_usd
+        if cost_cap is not None and per_request is not None and (u["llm_calls"] + 1) * per_request > cost_cap:
             return "cost reservation exceeds budget"
         total_in = u["input_tokens"] + u["cache_read_input_tokens"] + u["cache_creation_input_tokens"]
         if total_in >= b.max_input_tokens:
@@ -240,130 +327,92 @@ class Investigator:
             return f"output_tokens {u['output_tokens']} >= {b.max_output_tokens}"
         return None
 
-    def _call(self, state: State, messages: list[dict[str, Any]]) -> tuple[dict[str, Any], Usage]:
-        # This bounds our serialized envelope, not model-specific tokens or the
-        # provider's complete wire representation.
+    def call(self, state: State, messages: list[dict[str, Any]]) -> tuple[dict[str, Any], Usage]:
+        """Make one budget-checked, journaled model request; return the response and updated usage."""
+        if why := self.over_budget(state["usage"]):
+            raise BudgetExceeded(why)
         envelope = json.dumps(
-            {"system": self.system_prompt, "messages": messages, "tools": self.tool_defs},
-            ensure_ascii=True,
+            {"system": self.system_prompt, "messages": messages, "tools": self.tool_defs}, ensure_ascii=True
         ).encode()
         if len(envelope) > self.budget.max_request_bytes:
             raise BudgetExceeded(
                 f"request envelope {len(envelope)} bytes exceeds {self.budget.max_request_bytes}"
             )
-        ordinal = state["usage"]["llm_calls"] + 1
-        digest = hashlib.sha256(
-            json.dumps(
-                [model_config(self.model), self.system_prompt, messages, self.tool_defs], sort_keys=True
-            ).encode()
-        ).hexdigest()
-        resp = self.journal.reserve(state["incident_id"], ordinal, digest) if self.journal else None
+        incident, ordinal = state["incident_id"], state["usage"]["llm_calls"] + 1
+        request_hash = digest([model_config(self.model), self.system_prompt, messages, self.tool_defs])
+        resp = self.checkpoint.reserve(incident, ordinal, request_hash) if self.checkpoint else None
         replayed = resp is not None
         if resp is None:
             self.transcript.write("request_attempt", step=ordinal, cost_usd=None)
+            self.in_flight = True
             try:
                 resp = self.model.create(self.system_prompt, messages, self.tool_defs)
-                if self.journal:
-                    self.journal.complete(state["incident_id"], ordinal, resp)
             except BaseException:
                 self.transcript.write("request_failed", cost_usd=None)
                 raise
+            if self.checkpoint:
+                self.checkpoint.complete(incident, ordinal, resp)
+            self.in_flight = False
         else:
             self.transcript.write("request_replayed", step=ordinal)
-        ru = resp.get("usage") or {}
-        u = Usage(**state["usage"])
-        # Older checkpoints lack cost/provider tracking; their earlier cost is unknown.
-        previous_calls = u["llm_calls"]
-        previous_cost = u.get("cost_usd")
-        raw_cost = ru.get("cost_usd")
-        try:
-            cost = float(raw_cost) if raw_cost is not None else None
-            if cost is not None and (not math.isfinite(cost) or cost < 0):
-                cost = None
-        except (TypeError, ValueError):
-            cost = None
-        u["cost_usd"] = (
-            cost
-            if previous_calls == 0
-            else previous_cost + cost
-            if previous_cost is not None and cost is not None
-            else None
-        )
-        u["model_calls"] = [
-            *u.get("model_calls", []),
-            {"model": resp.get("model"), "provider": resp.get("provider"), "cost_usd": cost},
-        ]
-        u["llm_calls"] += 1
-        for k in ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"):
-            u[k] += int(ru.get(k) or 0)
-        ctx = sum(
-            int(ru.get(k) or 0)
-            for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
-        )
-        u["peak_input_tokens"] = max(u["peak_input_tokens"], ctx)
+        u = _add_usage(state["usage"], resp)
         self.transcript.write(
             "llm",
             step=u["llm_calls"],
             model=resp.get("model", self.model.name),
             stop_reason=resp.get("stop_reason"),
-            usage=ru,
+            usage=resp.get("usage") or {},
             response=resp,
             replayed=replayed,
         )
         return resp, u
 
+    def submit(
+        self, args: dict[str, Any], evidence: dict[str, Any], attempt: int | str
+    ) -> tuple[dict[str, Any] | None, str | None]:
+        """Validate a submitted report against the evidence so far and record the attempt."""
+        report, err = validate_report(args, set(evidence))
+        self.transcript.write("report_attempt", attempt=attempt, ok=report is not None, error=err)
+        return report, err
+
+    # ---- nodes ----------------------------------------------------------------------
+
     def node_llm(self, state: State) -> dict[str, Any]:
-        why = self._over_budget(state["usage"])
-        if why is None and self.finalization_at is not None and time.monotonic() >= self.finalization_at:
-            why = "time reserved for final report"
-        if why is None and state["usage"]["llm_calls"] == self.budget.max_llm_calls - 1:
+        u = state["usage"]
+        why = self.over_budget(u)
+        if why is None and u["llm_calls"] == self.budget.max_llm_calls - 1:
             why = "last call reserved for final report"
         if why:
             self.transcript.write("budget", reason=why)
-            return {"status": "budget_exhausted", "pending_request": False}
-        resp, u = self._call(state, state["messages"])
+            return {"status": "budget_exhausted"}
+        resp, u = self.call(state, state["messages"])
         return {
             "messages": [*state["messages"], {"role": "assistant", "content": resp["content"]}],
             "usage": u,
-            "pending_request": False,
         }
 
-    @staticmethod
-    def node_reserve(state: State) -> dict[str, Any]:
-        # Checkpoint before entering a potentially billable external request.
-        return {"pending_request": True}
-
     def node_tools(self, state: State) -> dict[str, Any]:
-        last = state["messages"][-1]["content"]
         evidence = dict(state["evidence"])
         usage = Usage(**state["usage"])
-        results: list[dict[str, Any]] = []
         report, status, attempts = state["report"], state["status"], state["report_attempts"]
-        for block in last:
+        results: list[dict[str, Any]] = []
+        for block in state["messages"][-1]["content"]:
             if block.get("type") != "tool_use":
                 continue
             name, args, tid = block["name"], block.get("input") or {}, block["id"]
             if name == REPORT_TOOL:
                 attempts += 1
-                rep, err = self._validate_report(args, evidence)
-                self.transcript.write("report_attempt", attempt=attempts, ok=rep is not None, error=err)
-                if rep is not None:
-                    report, status = rep, ("complete" if status == "running" else status)
-                    results.append({"type": "tool_result", "tool_use_id": tid, "content": "Report accepted."})
+                rep, err = self.submit(args, evidence, attempts)
+                if rep is None:
+                    results.append(_tool_result(tid, f"Report rejected, fix and resubmit: {err}", True))
                 else:
-                    results.append(
-                        {
-                            "type": "tool_result",
-                            "tool_use_id": tid,
-                            "is_error": True,
-                            "content": f"Report rejected, fix and resubmit: {err}",
-                        }
-                    )
+                    report, status = rep, ("complete" if status == "running" else status)
+                    results.append(_tool_result(tid, "Report accepted."))
                 continue
-            tool = self.by_name.get(name)
             usage["tool_calls"] += 1
             eid = f"E{len(evidence) + 1}"
             t0 = time.time()
+            tool = self.by_name.get(name)
             if tool is None:
                 text, ok, raw = f"unknown tool {name}", False, None
             else:
@@ -380,10 +429,8 @@ class Investigator:
                 text=text,
                 raw=raw,
             )
-            results.append(
-                {"type": "tool_result", "tool_use_id": tid, "is_error": not ok, "content": f"[{eid}] {text}"}
-            )
-        if report is None and attempts >= self.max_report_attempts:
+            results.append(_tool_result(tid, f"[{eid}] {text}", not ok))
+        if report is None and attempts >= MAX_REPORT_ATTEMPTS:
             status = "failed"
         return {
             "messages": [*state["messages"], {"role": "user", "content": results}],
@@ -394,19 +441,16 @@ class Investigator:
             "report_attempts": attempts,
         }
 
-    def node_nudge(self, state: State) -> dict[str, Any]:
-        msg = {
-            "role": "user",
-            "content": "Continue the investigation with tools, or call submit_report if you are done.",
-        }
-        return {"messages": [*state["messages"], msg]}
+    @staticmethod
+    def node_nudge(state: State) -> dict[str, Any]:
+        text = "Continue the investigation with tools, or call submit_report if you are done."
+        return {"messages": [*state["messages"], {"role": "user", "content": text}]}
 
     def node_force(self, state: State) -> dict[str, Any]:
-        """Use the reserved final call only if all limits still allow it."""
-        why = self._over_budget(state["usage"])
-        if why:
+        """Spend the reserved final call on a report, if every limit still allows it."""
+        if why := self.over_budget(state["usage"]):
             self.transcript.write("budget", reason=why)
-            return {"status": "budget_exhausted", "pending_request": False}
+            return {"status": "budget_exhausted"}
         msgs = list(state["messages"])
         note = (
             "Budget exhausted. Call submit_report now with your best current hypothesis, "
@@ -418,18 +462,12 @@ class Investigator:
             msgs[-1] = {"role": "user", "content": [*content, {"type": "text", "text": note}]}
         else:
             msgs.append({"role": "user", "content": note})
-        resp, u = self._call(state, msgs)
+        resp, u = self.call(state, msgs)
         msgs.append({"role": "assistant", "content": resp["content"]})
-        out: dict[str, Any] = {
-            "messages": msgs,
-            "usage": u,
-            "status": "budget_exhausted",
-            "pending_request": False,
-        }
+        out: dict[str, Any] = {"messages": msgs, "usage": u, "status": "budget_exhausted"}
         for block in resp["content"]:
             if block.get("type") == "tool_use" and block["name"] == REPORT_TOOL:
-                rep, err = self._validate_report(block.get("input") or {}, state["evidence"])
-                self.transcript.write("report_attempt", attempt="forced", ok=rep is not None, error=err)
+                rep, _ = self.submit(block.get("input") or {}, state["evidence"], "forced")
                 if rep is not None:
                     out["report"] = rep
                 break
@@ -439,228 +477,65 @@ class Investigator:
         self.transcript.write("finish", status=state["status"], usage=state["usage"])
         return {"finished_at": time.time()}
 
-    # ---- routing -------------------------------------------------------------
-
     @staticmethod
     def after_llm(state: State) -> str:
         if state["status"] == "budget_exhausted":
             return "force"
         last = state["messages"][-1]["content"]
-        if any(b.get("type") == "tool_use" for b in last):
-            return "tools"
-        return "nudge"
+        return "tools" if any(b.get("type") == "tool_use" for b in last) else "nudge"
 
     @staticmethod
     def after_tools(state: State) -> str:
         return "finish" if state["status"] in ("complete", "failed") else "llm"
 
-    # ---- report validation ---------------------------------------------------
-
-    @staticmethod
-    def _validate_report(
-        args: dict[str, Any], evidence: dict[str, dict[str, Any]]
-    ) -> tuple[dict[str, Any] | None, str | None]:
-        try:
-            rep = IncidentReport.model_validate(args)
-        except ValidationError as e:
-            return None, "; ".join(f"{'.'.join(map(str, x['loc']))}: {x['msg']}" for x in e.errors()[:8])
-        cited = set(rep.remediation.evidence_refs)
-        for h in rep.hypotheses:
-            cited |= set(h.evidence_for) | set(h.evidence_against)
-        missing = sorted(c for c in cited if c not in evidence)
-        if missing:
-            return None, f"cited evidence ids that do not exist: {missing} (known: E1..E{len(evidence)})"
-        return rep.model_dump(mode="json"), None
-
-    # ---- graph ---------------------------------------------------------------
-
-    def build(self, checkpointer: Any = None) -> Any:
+    def graph(self, checkpointer: Any = None) -> Any:
         g = StateGraph(State)
-        g.add_node("llm", self.node_llm)
-        g.add_node("reserve", self.node_reserve)
-        g.add_node("reserve_force", self.node_reserve)
-        g.add_node("tools", self.node_tools)
-        g.add_node("nudge", self.node_nudge)
-        g.add_node("force", self.node_force)
-        g.add_node("finish", self.node_finish)
-        g.add_edge(START, "reserve")
-        g.add_edge("reserve", "llm")
-        g.add_conditional_edges(
-            "llm", self.after_llm, {"tools": "tools", "nudge": "nudge", "force": "reserve_force"}
-        )
-        g.add_edge("reserve_force", "force")
-        g.add_conditional_edges("tools", self.after_tools, {"llm": "reserve", "finish": "finish"})
-        g.add_edge("nudge", "reserve")
+        for name in ("llm", "tools", "nudge", "force", "finish"):
+            g.add_node(name, getattr(self, f"node_{name}"))
+        g.add_edge(START, "llm")
+        g.add_conditional_edges("llm", self.after_llm, ["tools", "nudge", "force"])
+        g.add_conditional_edges("tools", self.after_tools, ["llm", "finish"])
+        g.add_edge("nudge", "llm")
         g.add_edge("force", "finish")
         g.add_edge("finish", END)
         return g.compile(checkpointer=checkpointer)
 
+    # ---- running --------------------------------------------------------------------
 
-def initial_state(incident_id: str, first_message: str) -> State:
-    return State(
-        incident_id=incident_id,
-        messages=[{"role": "user", "content": first_message}],
-        evidence={},
-        usage=_empty_usage(),
-        report=None,
-        status="running",
-        report_attempts=0,
-        started_at=time.time(),
-        finished_at=None,
-        pending_request=False,
-    )
-
-
-@contextmanager
-def deadline_scope(deadline_s: float | None) -> Iterator[None]:
-    """Enforce a POSIX wall-clock deadline and convert termination to cancellation."""
-    if deadline_s is not None and (not math.isfinite(deadline_s) or deadline_s <= 0):
-        raise ValueError("deadline must be positive and finite")
-    if deadline_s is not None and threading.current_thread() is not threading.main_thread():
-        raise RuntimeError("hard deadline requires the main thread")
-    if threading.current_thread() is not threading.main_thread():
-        yield
-        return
-    old_handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGALRM)}
-    old_timer = signal.getitimer(signal.ITIMER_REAL)
-    started = time.monotonic()
-    expired = False
-
-    def interrupt(signum: int, frame: Any) -> None:
-        nonlocal expired
-        if signum == signal.SIGALRM:
-            expired = True
-        raise InvestigationInterrupted("deadline_exceeded" if signum == signal.SIGALRM else "cancelled")
-
-    try:
-        for sig in old_handlers:
-            signal.signal(sig, interrupt)
-        if deadline_s is not None:
-            delay = min(deadline_s, old_timer[0]) if old_timer[0] > 0 else deadline_s
-            signal.setitimer(signal.ITIMER_REAL, delay)
-        yield
-    finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
-        for sig, handler in old_handlers.items():
-            signal.signal(sig, handler)
-        if old_timer[0] > 0:
-            remaining = old_timer[0] - (time.monotonic() - started)
-            # A delivered expiration has already interrupted the outer scope.
-            # Do not arm the expired one-shot again during exception cleanup.
-            if remaining > 0:
-                signal.setitimer(signal.ITIMER_REAL, remaining, old_timer[1])
-            elif not expired:
-                signal.setitimer(signal.ITIMER_REAL, 1e-6, old_timer[1])
-
-
-class InvestigationInterrupted(BaseException):
-    def __init__(self, status: Literal["deadline_exceeded", "cancelled"]) -> None:
-        self.status = status
-        super().__init__(status)
-
-
-def run_single(
-    inv: Investigator,
-    state: State,
-    messages: list[dict[str, Any]],
-    checkpoint_path: str | Path | None = None,
-    deadline_s: float | None = 180,
-) -> tuple[dict[str, Any], Usage]:
-    """Make one budget-checked request, optionally journaled for safe replay."""
-    why = inv._over_budget(state["usage"])
-    if why:
-        raise BudgetExceeded(why)
-    journal = RequestJournal(str(checkpoint_path) + ".requests.sqlite") if checkpoint_path else None
-    inv.journal = journal
-    try:
-        if deadline_s is None:
-            return inv._call(state, messages)
-        with deadline_scope(deadline_s):
-            return inv._call(state, messages)
-    finally:
-        inv.journal = None
-        if journal:
-            journal.conn.close()
-
-
-def run(
-    inv: Investigator,
-    incident_id: str,
-    first_message: str,
-    checkpoint_path: str | Path | None = None,
-    on_graph: Callable[[Any], None] | None = None,
-    deadline_s: float | None = None,
-) -> State:
-    """Run (or resume, if a checkpoint for incident_id exists) to completion."""
-    if inv.budget.reserve_final_seconds and (
-        deadline_s is None or inv.budget.reserve_final_seconds >= deadline_s
-    ):
-        raise ValueError("finalization reserve requires a longer finite deadline")
-    inv.finalization_at = (
-        time.monotonic() + deadline_s - inv.budget.reserve_final_seconds
-        if deadline_s is not None and inv.budget.reserve_final_seconds
-        else None
-    )
-    try:
-        with deadline_scope(deadline_s):
-            return _run(inv, incident_id, first_message, checkpoint_path, on_graph)
-    except (InvestigationInterrupted, RequestInterrupted) as exc:
-        state = initial_state(incident_id, first_message)
-        if checkpoint_path is not None:
-            from langgraph.checkpoint.sqlite import SqliteSaver
-
-            with sqlite3.connect(str(checkpoint_path), check_same_thread=False) as conn:
-                snap = inv.build(SqliteSaver(conn)).get_state({"configurable": {"thread_id": incident_id}})
-                if snap and snap.values:
-                    state = snap.values
-        state["status"] = (
-            exc.status
-            if isinstance(exc, InvestigationInterrupted)
-            else "budget_exhausted"
-            if isinstance(exc, BudgetExceeded)
-            else "failed"
-        )
-        state["finished_at"] = time.time()
-        if state.get("pending_request") and not isinstance(exc, BudgetExceeded):
-            state["usage"]["cost_usd"] = None
-        inv.transcript.write("finish", status=state["status"], reason=str(exc), usage=state["usage"])
+    def run(self, state: State) -> State:
+        """Run the tool loop to the end, or resume it from the checkpoint. Updates `state` in place."""
+        cfg = {
+            "configurable": {"thread_id": state["incident_id"]},
+            "recursion_limit": 4 * self.budget.max_llm_calls + 20,
+        }
+        if self.checkpoint is None:
+            for values in self.graph().stream(dict(state), cfg, stream_mode="values"):
+                state.update(values)
+            return state
+        with self.checkpoint.saver() as saver:
+            graph = self.graph(saver)
+            snap = graph.get_state(cfg)
+            if snap.values:
+                state.update(snap.values)
+                if not snap.next:  # already finished
+                    return state
+            for values in graph.stream(None if snap.values else dict(state), cfg, stream_mode="values"):
+                state.update(values)
         return state
-    finally:
-        inv.finalization_at = None
 
-
-def _run(
-    inv: Investigator,
-    incident_id: str,
-    first_message: str,
-    checkpoint_path: str | Path | None,
-    on_graph: Callable[[Any], None] | None,
-) -> State:
-    cfg = {"configurable": {"thread_id": incident_id}, "recursion_limit": 4 * inv.budget.max_llm_calls + 20}
-    if checkpoint_path is None:
-        graph = inv.build()
-        out: State = graph.invoke(initial_state(incident_id, first_message), cfg)
-        return out
-    from langgraph.checkpoint.sqlite import SqliteSaver
-
-    conn = sqlite3.connect(str(checkpoint_path), check_same_thread=False)
-    journal = RequestJournal(str(checkpoint_path) + ".requests.sqlite")
-    inv.journal = journal
-    try:
-        graph = inv.build(SqliteSaver(conn))
-        if on_graph:
-            on_graph(graph)
-        snap = graph.get_state(cfg)
-        journal.check_identity(
-            incident_id, run_identity(inv, first_message), checkpoint_exists=bool(snap.values)
-        )
-        resume = bool(snap and snap.values and snap.next)
-        if snap and snap.values and not snap.next:  # already finished
-            done: State = snap.values
-            return done
-        res: State = graph.invoke(None if resume else initial_state(incident_id, first_message), cfg)
-        return res
-    finally:
-        inv.journal = None
-        journal.conn.close()
-        conn.close()
+    @contextmanager
+    def guard(self, state: State, deadline_s: float | None) -> Iterator[None]:
+        """Apply the deadline, and turn an interruption into a terminal status on `state`."""
+        try:
+            with deadline_scope(deadline_s):
+                yield
+        except (InvestigationInterrupted, RequestInterrupted) as exc:
+            if isinstance(exc, InvestigationInterrupted):
+                state["status"] = exc.status
+            else:
+                state["status"] = "budget_exhausted" if isinstance(exc, BudgetExceeded) else "failed"
+            if self.in_flight or state["status"] == "failed":
+                state["usage"]["cost_usd"] = None  # a request may have been billed
+            self.in_flight = False
+            state["finished_at"] = time.time()
+            self.transcript.write("finish", status=state["status"], reason=str(exc), usage=state["usage"])

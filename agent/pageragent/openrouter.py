@@ -10,19 +10,19 @@ with a different quantization. The provider that actually answered is recorded
 in every response (`provider`), because Relace serves fp4 and Morph fp8 and the
 difference matters when comparing scores.
 
-NOT YET RUN LIVE. Unit tests use a mocked transport. See docs/handoff.md.
+`create` makes exactly one HTTP request and never retries: the graph's call is
+the unit of budgeting and billing, so a failure surfaces as ModelError.
 """
 
 from __future__ import annotations
 
 import json
 import os
-import time
-from datetime import UTC, datetime
-from email.utils import parsedate_to_datetime
 from typing import Any
 
 import httpx
+
+from .llm import DEFAULT_MAX_TOKENS, ModelError
 
 DEFAULT_OPENROUTER_MODEL = "z-ai/glm-5.3-flash"
 DEFAULT_PROVIDERS = ("relace", "morph")  # primary, backup
@@ -30,25 +30,6 @@ BASE_URL = "https://openrouter.ai/api/v1"
 KEY_ENV = "OPENROUTER_API_KEY"
 
 _FINISH_TO_STOP = {"tool_calls": "tool_use", "stop": "end_turn", "length": "max_tokens"}
-_RETRY_STATUS = {408, 429, 500, 502, 503, 504}
-
-
-def _retry_after(value: str | None) -> float:
-    if not value:
-        return 0.0
-    try:
-        return max(0.0, float(value))
-    except ValueError:
-        try:
-            return max(0.0, (parsedate_to_datetime(value) - datetime.now(UTC)).total_seconds())
-        except (TypeError, ValueError, OverflowError):
-            return 0.0
-
-
-class OpenRouterError(RuntimeError):
-    def __init__(self, message: str, *, status_code: int | None = None) -> None:
-        super().__init__(message)
-        self.status_code = status_code
 
 
 def to_openai_messages(system: str, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -103,7 +84,7 @@ def from_openai_response(data: dict[str, Any]) -> dict[str, Any]:
         choice = data["choices"][0]
         msg = choice["message"]
     except (KeyError, IndexError, TypeError) as e:
-        raise OpenRouterError(f"unexpected response shape: {str(data)[:300]}") from e
+        raise ModelError(f"unexpected response shape: {str(data)[:300]}") from e
     content: list[dict[str, Any]] = []
     if msg.get("reasoning"):
         # Recorded for the transcript only; never sent back to the model.
@@ -147,22 +128,17 @@ class OpenRouterModel:
         model: str = DEFAULT_OPENROUTER_MODEL,
         effort: str = "medium",
         providers: tuple[str, ...] = DEFAULT_PROVIDERS,
-        max_tokens: int = 16000,
+        max_tokens: int = DEFAULT_MAX_TOKENS,
         *,
         api_key: str | None = None,
         http: httpx.Client | None = None,
-        max_attempts: int = 3,
-        backoff_s: float = 2.0,
         allow_provider_fallbacks: bool = False,
     ) -> None:
         key = api_key or os.environ.get(KEY_ENV)
         if not key:
-            raise OpenRouterError(f"{KEY_ENV} is not set")
+            raise ModelError(f"{KEY_ENV} is not set")
         self.name, self.effort, self.providers, self.max_tokens = model, effort, providers, max_tokens
-        self.max_attempts, self.backoff_s = max_attempts, backoff_s
         self.allow_provider_fallbacks = allow_provider_fallbacks
-        if max_attempts < 1 or backoff_s < 0:
-            raise ValueError("invalid retry settings")
         self.http = http or httpx.Client(timeout=180)
         self._headers = {
             "Authorization": f"Bearer {key}",
@@ -194,46 +170,19 @@ class OpenRouterModel:
         self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
     ) -> dict[str, Any]:
         body = self.request_body(system, messages, tools)
-        last = ""
-        last_status: int | None = None
-        for attempt in range(self.max_attempts):
-            retry_after = 0.0
-            last_status = None
-            try:
-                r = self.http.post(f"{BASE_URL}/chat/completions", headers=self._headers, json=body)
-            except httpx.TransportError as e:
-                last = f"transport error: {e}"
-            else:
-                if r.status_code == 200:
-                    try:
-                        data = r.json()
-                    except ValueError:
-                        last = "HTTP 200 response body is not valid JSON"
-                    else:
-                        if "error" in data:  # OpenRouter can return 200 with an error body
-                            error = data["error"]
-                            code = error.get("code") if isinstance(error, dict) else None
-                            last_status = (
-                                code if isinstance(code, int) and not isinstance(code, bool) else None
-                            )
-                            last = f"error body: {str(error)[:300]}"
-                        else:
-                            response = from_openai_response(data)
-                            response["request_attempts"] = attempt + 1
-                            return response
-                elif r.status_code in _RETRY_STATUS:
-                    last_status = r.status_code
-                    last = f"HTTP {r.status_code}: {r.text[:300]}"
-                    retry_after = _retry_after(r.headers.get("Retry-After"))
-                else:
-                    raise OpenRouterError(f"HTTP {r.status_code}: {r.text[:300]}", status_code=r.status_code)
-            if attempt + 1 < self.max_attempts:
-                delay = max(self.backoff_s * (2**attempt), retry_after)
-                if delay > 60:
-                    raise OpenRouterError(
-                        f"retry delay exceeds 60 seconds; last: {last}", status_code=last_status
-                    )
-                time.sleep(delay)
-        raise OpenRouterError(
-            f"gave up after {self.max_attempts} attempts; last: {last}", status_code=last_status
-        )
+        try:
+            r = self.http.post(f"{BASE_URL}/chat/completions", headers=self._headers, json=body)
+        except httpx.TransportError as e:
+            raise ModelError(f"transport error: {e}") from e
+        if r.status_code != 200:
+            raise ModelError(f"HTTP {r.status_code}: {r.text[:300]}", status_code=r.status_code)
+        try:
+            data = r.json()
+        except ValueError as e:
+            raise ModelError("HTTP 200 response body is not valid JSON") from e
+        if "error" in data:  # OpenRouter can return 200 with an error body
+            error = data["error"]
+            code = error.get("code") if isinstance(error, dict) else None
+            status = code if isinstance(code, int) and not isinstance(code, bool) else None
+            raise ModelError(f"error body: {str(error)[:300]}", status_code=status)
+        return from_openai_response(data)

@@ -6,8 +6,7 @@ from typing import Any
 
 import pytest
 
-from pageragent import baseline
-from pageragent.llm import ScriptedModel
+from pageragent import ScriptedModel, investigate, investigation
 from pageragent.tools.base import Tool, ToolResult
 
 
@@ -34,7 +33,7 @@ def test_one_call_and_citation_validation(
 
         return Tool(name, "read-only", {"type": "object"}, read)
 
-    monkeypatch.setattr(baseline, "build_tools", lambda **_: [make_tool(n) for n in names])
+    monkeypatch.setattr(investigation, "build_tools", lambda **_: [make_tool(n) for n in names])
     report = {
         "summary": "incident",
         "timeline": [],
@@ -66,11 +65,12 @@ def test_one_call_and_citation_validation(
             }
         ]
     )
-    state = baseline.investigate_baseline(
+    state = investigate(
         [{"labels": {"service": "orders", "alertname": "ErrorBudgetBurnSlow"}}],
         tmp_path,
         "incident",
         model,
+        strategy="single_prompt",
     )
     assert model.calls == 1
     assert state["status"] == expected
@@ -80,6 +80,7 @@ def test_one_call_and_citation_validation(
     assert sum(e["kind"] == "llm" for e in events) == 1
     assert any(e["kind"] == "report_attempt" and e["ok"] == (expected == "complete") for e in events)
     assert events[-1]["kind"] == "finish"
+    assert json.loads((tmp_path / "run.json").read_text())["strategy"] == "single_prompt"
 
 
 def test_checkpoint_reuses_bundle_and_cached_response(
@@ -92,23 +93,29 @@ def test_checkpoint_reuses_bundle_and_cached_response(
         return ToolResult(text="fixed evidence")
 
     monkeypatch.setattr(
-        baseline,
+        investigation,
         "build_tools",
         lambda **_: [Tool("alerts_active", "read-only", {"type": "object"}, read)],
     )
     response = {"content": [], "usage": {"input_tokens": 2, "output_tokens": 1}, "model": "scripted"}
     first = ScriptedModel([response])
     checkpoint = tmp_path / "checkpoint"
-    baseline.investigate_baseline([], tmp_path / "agent", "incident", first, checkpoint=checkpoint)
+    investigate([], tmp_path / "agent", "incident", first, strategy="single_prompt", checkpoint=checkpoint)
     assert first.calls == 1
     assert len(calls) == 1
     second = ScriptedModel([])
-    state = baseline.investigate_baseline([], tmp_path / "agent", "incident", second, checkpoint=checkpoint)
+    state = investigate(
+        [], tmp_path / "agent", "incident", second, strategy="single_prompt", checkpoint=checkpoint
+    )
     assert second.calls == 0
     assert len(calls) == 1
     assert state["usage"]["llm_calls"] == 1
-    with pytest.raises(ValueError, match="different request"):
-        baseline.investigate_baseline([], tmp_path / "agent", "other", second, checkpoint=checkpoint)
+    with pytest.raises(ValueError, match="identity"):
+        investigate(
+            [{}], tmp_path / "agent", "incident", second, strategy="single_prompt", checkpoint=checkpoint
+        )
+    with pytest.raises(ValueError, match="output of another run"):
+        investigate([], tmp_path / "agent", "other", second, strategy="single_prompt", checkpoint=checkpoint)
 
 
 def test_deadline_interrupts_evidence_collection(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -119,9 +126,11 @@ def test_deadline_interrupts_evidence_collection(tmp_path: Path, monkeypatch: py
         return ToolResult(text="late")
 
     monkeypatch.setattr(
-        baseline, "build_tools", lambda **_: [Tool("alerts_active", "read-only", {"type": "object"}, slow)]
+        investigation,
+        "build_tools",
+        lambda **_: [Tool("alerts_active", "read-only", {"type": "object"}, slow)],
     )
     model = ScriptedModel([])
-    state = baseline.investigate_baseline([], tmp_path, "incident", model, deadline_s=0.05)
+    state = investigate([], tmp_path, "incident", model, strategy="single_prompt", deadline_s=0.05)
     assert state["status"] == "deadline_exceeded"
     assert model.calls == 0
