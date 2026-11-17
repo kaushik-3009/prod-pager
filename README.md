@@ -71,7 +71,8 @@ k6 load ─▶ 7 Go services ─▶ Prometheus / Loki / Tempo ─▶ SLO burn-ra
 Each incident: reset the lab, start load, pass a health gate, inject a fault
 (plus decoy changes), wait for the page, run every agent configuration against
 the same live fault, revert. Ground truth is written only after the
-investigations finish. See [DESIGN.md](docs/DESIGN.md).
+investigations finish. See [DESIGN.md](docs/DESIGN.md), and
+[EXAMPLE.md](docs/EXAMPLE.md) for one real investigation from alert to score.
 
 ## Quickstart
 
