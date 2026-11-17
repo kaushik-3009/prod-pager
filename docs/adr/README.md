@@ -13,6 +13,5 @@
 | [0009](0009-approval-gated-remediation.md) | Approval-gated remediation as a separate tool |
 
 Removed ideas: a shadow decision model (Liquid D1.1) that reviewed finished
-reports approved all 10 reports it saw, 6 of which failed strict scoring (E16). A final-answer
-time reserve produced no improvement in a two-fault pilot (E18). Neither is
-part of the current system.
+reports approved all 10 it saw, 6 of which failed strict scoring (E16). A
+final-answer time reserve made no difference in a two-fault pilot (E18).

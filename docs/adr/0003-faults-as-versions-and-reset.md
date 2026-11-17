@@ -35,7 +35,7 @@ per incident costs about 90 s and heavy memory churn on 8 GB.
 - Rollback is a real remediation: it recreates the container at the previous
   version.
 - An agent that could read the source could map versions to defects. The agent
-  has no source-code tool; this is a threat-model limit, not a guarantee.
+  has no source-code tool, but nothing else prevents this.
 - The agent sees only 1-2.5 minutes of pre-incident metrics. With history wiped,
   the slow-burn alert often fires first, so detection latency is a lower bound.
 - Loki and Tempo are not wiped. Agent tools take a `not_before` bound set at

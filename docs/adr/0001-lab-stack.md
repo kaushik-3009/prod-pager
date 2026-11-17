@@ -34,8 +34,8 @@ its idle footprint and for the failure modes it lets us inject.
   "Rollback" means recreating a container at the previous image and config from
   the `ops.deploys` ledger.
 - Services share one binary, so a bug in common middleware affects all of them.
-- The cache and the queue share one Redis, so a Redis outage takes out both.
-  This is a deliberate shared-fate fault. Redis runs without AOF, so a restart
+- The cache and the queue share one Redis on purpose, so a Redis outage takes
+  out both. Redis runs without AOF, so a restart
   loses messages; the benchmark does not score data loss.
 - With no collector there is no telemetry buffering. If Loki is down, logs are
   dropped, and the agent must report "logs unavailable".

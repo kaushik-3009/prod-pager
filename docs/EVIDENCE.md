@@ -1,8 +1,8 @@
 # Evidence ledger
 
 Every number quoted elsewhere in this repo traces to an entry here. Hosts: **laptop** is an Apple M2 with 8 GB RAM, macOS (Darwin 27.0.0), OrbStack Docker 29.8.2 (VM 8 vCPU, about 4.0 GB); **cloud** is Linux x86_64 with 5 CPUs and 34,906,004 kB memory, rootless Docker 29.9.2 that does not enforce cgroup limits (E11 onward).
-Raw archives are in `evidence/`; a SHA-256 is given where one was recorded. Costs are summed from `usage.cost_usd` in parsed provider responses, not from invoices; failed requests can be billable, and "unknown" requests keep their reservation.
-A result with no entry here is not a claim. Commands are recorded exactly as run at the entry's commit; some (`make bench`, `pagerbench bench`, `scripts/*`) were removed in the November 2026 cleanup, so check out that commit to rerun them. Write-ups named below as "at tag `archive/product-0.2`" live only at that tag.
+Raw archives are in `evidence/`, with a SHA-256 where one was recorded. Costs are summed from `usage.cost_usd` in parsed provider responses; failed requests can still be billed, so "unknown" requests keep their reservation.
+Commands are as run at the entry's commit. Some (`make bench`, `pagerbench bench`, `scripts/*`) were removed in the November 2026 cleanup; check out that commit to rerun them. Write-ups marked "at tag `archive/product-0.2`" exist only at that tag.
 
 ## Lab baseline (laptop, 2026-11-05)
 
@@ -37,7 +37,7 @@ k6 run -q -e RATE=20 -e DURATION=3m --summary-export evidence/m1-k6-20rps-3m.jso
 ```
 - **Raw data:** [m1-k6-20rps-3m.json](../evidence/m1-k6-20rps-3m.json)
 - **Limits:**
-  - Not a capacity number; 20 rps is a chosen baseline. Client and server share the laptop.
+  - 20 rps is a chosen baseline, not a capacity limit. Client and server share the laptop.
   - Simulated provider latency (40 ms +/-50%, applied twice on the order path) dominates p90 and p99.
 
 ### E4. Alert path end to end (2026-11-05)
@@ -49,7 +49,7 @@ make test-integration
 ```
 - **Raw data:** none saved.
 - **Limits:**
-  - n=1, so not a latency statistic; lab times do not transfer to production.
+  - n=1.
 
 ### E5. Trace and log correlation (2026-11-05)
 - **Result:** pass. One `POST /api/orders` produced one Tempo trace across 8 services (gateway, auth, inventory, orders, payments, provider, worker, notifications), including the Redis stream hop. Loki returned 2 log lines (orders, worker) by trace_id.
@@ -76,7 +76,7 @@ make test-rules
 ## Detection runs (laptop, 2026-11-05 to 2026-11-07)
 
 ### E7. Per-fault detection rate and latency, n=4 (2026-11-05)
-- **Result:** 26 faults x 4 reps = 104 incidents: 100 valid, 3 invalid (health gate), 1 harness error. 95 of 100 valid incidents paged a critical alert within 360 s. Detection latency over those 95: median 42.2 s, p90 122.6 s, max 329.7 s. 24 of 26 faults were detected in every valid rep. The first alert was in the fault's expected list for 91 of 95; the other 4 were queue-poison-message paging `TargetDown/worker` (the list was since corrected).
+- **Result:** 26 faults x 4 reps = 104 incidents: 100 valid, 3 invalid (health gate), 1 harness error. 95 of 100 valid incidents paged a critical alert within 360 s. Detection latency over those 95: median 42.2 s, p90 124.5 s (nearest rank, as in E14), max 329.7 s. 24 of 26 faults were detected in every valid rep. The first alert was in the fault's expected list for 91 of 95; the other 4 were queue-poison-message paging `TargetDown/worker` (the list was since corrected).
 
 | Fault | Valid incidents detected | Why |
 |---|---|---|
@@ -91,8 +91,7 @@ python -m pagerbench summarize runs/detect-n4-35bbfe4
 ```
 - **Raw data:** [summary](../evidence/m2-detect-n4-35bbfe4.summary.md), [results](../evidence/m2-detect-n4-35bbfe4.results.jsonl), [manifest](../evidence/m2-detect-n4-35bbfe4.manifest.json)
 - **Limits:**
-  - n=4 per fault on one laptop with calibrated faults; rates describe this system only.
-  - Measures whether an incident pages, not diagnosis.
+  - n=4 per fault on one laptop.
 
 ### E8. gateway-fd-limit after adding the edge probe, n=4 (2026-11-06)
 - **Result:** 4/4 valid, 4/4 detected, latency 30.1 / 34.2 / 36.2 / 40.2 s, first alert `EdgeAvailabilityBurnFast/gateway` in all 4. Before the probe: 0/3 (E7).
@@ -115,7 +114,7 @@ python -m pagerbench summarize runs/detect-n4-35bbfe4
 ```
 - **Raw data:** `evidence/m3-regress-26x1-e3fc5a0.{summary.md,results.jsonl,manifest.json}`
 - **Limits:**
-  - n=1 per fault, one seed; a regression check, not a rate.
+  - n=1 per fault, one seed. The `db-heavy-query` slow ratio (5.57%) was read from Prometheus during the run and is not in the saved files.
 
 ### E10. db-heavy-query after recalibration, n=4 (2026-11-07)
 - **Result:** 4/4 valid, 4/4 detected, latency 78.4 / 84.3 / 108.4 / 142.5 s, first alert `LatencyBudgetBurnSlow/gateway` each time. Gateway slow ratio 10.7%, 22.3%, 16.0%, 22.9% (E9 miss: 5.6%). At high load orders and payments also showed about 10.5% errors.
@@ -126,13 +125,14 @@ python -m pagerbench summarize runs/detect-n4-35bbfe4
 ```
 - **Raw data:** `evidence/m3-heavy-n4-ebe9017.{summary.md,results.jsonl,pgconns.log}`
 - **Limits:**
-  - Postgres client backends peaked at 40 of `max_connections=45`; a decoy deploy could add connection exhaustion. "Too many clients" errors: 0.
+  - Postgres client backends peaked at 40 of `max_connections=45` (pgconns log); a decoy deploy could exhaust connections. "Too many clients" errors: 0.
+  - The gateway slow ratios were read from Prometheus during the run and are not in the saved files.
   - n=4; other faults not rerun.
 
 ## Live model runs (cloud, 2026-11-10 onward)
 
 ### E11. First live OpenRouter investigations (2026-11-10)
-- **Result:** eight attempts, seven detected, one undetected. Three valid cited reports, all Morph; two strict root-cause matches and one wrong mechanism (queue: reported `worker/consumer_stalled`, truth `worker/poison_message`). Darkbloom produced no report in four attempts.
+- **Result:** eight attempts, seven detected, one undetected. Three valid cited reports, all Morph; two matched service and mechanism and one had the wrong mechanism (queue: reported `worker/consumer_stalled`, truth `worker/poison_message`). The flag match ended `budget_exhausted`, so under the E14 rule only the certificate case is strict. Darkbloom produced no report in four attempts.
 
 | Provider | Fault | Detection | Agent status | Valid report | Strict match | Parsed responses | Parsed USD |
 |---|---|---|---|---|---|---|---|
@@ -158,7 +158,7 @@ export PAGER_COMPOSE_FILE=/workspace/prod-pager/runtime/cloud-base.json
 ```
 - **Raw data:** [archive](../evidence/m3-cloud-20261110.tar.gz), [summary](../evidence/m3-cloud-20261110.summary.json), [checks log](../evidence/m3-cloud-checks.log), [Grafana screenshot](../evidence/m3-cloud-grafana.png)
 - **Limits:**
-  - Three hand-picked reports; no accuracy rate or provider ranking follows. Darkbloom failed on malformed HTTP 200 JSON (flag) and HTTP 429 (the rest, including the retry after the parser fix).
+  - Three hand-picked faults. Darkbloom failed on malformed HTTP 200 JSON (flag) and HTTP 429 (the rest, including the retry after the parser fix).
   - `db-missing-index` did not page within 360 s on this host; no model was called. A no-model preflight (`runs/cloud-validation-flag`) was invalid because k6 2.3 rejected `--no-summary`.
   - The forced final call can exceed the 30-call limit by one.
 
@@ -179,7 +179,7 @@ export PAGER_COMPOSE_FILE=/workspace/prod-pager/runtime/cloud-base.json
 ```
 - **Raw data:** [archive](../evidence/m4-pilots-20261111.tar.gz), [summary](../evidence/m4-pilots-20261111.summary.json)
 - **Limits:**
-  - Two selected faults with different source, order and concurrency; no model ranking.
+  - Two selected faults with different order and concurrency.
   - Invalid and deadline outcomes count as incorrect.
 
 ### E13a. Aborted six-condition scale run (2026-11-11)
@@ -202,8 +202,8 @@ export PAGER_COMPOSE_FILE=/workspace/prod-pager/runtime/cloud-base.json
 | GLM no runbooks | 42 | 10 | 13 | 11 | 0.0088 |
 | GLM single prompt | 57 | 35 | 53 | 14 | 0.0006 |
 
-  Haiku single prompt failed 73 times: its one-shot report cited evidence ids that did not exist and it has no repair turn. GLM tool agent: 45 `budget_exhausted`, 10 `deadline_exceeded`. Across the 74 incidents, 444 condition runs ended: 225 complete, 97 budget_exhausted, 23 deadline_exceeded, 92 failed, 7 crashed (2 Anthropic 429s in case 052; 5 HTTP 402 in case 076). Ledger: 4,945 measured responses, $3.72502289511; 30 unknown requests holding $0.325 in reservations.
-- **Setup:** launch commit `49debac6be322608c1f9900305ac857c4f2268bd` (analysed from checkout `abf5859`; investigation, benchmark, SUT, alert, load and runbook paths unchanged), started 2026-11-11 08:29:51 UTC on the cloud host (Linux 6.18.57, glibc 2.41). Models: `anthropic/claude-haiku-5.5` via OpenRouter and `z-ai/glm-5.3-flash` via Morph, Relace and Darkbloom. Per condition: 30 calls, 120 s deadline, 4096 output tokens, 64 KiB request-size cap, two conditions at a time, $10 campaign cap; reservations GLM $0.01 per request and $0.30 per investigation, Haiku $0.015 and $0.45. At case 076 five conditions returned HTTP 402 (account out of credits) and the operator cancelled the run.
+  Haiku single prompt failed 73 times and has no repair turn: 71 reports were rejected for prose in citation fields (no rejected entry was a bare nonexistent id), 2 for other schema errors. GLM tool agent: 45 `budget_exhausted`, 10 `deadline_exceeded`. Across the 74 incidents, 444 condition runs ended: 225 complete, 97 budget_exhausted, 23 deadline_exceeded, 92 failed, 7 crashed (2 Anthropic 429s in case 052; 5 HTTP 402 in case 076). Ledger: 4,945 measured responses, $3.72502289511; 30 unknown requests holding $0.325 in reservations.
+- **Setup:** launch commit `49debac6be322608c1f9900305ac857c4f2268bd` (analysed from checkout `abf5859`; investigation, benchmark, SUT, alert, load and runbook paths unchanged), started 2026-11-11 08:29:51 UTC on the cloud host (Linux 6.18.57, glibc 2.41). Models through OpenRouter: `anthropic/claude-haiku-5.5` (all 1,569 responses served by Anthropic) and `z-ai/glm-5.3-flash` pinned to Morph (all 3,376 responses). Per condition: 30 calls, 120 s deadline, 4096 output tokens, 64 KiB request-size cap, two conditions at a time, $10 campaign cap; reservations GLM $0.01 per request and $0.30 per investigation, Haiku $0.015 and $0.45. At case 076 five conditions returned HTTP 402 (account out of credits) and the operator cancelled the run.
 - **Command:**
 ```bash
 export PAGER_COMPOSE_FILE="$PWD/runtime/cloud-base.json"
@@ -214,8 +214,8 @@ make bench BENCH_ARGS='--faults portable --reps 5 --seed 20261111 --budget-usd 1
 ```
 - **Raw data:** [m4-funding-stop-20261111.tar.gz](../evidence/m4-funding-stop-20261111.tar.gz), SHA-256 `dc1430557b2b56fa0609554ab07092be96d642c6ea461b405129e493c77167ce`; full write-up `docs/M4_REPORT.md` at tag `archive/product-0.2`
 - **Limits:**
-  - Partial: 77 of 100 incidents, uneven fault-family coverage, one host, six conditions share each incident. No model ranking or production accuracy claim.
-  - Strict root cause requires status `complete`. Equal call and time limits are not equal dollar budgets.
+  - Partial: 77 of 100 incidents, 2–5 detected incidents per fault, one host, six conditions share each incident.
+  - Strict root cause requires status `complete`; 10 GLM tool-agent and 18 GLM no-runbook reports that ended `budget_exhausted` matched service and mechanism. Equal call and time limits are not equal dollar budgets.
 
 ### E15. Liquid decision check and MiMo tool-call smoke (2026-11-14)
 - **Result:** three single-request calls to OpenRouter's Decisions endpoint (`liquid/d1.1`, no fallback) on one existing GLM report. The first two were retained as invalid (no saved body; response model name differed from the alias). The third succeeded with `liquid/d1.1-20261027`, provider Liquid, 1,828 input and 0 output tokens: `supported` 0.9308953803160924 vs `needs_more_investigation` 0.06910461968390755, reported confidence 0.8617907606321848. Each call cost $0.00003656. MiMo smoke: `xiaomi/mimo-v2.6-flash` via Darkbloom called `record_value` with `value: ok`, 93 input and 32 output tokens, $0.0000180774.
@@ -228,7 +228,7 @@ PYTHONPATH=agent:bench /workspace/prod-pager/.venv/bin/python -m pageragent.deci
 ```
 - **Raw data:** [decision-compat-20261114.tar.gz](../evidence/decision-compat-20261114.tar.gz), SHA-256 `abca674caba90bba9ad9f297bb3607fef4046d1c85fb7280525cb5f8390de7a1`
 - **Limits:**
-  - Compatibility checks on one case; confidence is output concentration, not calibration.
+  - Compatibility checks on one case. The reported confidence is output concentration and is uncalibrated.
   - The MiMo invocation is not reproducible from the ledger alone.
 
 ### E16. 20-fault MiMo reference and Liquid review of GLM reports (2026-11-14)
@@ -260,8 +260,8 @@ PYTHONPATH=agent:bench /workspace/prod-pager/.venv/bin/python scripts/review_cam
 ```
 - **Raw data:** [mimo20-reference-20261114.tar.gz](../evidence/mimo20-reference-20261114.tar.gz), SHA-256 `7163f54a1ae47eaf50f3caecaca3b30c814b1cb9a62e602888f136e4c4cc92a3`; [decision-study-20261114.tar.gz](../evidence/decision-study-20261114.tar.gz), SHA-256 `b85dd625e2b86b29c1b02f2dad45c227246ba90e45bbc1f972a49fe02f7226a0` (Liquid manifest `3e93f9d7b6e8f8bf527203d9fc29fd3d091f64aa68a5913b6a7d963a1732ce19`, selection settings `5f31d0f5317792c4978a7d9dde273875ca8a71dd4c3f22c4dbd8319a4413c266`); full write-up `docs/MIMO20_REPORT.md` at tag `archive/product-0.2`
 - **Limits:**
-  - Targeted 20-case study run later than E14, not a 100-incident result. MiMo tool agents hit the 120 s deadline in every case.
-  - The Liquid "supported" verdicts did not track strict scoring (10 of 10 supported, 4 of 10 strict), and it saw only the report and bounded cited evidence. This is why the shadow review was removed.
+  - 20 cases, one per fault, run after E14. MiMo tool agents hit the 120 s deadline in every case.
+  - Liquid saw only the report and its cited evidence, and its verdicts did not track strict scoring (10 of 10 supported, 4 of 10 strict). The shadow review was removed.
   - Single-prompt zero-duration timeout states are not measured durations.
 
 ### E17. Approved rollback and crash recovery (2026-11-14)
@@ -291,7 +291,7 @@ env PATH=/workspace/.tools/go/bin:/workspace/.tools/k6-v2.3.0-linux-amd64:$PATH 
 ```
 - **Raw data:** [m5-rollback-20261114.tar.gz](../evidence/m5-rollback-20261114.tar.gz), SHA-256 `0df53765ea5df0bfec3ba1c84dd190bcdfccd48228eb09c2144909c2e39ebef1` (64 members, 63 indexed files hash-checked); full write-up `docs/M5_DEMO.md` at tag `archive/product-0.2`
 - **Limits:**
-  - One controlled demonstration with an automated approver; no claim about production recovery time, human approval or autonomous remediation.
+  - One demonstration with an automated approver.
 
 ### E18. Final-answer time reserve pilot (2026-11-14)
 - **Result:** four investigations (two faults, each with a 0 s and a 60 s reserve) all ended `deadline_exceeded` with no report. The 60 s reserve gave 0/2 completions, 0/2 valid reports, 0/2 strict RCA and 0/2 remediation matches, the same as 0 s. In both reserve runs the transcript shows the reserve marker followed by a model request that the outer deadline cut off. Both incidents detected at 46.1 s, no revert error. Ledger: 23 parsed responses (21 Darkbloom, 2 Xiaomi), $0.010829647224; 4 unknown requests holding $0.044.
@@ -313,7 +313,7 @@ env PATH=/workspace/.tools/go/bin:/workspace/.tools/k6-v2.3.0-linux-amd64:$PATH 
 ```
 - **Raw data:** [m6-finalization-20261114.tar.gz](../evidence/m6-finalization-20261114.tar.gz), SHA-256 `7ea8ccfd1536a83a585f19a313e6f7a3814f45b28c3031baf48c2a97b6afe988`; full write-up `docs/FINALIZATION_REPORT.md` at tag `archive/product-0.2`
 - **Limits:**
-  - Two faults chosen after seeing the MiMo deadlines; no basis for a general claim. The reserve is not in the current system.
+  - Two faults, chosen after seeing the MiMo deadlines. The reserve was removed.
 
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement; archive `evidence/release-checks-20261111.tar.gz` kept), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

@@ -7,9 +7,9 @@ In the first n=4 sweep, `gateway-fd-limit` paged on 0 of 3 valid incidents (E7).
 k6 saw EOFs and refused connections, but the gateway's own metrics showed a 0.7%
 error ratio: a request that fails in `accept()` never reaches a handler, so no
 server-side counter sees it. `up` flapped rather than staying at 0, so
-TargetDown's `for: 30s` never completed. This is a gap in what the alerts can
-see, not a threshold problem. ADR-0005 rules out tuning thresholds; it does not
-rule out adding a signal that production setups have.
+TargetDown's `for: 30s` never completed. No threshold could catch this,
+because the failures were missing from the data. ADR-0005 rules out tuning
+thresholds; adding a signal that production setups also have is allowed.
 
 ## Options
 | Option | Sees accept failures | Cost |

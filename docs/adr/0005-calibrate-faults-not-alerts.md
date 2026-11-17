@@ -29,7 +29,8 @@ raise the fault from 10 to 14 concurrent sessions. After that it paged in 4 of 4
 runs, with slow ratios of 10.7-22.9% (E10). The alert was not touched.
 
 ## Consequences
-- The detection rate measures fixed alerting against realistic faults.
+- Detection rates are measured against alert rules that were never fitted to
+  the faults.
 - The system is sized smaller than an idle laptop allows. Its baseline still
   passes the health gate at all three load profiles. E1-E3 predate the change
   (Postgres 1.0 CPU, 500k orders then).

@@ -5,54 +5,54 @@ An LLM on-call agent, and the fault-injection benchmark used to measure it.
 When an alert fires, Pager investigates with read-only access to metrics,
 logs, traces, deploy history, the database and runbooks, then writes a
 structured incident report: root cause, evidence for and against each
-hypothesis, and a proposed fix. Every claim in the report must cite a tool
-result by id, and the citations are checked. A separate tool lets a human
-approve the fix before anything changes.
+hypothesis, and a proposed fix. Every claim in the report cites a tool result
+by id, and a validator rejects citations that do not exist. A separate tool
+lets a human approve a rollback before anything changes.
 
 To measure it, the repo includes a seven-service Go lab with metrics, logs,
-traces and SLO burn-rate alerts, 26 injectable faults with known root causes, and
-an offline scorer.
+traces and SLO burn-rate alerts, 26 injectable faults with known root causes,
+and an offline scorer.
 
 ## Results
 
-Two low-cost models, chosen to fit a small budget, on 20 of the 26 faults
-(the 6 that depend on host CPU, memory or pause behaviour were left out on the
-cloud host). 77 incidents were injected and 74 paged; each detected incident
-was investigated by six configurations against the same live fault, once each
-([details](docs/RESULTS.md)):
+Two low-cost models on 20 of the 26 faults, 77 injected incidents, 74 of
+which paged. Each of the 74 was investigated once by six configurations
+against the same live fault ([details](docs/RESULTS.md)):
 
-| Configuration | Right root cause, of 74 | Valid reports, of 74 | Harmful fix, of valid reports | Mean cost per run |
+| Configuration | Right root cause, of 74 | Valid reports | Harmful fix | Mean cost per run |
 |---|---:|---:|---:|---:|
-| Claude Haiku 5.5, tool agent | **42 / 74 (57%)** | 65 | 14 of 65 | $0.016 |
-| Claude Haiku 5.5, tool agent, no runbooks | 44 / 74 (59%) | 68 | 12 of 68 | $0.014 |
-| GLM-5.3-flash, single prompt | 35 / 74 (47%) | 57 | 14 of 57 | $0.0006 |
-| GLM-5.3-flash, tool agent | 14 / 74 (19%) | 39 | 12 of 39 | $0.009 |
-| GLM-5.3-flash, tool agent, no runbooks | 10 / 74 (14%) | 42 | 11 of 42 | $0.009 |
-| Claude Haiku 5.5, single prompt | 0 / 74 | 0 | – | $0.002 |
+| Claude Haiku 5.5, tool agent | **42 (57%)** | 65 | 2 | $0.016 |
+| Claude Haiku 5.5, tool agent, no runbooks | 44 (59%) | 68 | 1 | $0.014 |
+| GLM-5.3-flash, single prompt | 35 (47%) | 57 | 2 | $0.0006 |
+| GLM-5.3-flash, tool agent | 14 (19%) | 39 | 1 | $0.009 |
+| GLM-5.3-flash, tool agent, no runbooks | 10 (14%) | 42 | 0 | $0.009 |
+| Claude Haiku 5.5, single prompt | 0 | 0 | – | $0.002 |
 
-What it shows:
+- **Haiku with tools named the right service and mechanism in 57% of
+  incidents** (95% CI 45–67%), 59% without runbooks. Runbooks made no
+  measurable difference.
+- **GLM scored higher with one prompt than with the tool loop**: 35 against 14,
+  at about a fourteenth of the cost. Its tool loop hit a budget in 45 of 74
+  incidents (25 on the 30-call limit, 20 on the 64 KiB request cap).
+- **Haiku wrote sentences into citation fields.** The fields take evidence ids
+  only, so the validator rejected the report. In the tool loop this happened
+  in 69 of 74 incidents, and the model usually fixed it on retry. With a
+  single prompt there is no retry, and none of the 74 runs produced a valid
+  report.
+- **Harmful fixes were rare**: 6 of 271 valid reports, each a rollback of
+  the decoy deploy instead of a fix for the fault. An earlier version of the
+  scorer flagged 63, because it counted the correct rollback of a config
+  change as harmful; see [RESULTS](docs/RESULTS.md#harmful-fixes).
 
-- **The best configuration names the right service and mechanism in 57% of
-  incidents** (95% CI 45–67%). Runbooks made no measurable difference.
-- **A cheap model did better without tools.** GLM's tool loop ran out of budget
-  in 45 of 74 incidents. Handed the same evidence in one prompt, it scored 2.5×
-  higher at a fifteenth of the cost.
-- **Citation checking matters.** Haiku cited evidence that did not exist in
-  nearly every incident. In the tool loop it fixed the citation after the
-  rejection; in single-prompt mode there was no second turn, and no report
-  survived.
-- **18–31% of valid reports proposed a harmful fix** (for example restarting
-  Postgres for a lock problem), so remediation stays behind human approval.
+On the lab side, 95 of 100 valid injections paged, with a median detection
+time of 42 s. The benchmark exposed one blind spot: a gateway out of file
+descriptors fails in `accept()`, which no server metric records. A synthetic
+edge probe fixed it; alert thresholds were not changed.
 
-On the lab side, 95 of 100 valid injections paged within a median 42 s. The
-one structural blind spot (a gateway out of file descriptors, invisible to
-server metrics) was found by the benchmark and fixed with a synthetic edge
-probe rather than by loosening alert thresholds.
-
-Limits: the lab is synthetic; the study ran once per incident on one cloud host
-and stopped at 77 of 100 planned incidents when the API account ran out of
-credits. See [Limits](docs/RESULTS.md#limits). Total model spend across every
-study: about $4.
+Limits: the lab is synthetic; each incident ran once, on one cloud host; the
+study stopped at 77 of 100 planned incidents when the API account ran out of
+credits; and 6 faults whose behaviour depends on the host were excluded. Total
+model spend across all studies was $4.06.
 
 ## How it works
 
@@ -72,13 +72,13 @@ Each incident: reset the lab, start load, pass a health gate, inject a fault
 (plus decoy changes), wait for the page, run every agent configuration against
 the same live fault, revert. Ground truth is written only after the
 investigations finish. See [DESIGN.md](docs/DESIGN.md), and
-[EXAMPLE.md](docs/EXAMPLE.md) for one real investigation from alert to score.
+[EXAMPLE.md](docs/EXAMPLE.md) for one investigation from alert to score.
 
 ## Quickstart
 
-Requirements: Docker (Compose v2), Go 1.27, Python 3.12+, k6. The lab uses
-about 320 MiB idle and 450 MiB under baseline load (E1, E2), so it fits on an
-8 GB laptop.
+Requirements: Docker (Compose v2), Go 1.27, Python 3.12+, k6. The lab used
+about 320 MiB idle and 360–440 MiB at 20 requests/s (E1, E2, measured before
+the dataset grew to 2M orders), so it fits on an 8 GB laptop.
 
 ```bash
 scripts/bootstrap.sh           # .venv with the project and dev tools

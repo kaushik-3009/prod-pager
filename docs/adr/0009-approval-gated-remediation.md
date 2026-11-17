@@ -25,10 +25,9 @@ tools and never receives ground truth.
 
 ## Consequences
 - This reduces accidental or stale rollbacks. It trusts one OS user and local
-  files; it is not multi-user authorisation or a remote control plane.
+  files, with no multi-user authorisation.
 - A budget-exhausted report can be reviewed only with an explicit
   acknowledgement.
-- An approved proposal is not evidence of recovery. Recovery is measured
-  separately (E17).
+- Recovery after an approved rollback is checked by the health gate (E17).
 
 Evidence: E17.

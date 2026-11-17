@@ -31,8 +31,8 @@ the scrape interval. The compression factor is one constant in the rule generato
 - Short windows are noisy at a few requests per second. A minimum-traffic guard
   (`sum(rate(requests[5m])) > 0.5`), `for: 15s` and the pre-injection health
   gate limit this.
-- Detection latency is a property of the lab alerting, not of the agent, and does
-  not transfer to production.
+- Detection latency measures the lab's compressed alerting and does not
+  transfer to production.
 - A single fault fires alerts on several services. Finding the origin among
   them is the agent's job.
 

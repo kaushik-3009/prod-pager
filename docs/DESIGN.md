@@ -5,7 +5,7 @@
 When an alert fires, an on-call engineer's first ten minutes go to gathering
 context: what fired, what changed, which service is the cause and which are
 victims. Pager is an agent that does that first pass with read-only access and
-writes a structured report. The question the project answers is narrow:
+writes a structured report. The project measures one thing:
 
 > On injected faults with known root causes, how often does the agent name the
 > right service and mechanism, how often would its proposed fix do harm, and at
@@ -57,7 +57,7 @@ worker ──▶ notifications ──▶ provider  │ pagerbench runner (host) 
 One request path, "place order", touches every dependency class: gateway →
 auth (Redis session) → orders → inventory (Postgres) → payments → external
 provider; orders then publishes an event that the worker consumes and hands to
-notifications. Every fault class has somewhere to land.
+notifications. Each fault class has a component on this path to act on.
 
 ## Lab
 
@@ -72,12 +72,12 @@ notifications. Every fault class has somewhere to land.
   A blackbox exporter probes the gateway from outside
   ([ADR-0006](adr/0006-synthetic-edge-probe.md)).
 - **Alerts.** Multi-window burn-rate alerts for a 99.5% availability SLO and a
-  99%-under-500 ms latency SLO, time-compressed 12× so a fast burn pages in about
-  30 s ([ADR-0002](adr/0002-slo-burn-rate-alerts.md)). Cause alerts
+  99%-under-500 ms latency SLO, with windows divided by 12 so a fast burn pages
+  in about 30 s ([ADR-0002](adr/0002-slo-burn-rate-alerts.md)). Cause alerts
   (TargetDown, CrashLooping, QueueBacklog, EventPublishFailing, …) sit
   alongside. Rules are unit-tested with promtool.
-- **Resources.** Every container has a memory limit; the idle stack uses about
-  320 MiB (E1), so it runs on an 8 GB laptop. Grafana is opt-in.
+- **Resources.** Every container has a memory limit; the idle stack used about
+  320 MiB (E1). Grafana is opt-in.
 
 ## Benchmark
 
@@ -93,9 +93,10 @@ notifications. Every fault class has somewhere to land.
    debug log-level change.
 4. **Inject** the fault 20–90 s after the gate.
 5. **Wait** for the first critical alert (360 s timeout). No page means
-   `undetected`, which counts against the alerting, not the agent.
-6. **Investigate.** Each agent condition runs in turn against the same live
-   fault, receiving only the firing alerts.
+   `undetected`; the agent does not run and the incident is not scored.
+6. **Investigate.** Each agent condition runs against the same live fault,
+   in rotating order, and receives only the firing alerts. Later conditions
+   see a fault that has been running longer.
 7. **Hold, collect, revert.** Ground truth is written into the incident
    directory only after every condition has finished.
 
@@ -202,9 +203,10 @@ Offline, from the run directory and ground truth:
 - **Strict root cause:** status `complete`, valid, service and mechanism match.
 - **Service correct:** valid and the service matches.
 - **Remediation correct:** `(action_type, target)` is on the acceptable list.
-- **Harmful:** the action is on the fault's harmful list, or restarts/scales a
-  datastore that is not the cause, or rolls back a service whose deploy is not
-  the cause.
+- **Harmful:** the action is on the fault's harmful list, restarts or scales
+  a datastore that is not the cause, or rolls back a service other than the
+  root cause. An action on the acceptable list is never harmful. Free-text
+  targets such as `orders v1.4.0 -> v1.0.0` are reduced to the service name.
 - **Calibration:** Brier score of `confidence` against strict correctness.
 - **Cost and time:** parsed per-response cost, tool calls, tokens,
   time-to-report.
