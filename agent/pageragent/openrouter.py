@@ -49,7 +49,8 @@ def to_openai_messages(system: str, messages: list[dict[str, Any]]) -> list[dict
                 for b in blocks
                 if b.get("type") == "tool_use"
             ]
-            msg: dict[str, Any] = {"role": "assistant", "content": text or None}
+            # null content is only valid alongside tool_calls
+            msg: dict[str, Any] = {"role": "assistant", "content": text or (None if calls else "")}
             if calls:
                 msg["tool_calls"] = calls
             out.append(msg)
@@ -79,12 +80,19 @@ def to_openai_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def from_openai_response(data: dict[str, Any]) -> dict[str, Any]:
-    """OpenAI-style completion -> the response dict shape graph.py expects."""
+    """OpenAI-style completion -> the response dict shape graph.py expects.
+
+    Raises ModelError (never KeyError/ValueError) when the body is not a completion.
+    """
     try:
-        choice = data["choices"][0]
-        msg = choice["message"]
-    except (KeyError, IndexError, TypeError) as e:
+        return _translate(data)
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError) as e:
         raise ModelError(f"unexpected response shape: {str(data)[:300]}") from e
+
+
+def _translate(data: dict[str, Any]) -> dict[str, Any]:
+    choice = data["choices"][0]
+    msg = choice["message"]
     content: list[dict[str, Any]] = []
     if msg.get("reasoning"):
         # Recorded for the transcript only; never sent back to the model.
@@ -180,9 +188,13 @@ class OpenRouterModel:
             data = r.json()
         except ValueError as e:
             raise ModelError("HTTP 200 response body is not valid JSON") from e
+        if not isinstance(data, dict):
+            raise ModelError(f"unexpected response shape: {str(data)[:300]}")
         if "error" in data:  # OpenRouter can return 200 with an error body
             error = data["error"]
             code = error.get("code") if isinstance(error, dict) else None
             status = code if isinstance(code, int) and not isinstance(code, bool) else None
-            raise ModelError(f"error body: {str(error)[:300]}", status_code=status)
+            usage = data.get("usage")
+            cost = usage.get("cost") if isinstance(usage, dict) else None
+            raise ModelError(f"error body: {str(error)[:300]}", status_code=status, cost_usd=cost or 0.0)
         return from_openai_response(data)

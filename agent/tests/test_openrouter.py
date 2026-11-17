@@ -102,6 +102,37 @@ def test_unparseable_arguments_are_surfaced_not_crashed() -> None:
     assert "_unparseable_arguments" in from_openai_response(d)["content"][-1]["input"]
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"choices": [{"message": {"tool_calls": [{"id": "c"}]}}]},  # no function
+        {"choices": [{"message": {"tool_calls": [{"function": {"name": "n"}}]}}]},  # no id
+        {"choices": [{"message": {"content": "x"}}], "usage": {"prompt_tokens": "many"}},
+        {"choices": [{"message": "not an object"}]},
+        [],
+    ],
+)
+def test_malformed_completion_raises_model_error(body: Any) -> None:
+    with pytest.raises(ModelError, match="unexpected response shape") as exc:
+        model(lambda _: httpx.Response(200, json=body)).create("S", CONVO, TOOLS)
+    assert exc.value.status_code is None
+
+
+def test_error_body_carries_reported_cost() -> None:
+    reply = httpx.Response(200, json={"error": {"code": 502}, "usage": {"cost": 0.004}})
+    with pytest.raises(ModelError) as exc:
+        model(lambda _: reply).create("S", CONVO, TOOLS)
+    assert exc.value.status_code == 502 and exc.value.cost_usd == 0.004
+
+
+def test_empty_assistant_turn_sends_empty_string_not_null() -> None:
+    thinking_only = {"role": "assistant", "content": [{"type": "thinking", "thinking": "t"}]}
+    assert to_openai_messages("S", [thinking_only])[-1] == {"role": "assistant", "content": ""}
+    call_only = {"role": "assistant", "content": CONVO[1]["content"][1:]}
+    with_call = to_openai_messages("S", [CONVO[0], call_only])
+    assert with_call[-1]["content"] is None and with_call[-1]["tool_calls"]
+
+
 def test_request_pins_provider_order_without_fallback() -> None:
     seen: dict[str, Any] = {}
 

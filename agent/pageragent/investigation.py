@@ -103,5 +103,6 @@ def _write_outputs(
         "budget": asdict(budget),
         "runbooks": runbooks,
         "strategy": strategy,
+        "error": state["error"],  # {type, status_code, message} when a model request failed
     }
     (out / "run.json").write_text(json.dumps(run, indent=2))

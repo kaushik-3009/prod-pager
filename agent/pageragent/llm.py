@@ -17,11 +17,12 @@ DEFAULT_MAX_TOKENS = 16000
 
 
 class ModelError(RuntimeError):
-    """A provider request failed. `status_code` is the HTTP or provider error code, when known."""
+    """A provider request failed. `status_code` is the HTTP or provider error code, when known;
+    `cost_usd` is what the provider reported charging for the failed request (usually 0)."""
 
-    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+    def __init__(self, message: str, *, status_code: int | None = None, cost_usd: float = 0.0) -> None:
         super().__init__(message)
-        self.status_code = status_code
+        self.status_code, self.cost_usd = status_code, cost_usd
 
 
 class ModelClient(Protocol):

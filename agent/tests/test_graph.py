@@ -17,14 +17,16 @@ from pageragent.checkpoint import Checkpoint, RequestInterrupted
 from pageragent.graph import (
     REPORT_TOOL,
     Budget,
+    InvestigationInterrupted,
     Investigator,
     State,
     deadline_scope,
     initial_state,
+    model_config,
 )
-from pageragent.llm import ScriptedModel
+from pageragent.llm import ModelError, ScriptedModel
 from pageragent.tools.base import MAX_TEXT_CHARS, Tool, ToolResult
-from pageragent.transcript import Transcript, load_evidence_ids
+from pageragent.transcript import Transcript, load_evidence_ids, read_events
 
 METRICS_SCHEMA: dict[str, Any] = {"type": "object", "properties": {"q": {"type": "string"}}}
 EMPTY_SCHEMA: dict[str, Any] = {"type": "object", "properties": {}}
@@ -52,6 +54,13 @@ def response(*blocks: dict[str, Any], u: dict[str, int] | None = None) -> dict[s
         "model": "scripted",
         "usage": u or usage(),
     }
+
+
+def billed(*blocks: dict[str, Any], cost: float = 0.01) -> dict[str, Any]:
+    """A response whose provider reported its cost."""
+    r = response(*blocks)
+    r["usage"]["cost_usd"] = cost
+    return r
 
 
 def text(t: str) -> dict[str, Any]:
@@ -481,6 +490,10 @@ def test_real_morph_transcript_replays_budget_exhaustion() -> None:
 # ---- checkpointing -------------------------------------------------------------
 
 
+class SimulatedCrash(BaseException):
+    """Stands in for the process dying: nothing in the investigation may catch it."""
+
+
 class CrashOnSecondCall(ScriptedModel):
     """Serves its first response, then simulates a process crash on the next call."""
 
@@ -493,7 +506,7 @@ class CrashOnSecondCall(ScriptedModel):
     ) -> dict[str, Any]:
         self.attempts += 1
         if self.attempts == 2:
-            raise RuntimeError("simulated crash")
+            raise SimulatedCrash("simulated crash")
         return super().create(system, messages, tools)
 
 
@@ -502,7 +515,7 @@ def test_checkpoint_resume_does_not_repeat_llm_or_tool_calls(tmp_path: Path) -> 
     log: list[str] = []
     crashing = CrashOnSecondCall([response(tool_call("x")), response(submit())])
 
-    with pytest.raises(RuntimeError, match="simulated crash"):
+    with pytest.raises(SimulatedCrash, match="simulated crash"):
         run(investigator(crashing, [metrics_tool(log)], checkpoint=cp), "inc-13", "alert")
     assert log == ["x"]
 
@@ -567,10 +580,11 @@ def test_deadline_interrupts_a_tool() -> None:
         return ToolResult(text="late")
 
     tool = Tool(name="slow", description="Slow.", input_schema=EMPTY_SCHEMA, fn=slow)
-    model = ScriptedModel([response({"type": "tool_use", "id": "t", "name": "slow", "input": {}})])
+    model = ScriptedModel([billed({"type": "tool_use", "id": "t", "name": "slow", "input": {}}, cost=0.02)])
     state = run(investigator(model, [tool]), "slow-tool", "alert", deadline_s=0.1)
     assert state["status"] == "deadline_exceeded"
-    assert state["usage"]["llm_calls"] == 1 and state["usage"]["cost_usd"] is None
+    # No request was in flight, so the cost is the sum of the billed responses.
+    assert state["usage"]["llm_calls"] == 1 and state["usage"]["cost_usd"] == pytest.approx(0.02)
 
 
 def test_cancelled_request_records_terminal_status(tmp_path: Path) -> None:
@@ -581,14 +595,123 @@ def test_cancelled_request_records_terminal_status(tmp_path: Path) -> None:
         def create(
             self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
         ) -> dict[str, Any]:
+            if self.calls == 0:
+                return super().create(system, messages, tools)
             os.kill(os.getpid(), signal.SIGTERM)
             raise AssertionError("signal did not interrupt the request")
 
     previous = signal.getsignal(signal.SIGTERM)
-    state = run(investigator(CancelledModel([]), checkpoint=tmp_path / "cp"), "cancel", "alert")
+    model = CancelledModel([billed(tool_call("x"))])
+    state = run(investigator(model, checkpoint=tmp_path / "cp"), "cancel", "alert")
     assert state["status"] == "cancelled"
-    assert state["usage"]["cost_usd"] is None
+    assert state["usage"]["llm_calls"] == 1
+    assert state["usage"]["cost_usd"] is None  # the second request was in flight and may be billed
     assert signal.getsignal(signal.SIGTERM) == previous
+
+
+def test_deadline_after_billed_response_counts_it(tmp_path: Path) -> None:
+    import signal
+
+    class AlarmAfterSecondResponse(Transcript):
+        def write(self, kind: str, **data: Any) -> None:
+            super().write(kind, **data)
+            if kind == "llm" and data.get("step") == 2:
+                signal.raise_signal(signal.SIGALRM)  # the response is billed but the node has not returned
+
+    model = ScriptedModel([billed(text("thinking"), cost=0.5)] * 2)
+    inv = investigator(model, transcript=AlarmAfterSecondResponse(tmp_path / "t.jsonl"))
+    state = run(inv, "late", "alert", deadline_s=30)
+    assert state["status"] == "deadline_exceeded"
+    assert state["usage"]["llm_calls"] == 2 and state["usage"]["cost_usd"] == pytest.approx(1.0)
+
+
+class Status429(Exception):
+    """Shaped like an SDK status error: the provider answered with an error status."""
+
+    status_code = 429
+
+
+@pytest.mark.parametrize(
+    "exc,cost",
+    [
+        (ModelError("HTTP 402: out of credits", status_code=402), 0.01),
+        (ModelError("error body", status_code=500, cost_usd=0.003), 0.013),
+        (Status429("rate limited"), 0.01),
+        (ModelError("transport error: timed out"), None),  # may have been billed
+        (KeyError("choices"), None),
+    ],
+)
+def test_model_error_ends_run_failed_with_error_and_outputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, exc: Exception, cost: float | None
+) -> None:
+    class Failing(ScriptedModel):
+        def create(
+            self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+        ) -> dict[str, Any]:
+            if self.calls == 0:
+                return super().create(system, messages, tools)
+            raise exc
+
+    monkeypatch.setattr(investigation, "build_tools", lambda **_: [metrics_tool()])
+    out = tmp_path / "out"
+    state = investigation.investigate([], out, "err", Failing([billed(tool_call("x"))]))
+    assert state["status"] == "failed"
+    run_json = json.loads((out / "run.json").read_text())
+    status = getattr(exc, "status_code", None)
+    assert run_json["status"] == "failed"
+    assert run_json["error"]["type"] == type(exc).__name__
+    assert run_json["error"]["status_code"] == status
+    assert run_json["usage"]["cost_usd"] == (None if cost is None else pytest.approx(cost))
+    finish = [e for e in read_events(out / "transcript.jsonl") if e["kind"] == "finish"]
+    assert len(finish) == 1 and finish[0]["status"] == "failed" and finish[0]["error"] == run_json["error"]
+
+
+def test_late_alarm_does_not_overwrite_a_finished_run(tmp_path: Path) -> None:
+    import signal
+
+    class AlarmAtFinish(Transcript):
+        finishes = 0
+
+        def write(self, kind: str, **data: Any) -> None:
+            super().write(kind, **data)
+            if kind == "finish":
+                self.finishes += 1
+                if self.finishes == 1:  # the deadline fires inside the finish node
+                    signal.raise_signal(signal.SIGALRM)
+
+    model = ScriptedModel([response(tool_call("x")), response(submit())])
+    transcript = AlarmAtFinish(None)
+    state = run(investigator(model, transcript=transcript), "late-alarm", "alert", deadline_s=30)
+    assert state["status"] == "complete" and state["report"] is not None
+    assert state["finished_at"] is not None and transcript.finishes == 2
+
+
+def test_deadline_scope_restores_handlers_when_alarm_fires_in_cleanup(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import signal
+
+    previous = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGALRM)}
+    real = signal.setitimer
+
+    def due_alarm(which: int, seconds: float, interval: float = 0.0) -> tuple[float, float]:
+        if seconds == 0:  # the alarm fires just as the scope clears its timer
+            real(which, 0)
+            raise InvestigationInterrupted("deadline_exceeded")
+        return real(which, seconds, interval)
+
+    monkeypatch.setattr(signal, "setitimer", due_alarm)
+    with pytest.raises(InvestigationInterrupted), deadline_scope(None):
+        pass
+    assert {sig: signal.getsignal(sig) for sig in previous} == previous
+
+
+def test_model_config_includes_provider_fallbacks() -> None:
+    from pageragent.openrouter import OpenRouterModel
+
+    routed = OpenRouterModel(api_key="k", allow_provider_fallbacks=True)
+    assert model_config(routed)["allow_provider_fallbacks"] is True
+    assert "allow_provider_fallbacks" not in model_config(ScriptedModel([]))
 
 
 def test_rerun_of_finished_incident_returns_state_without_model_call(tmp_path: Path) -> None:

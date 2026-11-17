@@ -11,7 +11,9 @@ accepted only if every id it cites exists (DESIGN I2).
 
 Billing: one `Investigator.call` is one provider request. Budgets are checked
 before it, it is journaled so a resume never pays twice, and nothing retries
-it: a request whose outcome is unknown ends the run as failed.
+it: a failed request ends the run as failed. Its cost is known when the provider
+answered with an error status; otherwise it may have been billed and the run's
+cost becomes unknown.
 """
 
 from __future__ import annotations
@@ -77,7 +79,7 @@ class Usage(TypedDict):
     cache_creation_input_tokens: int
     peak_input_tokens: int
     tool_calls: int
-    cost_usd: float | None  # None once any call's cost is unknown
+    cost_usd: float | None  # None once any request's cost is unknown
     model_calls: list[ModelCall]
 
 
@@ -94,6 +96,7 @@ class State(TypedDict):
     report_attempts: int
     started_at: float
     finished_at: float | None
+    error: dict[str, Any] | None  # the failed model request, if that ended the run
 
 
 def initial_state(incident_id: str, first_message: str) -> State:
@@ -109,7 +112,7 @@ def initial_state(incident_id: str, first_message: str) -> State:
             cache_creation_input_tokens=0,
             peak_input_tokens=0,
             tool_calls=0,
-            cost_usd=None,
+            cost_usd=0.0,
             model_calls=[],
         ),
         report=None,
@@ -117,6 +120,7 @@ def initial_state(incident_id: str, first_message: str) -> State:
         report_attempts=0,
         started_at=time.time(),
         finished_at=None,
+        error=None,
     )
 
 
@@ -126,8 +130,19 @@ class InvestigationInterrupted(BaseException):
         super().__init__(status)
 
 
+class ModelCallFailed(RequestInterrupted):
+    """The model request raised. `cost_usd` is None when the request may have been billed."""
+
+    def __init__(self, error: dict[str, Any], cost_usd: float | None) -> None:
+        self.error, self.cost_usd = error, cost_usd
+        super().__init__(f"{error['type']}: {error['message']}")
+
+
 def model_config(model: ModelClient) -> dict[str, Any]:
-    return {key: getattr(model, key, None) for key in ("name", "effort", "max_tokens", "providers")}
+    keys = ["name", "effort", "max_tokens", "providers"]
+    if hasattr(model, "allow_provider_fallbacks"):
+        keys.append("allow_provider_fallbacks")
+    return {key: getattr(model, key, None) for key in keys}
 
 
 @contextmanager
@@ -154,9 +169,11 @@ def deadline_scope(deadline_s: float | None) -> Iterator[None]:
             signal.setitimer(signal.ITIMER_REAL, deadline_s)
         yield
     finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
-        for sig, handler in old.items():
-            signal.signal(sig, handler)
+        try:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+        finally:  # an alarm already due may fire here; restore the handlers regardless
+            for sig, handler in old.items():
+                signal.signal(sig, handler)
 
 
 def _cost(value: Any) -> float | None:
@@ -221,6 +238,7 @@ class Investigator:
             }
         ]
         self.in_flight = False  # a request was sent and may be billed, but has not returned
+        self.last_usage: Usage | None = None  # usage including the latest response, before state has it
 
     # ---- model requests -------------------------------------------------------------
 
@@ -258,15 +276,18 @@ class Investigator:
             self.in_flight = True
             try:
                 resp = self.model.create(self.system_prompt, messages, self.tool_defs)
+            except Exception as exc:
+                raise self._failed(exc) from exc
             except BaseException:
                 self.transcript.write("request_failed", cost_usd=None)
                 raise
             if self.checkpoint:
                 self.checkpoint.complete(incident, ordinal, resp)
-            self.in_flight = False
         else:
             self.transcript.write("request_replayed", step=ordinal)
         u = _add_usage(state["usage"], resp)
+        self.last_usage = u  # the guard reads this if the run is interrupted before the node returns
+        self.in_flight = False
         self.transcript.write(
             "llm",
             step=u["llm_calls"],
@@ -277,6 +298,18 @@ class Investigator:
             replayed=replayed,
         )
         return resp, u
+
+    def _failed(self, exc: Exception) -> ModelCallFailed:
+        """Record a request that raised. An error status means the provider answered: cost is known."""
+        status = getattr(exc, "status_code", None)
+        status = status if isinstance(status, int) and not isinstance(status, bool) else None
+        error = {"type": type(exc).__name__, "status_code": status, "message": str(exc)[:500]}
+        cost = None
+        if status is not None:
+            cost = _cost(getattr(exc, "cost_usd", 0.0))
+            self.in_flight = cost is None
+        self.transcript.write("request_failed", cost_usd=cost, error=error)
+        return ModelCallFailed(error, cost)
 
     def submit(
         self, args: dict[str, Any], evidence: dict[str, Any], attempt: int | str
@@ -441,12 +474,33 @@ class Investigator:
             with deadline_scope(deadline_s):
                 yield
         except (InvestigationInterrupted, RequestInterrupted) as exc:
+            done = state["finished_at"] is not None or state["status"] == "complete"
+            if isinstance(exc, InvestigationInterrupted) and done:
+                # The report was already accepted; a late signal does not change the outcome.
+                if state["finished_at"] is None:  # interrupted inside the finish node
+                    state["finished_at"] = time.time()
+                    self.transcript.write("finish", status=state["status"], usage=state["usage"])
+                return
+            if self.last_usage and self.last_usage["llm_calls"] > state["usage"]["llm_calls"]:
+                state["usage"] = self.last_usage  # a billed response the graph had not yet recorded
+            unknown_cost = self.in_flight
             if isinstance(exc, InvestigationInterrupted):
                 state["status"] = exc.status
+            elif isinstance(exc, BudgetExceeded):
+                state["status"] = "budget_exhausted"
             else:
-                state["status"] = "budget_exhausted" if isinstance(exc, BudgetExceeded) else "failed"
-            if self.in_flight or state["status"] == "failed":
+                state["status"] = "failed"
+                if isinstance(exc, ModelCallFailed):
+                    state["error"] = exc.error
+                    total = state["usage"]["cost_usd"]
+                    if exc.cost_usd is not None and total is not None:
+                        state["usage"]["cost_usd"] = total + exc.cost_usd
+                else:
+                    unknown_cost = True  # the journal holds a request whose outcome is unknown
+            if unknown_cost:
                 state["usage"]["cost_usd"] = None  # a request may have been billed
             self.in_flight = False
             state["finished_at"] = time.time()
-            self.transcript.write("finish", status=state["status"], reason=str(exc), usage=state["usage"])
+            self.transcript.write(
+                "finish", status=state["status"], reason=str(exc), error=state["error"], usage=state["usage"]
+            )
