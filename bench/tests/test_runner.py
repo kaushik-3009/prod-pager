@@ -1,51 +1,164 @@
+"""Runner behaviour against a faked lab: no Docker, no model calls, no sleeping."""
+
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 
+import pytest
+
 from pagerbench import runner
+from pagerbench.scoring import score_runs
+
+PAGE = {"status": "firing", "labels": {"alertname": "GatewayErrorBudgetBurnFast", "severity": "critical"}}
 
 
-def test_failed_load_generator_is_recorded_without_injecting(monkeypatch, tmp_path):
-    spec = runner.plan(["flag-new-pricing"], 1, 41)[0]
+class Clock:
+    """Virtual time: sleep advances the clock instantly."""
 
-    class DeadLoad:
-        stopped = False
+    def __init__(self):
+        self.now = 1_000_000.0
 
-        def __init__(self, profile, log_path):
-            pass
+    def time(self):
+        return self.now
 
+    def sleep(self, s):
+        self.now += max(s, 0.01)
+
+    strftime = staticmethod(lambda fmt, t=None: "2026-01-01T00:00:00Z")
+    gmtime = staticmethod(lambda: None)
+
+
+class Load:
+    def __init__(self, profile, log_path):
+        pass
+
+    def alive(self):
+        return True
+
+    def stop(self):
+        pass
+
+
+@pytest.fixture
+def lab(monkeypatch):
+    """Fake stack: healthy gate, a page appears right after injection, faults are no-ops."""
+    state = {"injected": False, "reverted": 0}
+    monkeypatch.setattr(runner, "time", Clock())
+    monkeypatch.setattr(runner.stack, "reset", lambda **kw: None)
+    monkeypatch.setattr(runner.stack, "Load", Load)
+    monkeypatch.setattr(runner.stack, "health_gate", lambda: SimpleNamespace(ok=True, waited_s=30, reason=""))
+    monkeypatch.setattr(runner.stack, "sink_alerts", lambda: [PAGE] if state["injected"] else [])
+    monkeypatch.setattr(runner, "snapshot", lambda: {})
+    faults = {}
+    for fid, real in runner.BY_ID.items():
+        faults[fid] = SimpleNamespace(
+            id=fid,
+            truth=real.truth,
+            expected_alerts=real.expected_alerts,
+            inject=lambda ctx: state.update(injected=True),
+            revert=lambda ctx: state.update(injected=False, reverted=state["reverted"] + 1),
+        )
+    monkeypatch.setattr(runner, "BY_ID", faults)
+    monkeypatch.setattr(runner, "plan", lambda *a: [replace(s, noise=()) for s in PLAN(*a)])
+    return state
+
+
+PLAN = runner.plan
+
+
+def agent_writing(status, cost, seen):
+    def fn(alerts, out, incident_id):
+        # I3: ground truth must not exist anywhere in the incident while an agent runs.
+        seen.append((out.name, (out.parents[1] / "ground_truth.json").exists(), alerts))
+        (out / "run.json").write_text(json.dumps({"status": status, "usage": {"cost_usd": cost}}))
+        return {"status": status, "usage": {"cost_usd": cost, "llm_calls": 1}}
+
+    return fn
+
+
+def crashing(alerts, out, incident_id):
+    raise RuntimeError("provider 502")
+
+
+def test_dead_load_generator_is_an_error_without_injection(lab, monkeypatch, tmp_path):
+    class Dead(Load):
         def alive(self):
             return False
 
-        def stop(self):
-            type(self).stopped = True
+    monkeypatch.setattr(runner.stack, "Load", Dead)
+    spec = runner.plan(["flag-new-pricing"], 1, 41)[0]
+    result = runner.run_incident(spec, tmp_path, hold_s=0, detect_timeout_s=1, log=lambda _: None)
+    assert result.status == "error" and "during warm-up" in result.error
+    assert not lab["injected"] and lab["reverted"] == 0
+    assert json.loads((tmp_path / "incidents" / spec.name / "result.json").read_text())["status"] == "error"
 
-    monkeypatch.setattr(runner.stack, "reset", lambda **kwargs: None)
-    monkeypatch.setattr(runner.stack, "Load", DeadLoad)
-    monkeypatch.setattr(runner.time, "sleep", lambda _: None)
-    monkeypatch.setattr(
-        runner.stack,
-        "health_gate",
-        lambda: (_ for _ in ()).throw(AssertionError("health gate must not run")),
-    )
-    original_fault = runner.BY_ID[spec.fault_id]
-    sentinel_fault = SimpleNamespace(
-        id=spec.fault_id,
-        truth=original_fault.truth,
-        inject=lambda _: (_ for _ in ()).throw(AssertionError("fault must not be injected")),
-    )
-    monkeypatch.setattr(runner, "BY_ID", {**runner.BY_ID, spec.fault_id: sentinel_fault})
 
-    result = runner.run_incident(
-        spec,
-        tmp_path,
+def test_every_condition_runs_on_the_same_fault_and_failures_are_kept(lab, tmp_path):
+    seen = []
+    conds = [
+        runner.Condition({"id": "ok", "model": "m"}, agent_writing("complete", 0.01, seen)),
+        runner.Condition({"id": "boom", "model": "m"}, crashing),
+        runner.Condition({"id": "slow", "model": "m"}, agent_writing("deadline_exceeded", 0.02, seen)),
+    ]
+    spec = runner.plan(["flag-new-pricing"], 1, 41)[0]
+    res = runner.run_incident(
+        spec, tmp_path, hold_s=0, detect_timeout_s=60, conditions=conds, log=lambda _: None
+    )
+    d = tmp_path / "incidents" / spec.name
+    assert res.status == "detected" and lab["reverted"] == 1
+    assert {k: v["status"] for k, v in res.conditions.items()} == {
+        "ok": "complete",
+        "boom": "crashed",
+        "slow": "deadline_exceeded",
+    }
+    assert "provider 502" in (d / "conditions" / "boom" / "error.txt").read_text()
+    assert sorted(p.name for p in (d / "conditions").iterdir()) == ["boom", "ok", "slow"]
+    assert seen and all(not truth_visible and alerts == [PAGE] for _, truth_visible, alerts in seen)
+    assert (d / "ground_truth.json").is_file()
+    saved = json.loads((d / "result.json").read_text())
+    assert set(saved["conditions"]) == {"ok", "boom", "slow"}
+
+
+def test_spend_cap_stops_further_conditions_and_incidents(lab, tmp_path):
+    seen = []
+    conds = [
+        runner.Condition({"id": "a", "model": "m"}, agent_writing("complete", 0.02, seen)),
+        runner.Condition({"id": "b", "model": "m"}, agent_writing("complete", 0.02, seen)),
+    ]
+    out = tmp_path / "run"
+    runner.run(
+        ["flag-new-pricing", "redis-paused"],
+        reps=1,
+        seed=7,
+        out_dir=out,
         hold_s=0,
-        detect_timeout_s=1,
+        detect_timeout_s=60,
+        conditions=conds,
+        max_cost_usd=0.01,
         log=lambda _: None,
     )
+    rows = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
+    assert len(seen) == 1
+    first, second = rows
+    assert sorted(s["status"] for s in first["conditions"].values()) == ["complete", "unrun"]
+    assert second["status"] == "unrun" and "spend cap" in second["error"]
+    assert json.loads((out / "spend.json").read_text())["spent_usd"] == pytest.approx(0.02)
 
-    result_path = tmp_path / "incidents" / "000-flag-new-pricing" / "result.json"
-    assert result.status == "error"
-    assert "load generator exited during warm-up" in result.error
-    assert DeadLoad.stopped
-    assert result_path.is_file()
-    assert json.loads(result_path.read_text())["status"] == "error"
+    card = score_runs([out])
+    by_cond = {g["condition"]: g["metrics"] for g in card["groups"]}
+    # The unrun condition on a detected incident is still an attempt (scored as a miss).
+    assert by_cond["a"]["rca_strict"]["denominator"] == 1
+    assert by_cond["b"]["rca_strict"]["denominator"] == 1
+    assert by_cond["b"]["agent_status_counts"] == {"unrun": 1}
+    assert by_cond["a"]["counts"]["unrun"] == 1  # the incident never run
+
+
+def test_unknown_cost_under_a_cap_stops_the_run(tmp_path):
+    ledger = runner.SpendLedger(cap_usd=5)
+    (tmp_path / "transcript.jsonl").write_text(
+        json.dumps({"kind": "request_attempt"}) + "\n" + json.dumps({"kind": "llm", "usage": {}}) + "\n"
+    )
+    ledger.add(runner.investigation_cost(tmp_path))
+    assert ledger.exhausted() and "unknown cost" in ledger.exhausted()
+    assert runner.investigation_cost(tmp_path / "missing") == 0.0
+    assert runner.SpendLedger().exhausted() is None
