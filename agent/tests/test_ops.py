@@ -133,7 +133,7 @@ def test_recent_changes_rejects_out_of_range_minutes() -> None:
     tool = _by_name(make_tools(_endpoints(), pg_connect=lambda: conn))["recent_changes"]
     assert not tool(minutes=0).ok
     assert not tool(minutes=1441).ok
-    assert not tool(minutes="60").ok  # type: ignore[arg-type]
+    assert not tool(minutes="60").ok
     assert conn.calls == []
 
 

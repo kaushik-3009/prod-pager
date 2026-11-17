@@ -13,12 +13,11 @@ from typing import Any
 import pytest
 
 from pageragent import investigation
+from pageragent.checkpoint import Checkpoint, RequestInterrupted
 from pageragent.graph import (
     REPORT_TOOL,
     Budget,
-    Checkpoint,
     Investigator,
-    RequestInterrupted,
     State,
     deadline_scope,
     initial_state,
@@ -264,6 +263,7 @@ def test_report_citing_unknown_evidence_is_rejected_then_corrected() -> None:
 
     assert state["status"] == "complete"
     assert state["report_attempts"] == 2
+    assert state["report"] is not None
     assert state["report"]["remediation"]["evidence_refs"] == ["E1"]
 
 

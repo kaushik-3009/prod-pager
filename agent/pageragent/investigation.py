@@ -16,7 +16,8 @@ from pathlib import Path
 from typing import Any, Literal
 
 from . import baseline, prompts
-from .graph import Budget, Checkpoint, Investigator, State, digest, initial_state, model_config
+from .checkpoint import Checkpoint, digest
+from .graph import Budget, Investigator, State, initial_state, model_config
 from .llm import ModelClient
 from .registry import build_tools
 from .transcript import Transcript
