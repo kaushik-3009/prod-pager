@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pager</title>
+    <meta
+      name="description"
+      content="Pager is an on-call agent that investigates production alerts with read-only tools and writes a root-cause report in which every claim cites its evidence. Measured on 74 injected incidents."
+    />
+    <meta property="og:title" content="Pager: an on-call agent that cites its evidence" />
+    <meta
+      property="og:description"
+      content="Read-only investigation, checked citations, human-approved fixes. Measured on 74 injected incidents."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="favicon.svg" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap top-row">
+        <a class="mark" href="#">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" /><path d="M6 13V7h4.5a2.5 2.5 0 0 1 0 5H6" /></svg>
+          pager
+        </a>
+        <nav aria-label="Sections">
+          <a href="#example">Example</a>
+          <a href="#results">Results</a>
+          <a href="#incidents">Matrix</a>
+          <a href="#how">How</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero wrap">
+        <div class="hero-copy">
+          <h1>An LLM on-call agent, tested on 74 injected incidents.</h1>
+          <p class="lede">
+            When an alert fires, Pager investigates with read-only access to
+            metrics, logs, traces, deploy history, the database and runbooks.
+            It writes a root-cause report whose hypotheses and proposed fix cite
+            tool results by id, and a validator sends back any report that
+            cites something else. Fixes wait for a human to approve them.
+          </p>
+          <dl class="stats">
+            <div>
+              <dt><span data-stat="best-strict">42 / 74</span></dt>
+              <dd>incidents where Haiku 5.5 in the tool loop named the right service and failure mechanism</dd>
+            </div>
+            <div>
+              <dt><span data-stat="best-cost">$0.016</span></dt>
+              <dd>mean model cost per investigation</dd>
+            </div>
+            <div>
+              <dt><span data-stat="detect">44 s</span></dt>
+              <dd>median time from fault to page</dd>
+            </div>
+          </dl>
+          <div class="actions">
+            <a class="btn primary" href="#example">Follow one investigation</a>
+            <a class="btn" href="#results">See all results</a>
+          </div>
+        </div>
+
+        <figure class="page-card" aria-label="Summary of the example incident">
+          <div class="pc-row pc-alert">
+            <span class="pill firing">Firing</span>
+            <code>ErrorBudgetBurnFast</code><span class="muted">orders</span>
+          </div>
+          <p class="pc-line">orders is failing <b>16.9%</b> of requests</p>
+          <div class="pc-sep"><span>Pager investigates · 50 s · 21 tool calls · $0.016</span></div>
+          <div class="pc-grid">
+            <span class="muted">Root cause</span><code>orders / feature_flag</code><span class="ok">✓</span>
+            <span class="muted">Proposed fix</span><code>set_flag new_pricing=false</code><span class="ok">✓</span>
+            <span class="muted">Decoy</span><code>notifications deploy</code><span class="muted">ruled out</span>
+          </div>
+          <figcaption>Incident 014 from the study, scored against ground truth.</figcaption>
+        </figure>
+      </section>
+
+      <section id="example" class="band">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>Two investigations, start to finish</h2>
+            <p>
+              Recorded runs of Claude Haiku 5.5 in the tool loop, unedited
+              except that tool output is cut at 1,800 characters.
+            </p>
+            <div class="story-pick" role="group" aria-label="Choose an investigation">
+              <button class="btn small" data-story="014" aria-pressed="true">A correct diagnosis</button>
+              <button class="btn small" data-story="030" aria-pressed="false">A wrong one</button>
+            </div>
+            <p id="story-intro" class="story-intro"></p>
+          </div>
+
+          <div class="replay" id="replay">
+            <div class="replay-steps">
+              <div class="controls">
+                <button class="btn small primary" data-replay="play">Play</button>
+                <button class="btn small" data-replay="next">Step</button>
+                <button class="btn small" data-replay="all">Show all</button>
+                <span class="clock" id="clock">t = 0.0 s</span>
+              </div>
+              <ol id="steps" class="steps" aria-live="polite"></ol>
+            </div>
+            <aside class="inspector" id="inspector" aria-label="Evidence inspector">
+              <p class="muted">Select a tool call or a citation to see the evidence.</p>
+            </aside>
+          </div>
+
+          <div class="report" id="report" hidden></div>
+        </div>
+      </section>
+
+      <section id="results" class="wrap">
+        <div class="section-head">
+          <h2>Results</h2>
+          <p>
+            Two low-cost models, each run three ways, against the same live
+            faults: 74 incidents that paged, drawn from 20 fault types.
+            “Right root cause” means a valid, completed report that names both
+            the faulty service and the failure mechanism from a fixed list. A
+            harmful fix is one that would make things worse, such as rolling
+            back a healthy service. The bars show 95% confidence intervals.
+          </p>
+        </div>
+        <div class="table-scroll">
+          <table class="results" id="results-table">
+            <thead>
+              <tr>
+                <th scope="col">Configuration</th>
+                <th scope="col" class="w-bar">Right root cause</th>
+                <th scope="col" class="num">Valid reports</th>
+                <th scope="col" class="num">Harmful fix</th>
+                <th scope="col" class="num">Cost / run</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="findings" id="findings"></div>
+      </section>
+
+      <section id="incidents" class="band">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>Every incident, every configuration</h2>
+            <p>
+              Each square is one investigation. Rows are fault types, and each
+              fault ran up to five times with different load, timing and decoys.
+              Open a row to see what each configuration concluded.
+            </p>
+          </div>
+          <ul class="legend" aria-label="Legend">
+            <li><i class="sq strict"></i>Right service and mechanism</li>
+            <li><i class="sq service"></i>Right service only</li>
+            <li><i class="sq wrong"></i>Wrong service</li>
+            <li><i class="sq unscored"></i>Report after the budget ran out (not scored)</li>
+            <li><i class="sq none"></i>No valid report</li>
+            <li><i class="sq strict harm"></i>Proposed a harmful fix</li>
+          </ul>
+          <div class="matrix" id="matrix"></div>
+        </div>
+      </section>
+
+      <section id="how" class="wrap">
+        <div class="section-head">
+          <h2>How it works</h2>
+          <p>
+            The investigator handles the alert. The benchmark injects faults
+            with known causes into a lab and scores the investigator's reports.
+          </p>
+        </div>
+        <div class="flow-scroll"><svg class="flow" viewBox="0 0 960 200" role="img" aria-labelledby="flow-title">
+          <title id="flow-title">Fault, alert, investigation, report, scoring and approval</title>
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" /></marker>
+          </defs>
+          <g class="boxes">
+            <rect x="10" y="40" width="160" height="80" rx="10" />
+            <rect x="210" y="40" width="160" height="80" rx="10" />
+            <rect x="410" y="40" width="160" height="80" rx="10" class="hl" />
+            <rect x="610" y="40" width="160" height="80" rx="10" />
+            <rect x="810" y="10" width="140" height="64" rx="10" />
+            <rect x="810" y="96" width="140" height="64" rx="10" />
+          </g>
+          <g class="links">
+            <path d="M170 80h38" /><path d="M370 80h38" /><path d="M570 80h38" />
+            <path d="M770 70l38-24" /><path d="M770 90l38 24" />
+          </g>
+          <g class="t1">
+            <text x="90" y="74">Fault injected</text>
+            <text x="290" y="74">SLO alert</text>
+            <text x="490" y="74">Investigation</text>
+            <text x="690" y="74">Cited report</text>
+            <text x="880" y="40">Scored</text>
+            <text x="880" y="126">Human approval</text>
+          </g>
+          <g class="t2">
+            <text x="90" y="98">26 faults + decoys</text>
+            <text x="290" y="98">burn-rate page</text>
+            <text x="490" y="98">14 read-only tools</text>
+            <text x="690" y="98">citations checked</text>
+            <text x="880" y="60">vs ground truth</text>
+            <text x="880" y="146">then rollback</text>
+          </g>
+        </svg></div>
+        <div class="cols">
+          <article>
+            <h3>The lab</h3>
+            <p>
+              Seven Go services (gateway, auth, orders, inventory, payments,
+              worker, notifications) on Postgres and Redis, under k6 load.
+              Prometheus, Loki and Tempo collect metrics, logs and traces.
+              Multi-window SLO burn-rate alerts page through Alertmanager, and
+              a synthetic probe watches the edge. At 20 requests per second the
+              whole stack used 360–440 MiB.
+            </p>
+          </article>
+          <article>
+            <h3>The faults</h3>
+            <p>
+              <span data-stat="fault-count">26</span> faults with recorded
+              ground truth: bad deploys, config regressions, a feature flag,
+              lock contention and missing indexes, a poison queue message, an
+              expired certificate, CPU throttling, memory leaks and network
+              faults. Each incident adds harmless decoy changes nearby.
+            </p>
+            <details class="faults">
+              <summary>All faults</summary>
+              <ul id="fault-list"></ul>
+            </details>
+          </article>
+          <article>
+            <h3>The investigator</h3>
+            <p>
+              A tool loop with hard budgets: 30 model calls, a 120-second
+              deadline and per-request cost caps. Every tool result gets an id
+              (E1, E2, …). The report is a typed schema with hypotheses,
+              evidence for and against, root cause, fix and unknowns, and a
+              report citing a missing id goes back to the model.
+            </p>
+          </article>
+          <article>
+            <h3>Keeping it honest</h3>
+            <p>
+              The investigator never sees ground truth: the benchmark writes it
+              to disk only after every configuration has finished. Its tools
+              are read-only and its database role cannot write. Proposed
+              rollbacks need a signed human approval before anything changes.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="limits" class="band">
+        <div class="wrap narrow">
+          <h2>Limits</h2>
+          <ul class="plain">
+            <li>The lab is synthetic. Real systems are larger and noisier.</li>
+            <li>Each configuration ran once per incident, so the intervals are wide.</li>
+            <li>The study stopped at 77 of 100 planned incidents when the API account ran out of credits. Three incidents never paged.</li>
+            <li>Six faults whose severity depends on host resources were left out on the cloud host: CPU throttling, a memory leak, a noisy neighbour, a Redis pause and two database-load faults.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap foot">
+      <span>Pager · Python, Go, LangGraph, Prometheus, Loki, Tempo</span>
+      <span>Source available on request</span>
+    </footer>
+  </body>
+</html>

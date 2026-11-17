@@ -125,5 +125,6 @@ make typecheck
 | `runbooks/` | Generic per-alert runbooks the agent can read |
 | `evidence/` | Raw results behind every number |
 | `docs/` | [Results](docs/RESULTS.md), [design](docs/DESIGN.md), [evidence ledger](docs/EVIDENCE.md), [decisions](docs/adr/README.md) |
+| `site/` | Static project page built from E14 data (`make site-data`, `make site`) |
 
 MIT licensed. Third-party notices: [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).

@@ -12,7 +12,7 @@ BACKEND ?= openrouter
 MODEL ?=
 
 .PHONY: help build image certs up up-ui down nuke ps mem smoke faults detect eval score reset load \
-	test test-agent test-integration lint typecheck check-config
+	test test-agent test-integration lint typecheck check-config site-data site
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -91,3 +91,9 @@ check-config: ## promtool/amtool/compose validation (throwaway containers)
 	docker run --rm --entrypoint promtool -v $(PWD)/deploy/prometheus:/p:ro $(PROM_IMAGE) check rules /p/rules/slo.yml
 	docker run --rm --entrypoint amtool -v $(PWD)/deploy/alertmanager:/a:ro $(AM_IMAGE) check-config /a/alertmanager.yml
 	$(COMPOSE) config -q && echo "compose: OK"
+
+site-data: ## rebuild site/data from the committed E14 evidence
+	$(PY) scripts/site_data.py
+
+site: ## serve the static site on http://127.0.0.1:8811
+	$(PY) -m http.server 8811 --bind 127.0.0.1 --directory site
