@@ -30,4 +30,4 @@ ambiguous: is a missing index on `orders` an orders problem or a Postgres one?
   "restart inventory" as harmful while inventory was its root cause.
 - The global rollback rule first ignored the acceptable list and flagged the
   correct rollback of every config fault as harmful. E14 was rescored after
-  the fix (63 harmful fixes became 6).
+  the fix (63 harmful fixes became 7).

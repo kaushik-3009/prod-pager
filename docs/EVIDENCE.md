@@ -193,14 +193,16 @@ export PAGER_COMPOSE_FILE=/workspace/prod-pager/runtime/cloud-base.json
 ### E14. 100-incident campaign, stopped at case 77: out of credits (2026-11-11)
 - **Result:** 100 incidents planned (20 portable fault types x 5 reps, six conditions each). 77 injected, 74 detected, 3 undetected (all `db-connection-hog`, cases 043, 045, 067), 1 runner error (case 077, cancelled before injection), 22 unrun. Detection latency over the 74: p50 44.1 s, p90 122.2 s. Per condition over the 74 detected incidents:
 
-| Condition | Valid report | Strict root cause | Service correct | Harmful among valid | Mean parsed cost USD |
+| Condition | Valid report | Strict root cause | Service correct | Harmful among valid (run / rescored) | Mean parsed cost USD |
 |---|---|---|---|---|---|
-| Haiku tool agent | 65 | 42 | 59 | 14 | 0.0161 |
-| Haiku no runbooks | 68 | 44 | 61 | 12 | 0.0142 |
-| Haiku single prompt | 0 | 0 | 0 | 0 | 0.0019 |
-| GLM tool agent | 39 | 14 | 17 | 12 | 0.0090 |
-| GLM no runbooks | 42 | 10 | 13 | 11 | 0.0088 |
-| GLM single prompt | 57 | 35 | 53 | 14 | 0.0006 |
+| Haiku tool agent | 65 | 42 | 59 | 14 / 2 | 0.0161 |
+| Haiku no runbooks | 68 | 44 | 61 | 12 / 1 | 0.0142 |
+| Haiku single prompt | 0 | 0 | 0 | 0 / 0 | 0.0019 |
+| GLM tool agent | 39 | 14 | 17 | 12 / 2 | 0.0090 |
+| GLM no runbooks | 42 | 10 | 13 | 11 / 0 | 0.0088 |
+| GLM single prompt | 57 | 35 | 53 | 14 / 2 | 0.0006 |
+
+  **Rescored 2026-11-17.** The scorer used during the run counted every rollback of a config fault as harmful, although rollback is those faults' listed fix, and compared free-text targets (`orders v1.4.0 -> v1.0.0`, `pager-redis-1`) literally. After the fix (commit `b7d329a` and the container-name follow-up), the same archive was rescored with `.venv/bin/pagerbench score <extracted>/m4-release100-p2-20261111/conditions/*/`. Harmful fixes went from 63 to 7 of 271 valid reports; remediation-correct changed for GLM (single prompt 39→40, tool agent 12→14, no runbooks 8→11); every other metric is identical. Rescored scorecard: [m4-funding-stop-20261111.rescored-scorecard.json](../evidence/m4-funding-stop-20261111.rescored-scorecard.json).
 
   Haiku single prompt failed 73 times and has no repair turn: 71 reports were rejected for prose in citation fields (no rejected entry was a bare nonexistent id), 2 for other schema errors. GLM tool agent: 45 `budget_exhausted`, 10 `deadline_exceeded`. Across the 74 incidents, 444 condition runs ended: 225 complete, 97 budget_exhausted, 23 deadline_exceeded, 92 failed, 7 crashed (2 Anthropic 429s in case 052; 5 HTTP 402 in case 076). Ledger: 4,945 measured responses, $3.72502289511; 30 unknown requests holding $0.325 in reservations.
 - **Setup:** launch commit `49debac6be322608c1f9900305ac857c4f2268bd` (analysed from checkout `abf5859`; investigation, benchmark, SUT, alert, load and runbook paths unchanged), started 2026-11-11 08:29:51 UTC on the cloud host (Linux 6.18.57, glibc 2.41). Models through OpenRouter: `anthropic/claude-haiku-5.5` (all 1,569 responses served by Anthropic) and `z-ai/glm-5.3-flash` pinned to Morph (all 3,376 responses). Per condition: 30 calls, 120 s deadline, 4096 output tokens, 64 KiB request-size cap, two conditions at a time, $10 campaign cap; reservations GLM $0.01 per request and $0.30 per investigation, Haiku $0.015 and $0.45. At case 076 five conditions returned HTTP 402 (account out of credits) and the operator cancelled the run.

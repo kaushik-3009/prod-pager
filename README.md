@@ -24,7 +24,7 @@ against the same live fault ([details](docs/RESULTS.md)):
 | Claude Haiku 5.5, tool agent | **42 (57%)** | 65 | 2 | $0.016 |
 | Claude Haiku 5.5, tool agent, no runbooks | 44 (59%) | 68 | 1 | $0.014 |
 | GLM-5.3-flash, single prompt | 35 (47%) | 57 | 2 | $0.0006 |
-| GLM-5.3-flash, tool agent | 14 (19%) | 39 | 1 | $0.009 |
+| GLM-5.3-flash, tool agent | 14 (19%) | 39 | 2 | $0.009 |
 | GLM-5.3-flash, tool agent, no runbooks | 10 (14%) | 42 | 0 | $0.009 |
 | Claude Haiku 5.5, single prompt | 0 | 0 | – | $0.002 |
 
@@ -39,8 +39,9 @@ against the same live fault ([details](docs/RESULTS.md)):
   in 69 of 74 incidents, and the model usually fixed it on retry. With a
   single prompt there is no retry, and none of the 74 runs produced a valid
   report.
-- **Harmful fixes were rare**: 6 of 271 valid reports, each a rollback of
-  the decoy deploy instead of a fix for the fault. An earlier version of the
+- **Harmful fixes were rare**: 7 of 271 valid reports. Six rolled back the
+  decoy deploy instead of fixing the fault; one restarted Redis, dropping
+  sessions and the queue, when deleting the leaked keys would do. An earlier version of the
   scorer flagged 63, because it counted the correct rollback of a config
   change as harmful; see [RESULTS](docs/RESULTS.md#harmful-fixes).
 

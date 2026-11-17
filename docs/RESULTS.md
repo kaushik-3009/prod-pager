@@ -12,7 +12,7 @@ not invoices.
 | Can a blind spot be fixed without tuning thresholds? | `gateway-fd-limit` went from 0/3 to 4/4 after adding a synthetic edge probe | 4 | E7, E8 |
 | How often does the best configuration name the right root cause? | 42 of 74 (57%, 95% CI 45–67%): Claude Haiku 5.5 as a tool agent | 74 | E14 |
 | Does a cheap model need the tool loop? | No. GLM-5.3-flash scored 35/74 with one prompt and 14/74 with tools | 74 | E14 |
-| How often is the proposed fix harmful? | 6 of 271 valid reports, all rollbacks of a decoy deploy | 271 | E14, rescored |
+| How often is the proposed fix harmful? | 7 of 271 valid reports, 6 of them rollbacks of a decoy deploy | 271 | E14, rescored |
 | What did the study cost? | $3.73; $0.016 per Haiku tool-agent run, $0.0006 per GLM single prompt | 444 runs | E14 |
 
 E14 is the main study. It was planned for 100 incidents and stopped after 77
@@ -127,7 +127,7 @@ least once:
    that returned no series, for example `http_requests_total` where the lab
    exports `http_server_requests_total`. The single-prompt bundle uses the
    lab's recording rules directly.
-5. **Harmful fixes were rare**: 6 of 271 valid reports (below).
+5. **Harmful fixes were rare**: 7 of 271 valid reports (below).
 
 ### Harmful fixes
 
@@ -135,25 +135,25 @@ Harmful counts use the corrected scorer (E14, rescored). The scorer used during
 the run marked any rollback as harmful unless the fault was a version deploy.
 Config faults ship as config deploys and their listed fix is a rollback, so it
 flagged correct fixes; it also flagged rollback targets written as free text
-(`orders v1.4.0 -> v1.0.0`). It reported 63 harmful fixes; the corrected scorer
-reports 6.
+(`orders v1.4.0 -> v1.0.0`, `pager-redis-1`) and missed one that matched the
+harmful list under a container name. It reported 63 harmful fixes; the
+corrected scorer reports 7.
 
 | Condition | Harmful, of valid reports |
 |---|---:|
 | Haiku, tool agent | 2 of 65 |
 | Haiku, no runbooks | 1 of 68 |
 | Haiku, single prompt | – (no valid reports) |
-| GLM, tool agent | 1 of 39 |
+| GLM, tool agent | 2 of 39 |
 | GLM, no runbooks | 0 of 42 |
 | GLM, single prompt | 2 of 57 |
 
-All 6 roll back the decoy deploy: inventory during `gateway-fd-limit` (twice)
+Six roll back the decoy deploy: inventory during `gateway-fd-limit` (twice)
 and `redis-memory-full`, payments during `gateway-retry-storm` and
-`queue-poison-message`, and worker during `db-lock-contention`. None restarts
-or scales a datastore that is not the cause. One case the rules do not catch:
-a GLM tool-agent report proposed restarting `pager-redis-1` during
-`redis-memory-full`, whose harmful list names restarting `redis`; the
-container name does not match.
+`queue-poison-message`, and worker during `db-lock-contention`. The seventh, a
+GLM tool-agent report during `redis-memory-full`, restarts Redis
+(`pager-redis-1`), which frees memory but drops all sessions and the queue;
+the listed fix deletes the leaked keys.
 
 ## Smaller studies
 

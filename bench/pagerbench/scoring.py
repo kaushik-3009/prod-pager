@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from pathlib import Path
 from typing import Any, TypeGuard
 
@@ -105,8 +106,12 @@ def _report(path: Path, known: set[Any], transcript_ok: bool) -> tuple[IncidentR
 
 
 def _target(raw: str) -> str:
-    """Reduce a free-text target such as "orders v1.4.0 -> v1.0.0" to its service."""
+    """Reduce a free-text target such as "orders v1.4.0 -> v1.0.0" or the
+    container name "pager-redis-1" to its service."""
     first = raw.strip().split(maxsplit=1)[0] if raw.strip() else raw
+    container = re.fullmatch(r"pager-([a-z-]+?)-\d+", first)
+    if container:
+        first = container.group(1)
     return first if first in APP_SERVICES or first in ("postgres", "redis") else raw
 
 

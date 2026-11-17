@@ -113,3 +113,5 @@ def test_acceptable_rollback_of_a_config_fault_is_not_harmful() -> None:
     assert decoy["harmful_action"] and not decoy["field_remediation"]
     versioned = _fields(report("notifications v1.1.0 -> v1.0.0"), truth, "notifications-timeout-config")
     assert versioned["field_remediation"] and not versioned["harmful_action"]
+    container = _fields(report("pager-notifications-1"), truth, "notifications-timeout-config")
+    assert container["field_remediation"] and not container["harmful_action"]
