@@ -5,8 +5,14 @@ PROM_IMAGE := prom/prometheus:v3.5.0
 AM_IMAGE := prom/alertmanager:v0.28.1
 PY := .venv/bin/python
 
-.PHONY: help build image certs up up-ui down nuke ps mem smoke test-integration test-unit test-py test-rules \
-	lint typecheck check-config reset faults detect load bench-load bench score
+FAULTS ?= db-missing-index
+REPS ?= 1
+SEED ?= 1
+BACKEND ?= anthropic
+MODEL ?=
+
+.PHONY: help build image certs up up-ui down nuke ps mem smoke faults detect eval score reset load \
+	test test-agent test-integration lint typecheck check-config
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -20,7 +26,7 @@ image: build ## build pager-sut:dev from the host-built binary
 certs: ## lab CA + provider TLS cert (idempotent)
 	$(PY) -m pagerbench certs
 
-up: image certs ## start SUT + observability (no Grafana)
+up: image certs ## start the lab: SUT + observability (no Grafana)
 	$(COMPOSE) up -d --wait --wait-timeout 180
 
 up-ui: image certs ## same, plus Grafana on :3000
@@ -32,71 +38,56 @@ down: ## stop and remove containers (keeps volumes)
 nuke: ## stop and delete this project's volumes (fresh seed next time)
 	$(COMPOSE) --profile ui down --volumes
 
-ps:
+ps: ## container status
 	$(COMPOSE) ps
 
 mem: ## per-container memory snapshot
 	@docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}' | sort
 
-smoke: ## request flow + metrics + trace + logs against the running stack
-	python3 tests/integration/smoke.py
-
-test-integration: ## smoke + stop-a-service alert check
-	python3 tests/integration/smoke.py --alert
-
-test-unit: ## Go + Python unit tests + alert-rule unit tests
-	cd sut && go test -count=1 ./...
-	$(MAKE) test-py
-	$(MAKE) test-rules
-
-test-py: ## Python (bench) unit tests
-	.venv/bin/pytest -q
-
-test-agent: ## agent tests (stubbed LLM and recorded transcripts; no network, no Docker)
-	.venv/bin/pytest -q agent/tests
-
-test-rules: ## promtool unit tests for SLO alert rules
-	docker run --rm --entrypoint promtool -v $(PWD)/deploy/prometheus:/p:ro -w /p/tests $(PROM_IMAGE) test rules slo_test.yml
-
-lint: ## golangci-lint + ruff + config validation
-	cd sut && golangci-lint run ./...
-	.venv/bin/ruff check bench agent scripts
-	.venv/bin/ruff format --check bench agent scripts
-	$(MAKE) check-config
-
-typecheck: ## go vet + mypy --strict
-	cd sut && go vet ./...
-	.venv/bin/mypy
-
-bench: ## show benchmark profiles; live runs require explicit --execute and --profile
-	$(PY) -m pagercli benchmark $(BENCH_ARGS)
-
-score: ## score existing runs offline: make score RUNS='runs/a runs/b'
-	$(PY) -m pagerbench score $(RUNS)
-
-
-
-
-
-
-check-config: ## promtool/amtool/compose validation (runs in throwaway containers)
-	docker run --rm --entrypoint promtool -v $(PWD)/deploy/prometheus:/p:ro $(PROM_IMAGE) check config /p/prometheus.yml
-	docker run --rm --entrypoint promtool -v $(PWD)/deploy/prometheus:/p:ro $(PROM_IMAGE) check rules /p/rules/slo.yml
-	docker run --rm --entrypoint amtool -v $(PWD)/deploy/alertmanager:/a:ro $(AM_IMAGE) check-config /a/alertmanager.yml
-	$(COMPOSE) config -q && echo "compose: OK"
-
-reset: ## return the running stack to baseline
-	$(PY) -m pagerbench reset
+smoke: ## request flow + metrics + trace + logs against the running lab
+	$(PY) tests/integration/smoke.py
 
 faults: ## list the fault catalogue with ground truth
 	$(PY) -m pagerbench list
 
-detect: ## inject faults and measure detection (FAULTS=all REPS=1 SEED=1)
-	$(PY) -m pagerbench run --faults $${FAULTS:-all} --reps $${REPS:-1} --seed $${SEED:-1}
+detect: ## inject faults, measure detection, no agent (FAULTS=db-missing-index REPS=1 SEED=1; FAULTS=all for every fault)
+	$(PY) -m pagerbench run --faults $(FAULTS) --reps $(REPS) --seed $(SEED)
+
+eval: ## inject a fault and let the agent investigate, then score (FAULTS, BACKEND, MODEL)
+	$(PY) -m pagerbench run --faults $(FAULTS) --reps $(REPS) --seed $(SEED) --agent llm --backend $(BACKEND) $(if $(MODEL),--model $(MODEL))
+
+score: ## score a recorded run offline: make score RUN=runs/<dir>
+	@test -n "$(RUN)" || { echo 'usage: make score RUN=runs/<dir>' >&2; exit 2; }
+	$(PY) -m pagerbench score $(RUN)
+
+reset: ## return the running lab to baseline
+	$(PY) -m pagerbench reset
 
 load: ## k6 baseline load (RATE, DURATION env)
 	k6 run -e RATE=$${RATE:-20} -e DURATION=$${DURATION:-2m} loadgen/shop.js
 
-bench-load: ## k6 run with JSON summary saved under evidence/
-	@mkdir -p evidence
-	k6 run -q -e RATE=$${RATE:-20} -e DURATION=$${DURATION:-3m} --summary-export evidence/k6-$${RATE:-20}rps-$$(git rev-parse --short HEAD).json loadgen/shop.js
+test: ## all offline tests: Python, Go, and promtool alert-rule tests
+	$(PY) -m pytest -q
+	cd sut && go test -count=1 ./...
+	docker run --rm --entrypoint promtool -v $(PWD)/deploy/prometheus:/p:ro -w /p/tests $(PROM_IMAGE) test rules slo_test.yml
+
+test-agent: ## agent tests only (scripted model, no network, no Docker)
+	$(PY) -m pytest -q agent/tests
+
+test-integration: ## smoke + stop-a-service alert check (needs `make up`)
+	$(PY) tests/integration/smoke.py --alert
+
+lint: ## ruff + golangci-lint
+	$(PY) -m ruff check bench agent scripts tests
+	$(PY) -m ruff format --check bench agent scripts tests
+	cd sut && golangci-lint run ./...
+
+typecheck: ## mypy --strict + go vet
+	$(PY) -m mypy
+	cd sut && go vet ./...
+
+check-config: ## promtool/amtool/compose validation (throwaway containers)
+	docker run --rm --entrypoint promtool -v $(PWD)/deploy/prometheus:/p:ro $(PROM_IMAGE) check config /p/prometheus.yml
+	docker run --rm --entrypoint promtool -v $(PWD)/deploy/prometheus:/p:ro $(PROM_IMAGE) check rules /p/rules/slo.yml
+	docker run --rm --entrypoint amtool -v $(PWD)/deploy/alertmanager:/a:ro $(AM_IMAGE) check-config /a/alertmanager.yml
+	$(COMPOSE) config -q && echo "compose: OK"

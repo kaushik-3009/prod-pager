@@ -1,6 +1,6 @@
 [project]
-name = "pagerbench"
-version = "0.1.0"
+name = "pager"
+version = "0.3.0"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
