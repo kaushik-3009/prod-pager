@@ -18,3 +18,4 @@ dist/
 
 # Vercel local project/account metadata
 .vercel/
+.DS_Store

@@ -4,11 +4,9 @@ COMPOSE := docker compose -f $(or $(PAGER_COMPOSE_FILE),deploy/compose.yaml)
 PROM_IMAGE := prom/prometheus:v3.5.0
 AM_IMAGE := prom/alertmanager:v0.28.1
 PY := .venv/bin/python
-VERCEL ?= vercel
-VERCEL_PROJECT ?= prod-pager
 
 .PHONY: help build image certs up up-ui down nuke ps mem smoke test-integration test-unit test-py test-rules \
-	lint typecheck check-config reset faults detect load bench-load bench score site site-image site-up site-down site-vercel
+	lint typecheck check-config reset faults detect load bench-load bench score
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -76,21 +74,10 @@ bench: ## show benchmark profiles; live runs require explicit --execute and --pr
 score: ## score existing runs offline: make score RUNS='runs/a runs/b'
 	$(PY) -m pagerbench score $(RUNS)
 
-site: ## build and validate the static portfolio; no model calls
-	$(PY) scripts/build_site.py
 
-site-image: site ## build the credential-free, non-root static website image
-	args=(); if [[ -n "$${SITE_BUILD_SECRET:-}" ]]; then args+=(--secret "id=site_ca,src=$${SITE_BUILD_SECRET}"); fi; \
-	docker build "$${args[@]}" -t pager-portfolio:$${SITE_TAG:-dev} -f deploy/site.Dockerfile dist/site
 
-site-up: site-image ## serve the portfolio privately on localhost:8088
-	docker compose -f deploy/site.compose.yaml up -d --wait
 
-site-vercel: site ## deploy the curated static website to Vercel production (requires vercel login)
-	$(VERCEL) --cwd dist/site deploy --prod --yes --project "$(VERCEL_PROJECT)" --create-if-missing
 
-site-down: ## stop the separate portfolio server
-	docker compose -f deploy/site.compose.yaml down
 
 check-config: ## promtool/amtool/compose validation (runs in throwaway containers)
 	docker run --rm --entrypoint promtool -v $(PWD)/deploy/prometheus:/p:ro $(PROM_IMAGE) check config /p/prometheus.yml

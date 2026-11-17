@@ -10,7 +10,6 @@ dependencies = [
 ]
 
 [project.scripts]
-pager = "pagercli.__main__:main"
 pagerbench = "pagerbench.__main__:main"
 pageragent = "pageragent.__main__:main"
 pagerops = "pagerops.__main__:main"
@@ -21,7 +20,6 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
     "types-redis",
-    "markdown-it-py>=3,<5",
 ]
 
 [build-system]
@@ -30,7 +28,7 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["bench", "agent"]
-include = ["pagerbench*", "pageragent*", "pagerops*", "pagercli*"]
+include = ["pagerbench*", "pageragent*", "pagerops*"]
 
 [tool.ruff]
 line-length = 110
@@ -48,7 +46,7 @@ ignore = ["S101", "S603", "S607", "S608", "S311", "S310"]  # S310: URLs are fixe
 strict = true
 python_version = "3.12"
 mypy_path = "bench:agent"
-packages = ["pagerbench", "pageragent", "pagerops", "pagercli"]
+packages = ["pagerbench", "pageragent", "pagerops"]
 
 [tool.pytest.ini_options]
 testpaths = ["bench/tests", "agent/tests"]
