@@ -318,4 +318,4 @@ env PATH=/workspace/.tools/go/bin:/workspace/.tools/k6-v2.3.0-linux-amd64:$PATH 
   - Two faults, chosen after seeing the MiMo deadlines. The reserve was removed.
 
 ---
-Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement; archive `evidence/release-checks-20261111.tar.gz` kept), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).
+Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).
