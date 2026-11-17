@@ -13,8 +13,8 @@ writes a structured report. The question the project answers is narrow:
 
 The project has three parts:
 
-1. **Lab** (`sut/`, `deploy/`): seven Go services with production-style
-   observability and SLO alerts.
+1. **Lab** (`sut/`, `deploy/`): seven Go services with metrics, logs,
+   traces and SLO alerts.
 2. **Benchmark** (`bench/pagerbench`): 26 faults with ground truth, an incident
    runner and an offline scorer.
 3. **Agent** (`agent/pageragent`): the investigator. A separate operator tool
@@ -164,6 +164,7 @@ A LangGraph state machine ([ADR-0007](adr/0007-agent-loop.md)):
 ```
 llm ──tool calls──▶ tools ──▶ llm … ──submit_report (valid)──▶ finish
  │                                    └─ invalid → error result, retry (max 3)
+ ├─ text only, no tool call ──▶ nudge ("continue with tools or submit") ──▶ llm
  └─ budget reached ──▶ one final "best current hypothesis" call ──▶ finish
 ```
 

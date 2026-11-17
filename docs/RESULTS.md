@@ -18,7 +18,10 @@ invoices.
 
 The 74-incident study (E14) is the main result. It is a partial run: it was
 planned for 100 incidents and stopped after 77 when the OpenRouter account ran
-out of credits. The 22 unrun incidents are excluded, not counted as failures.
+out of credits. Of the remaining 23, 22 never started and one (case 077) was
+cancelled before injection; none are counted as failures. The study used the
+20 faults that behave the same on any Docker host; the 6 whose severity depends
+on host CPU, memory or `docker pause` support were excluded.
 
 ## Setup
 
@@ -74,8 +77,7 @@ per-run dollar cap.
 | `db-heavy-query`, 10 → 14 DB sessions | laptop | 4 | 4 | the fault changed; the alert did not | E10 |
 | E14 incidents | cloud | 77 | 74 (p50 44.1 s, p90 122.2 s) | all 3 misses are `db-connection-hog` | E14 |
 
-Two things here are worth more than the rate. The `gateway-fd-limit` miss was
-real: a process out of file descriptors fails in `accept()`, so no server-side
+The `gateway-fd-limit` miss was real: a process out of file descriptors fails in `accept()`, so no server-side
 metric records the failure. A synthetic probe from outside fixed it
 ([ADR-0006](adr/0006-synthetic-edge-probe.md)). And when a fault did not page, the
 fault was recalibrated, never the alert threshold
@@ -118,14 +120,15 @@ once, from the transcripts):
 3. **Haiku cites evidence that does not exist.** Almost every Haiku report is
    rejected at least once for invented evidence ids. In the tool loop the model
    sees the rejection and fixes it; with a single prompt there is no second turn,
-   so none of the 74 produced a valid report. The citation check is doing real work.
+   so none of the 74 produced a valid report. Without the citation check, those
+reports would have been accepted with made-up evidence.
 4. **Agents waste queries.** Most runs issue several PromQL queries that return
-   no data (wrong metric or label names). Better tool descriptions or a metric
-   catalogue tool is the obvious next fix.
+   no data (wrong metric or label names). A metric-catalogue tool or better tool
+   descriptions is the next thing to try.
 5. **Proposed fixes are often harmful.** Between a fifth and a third of valid
    reports propose an action on the fault's harmful list, such as restarting
    Postgres for a lock problem or rolling back a service that was not deployed.
-   This is the strongest argument for keeping remediation behind human approval.
+   Remediation therefore stays behind human approval (see `pagerops`).
 
 ## Smaller studies
 
@@ -151,11 +154,11 @@ once, from the transcripts):
 
 ## Total spend
 
-About $4.07 in parsed response costs across all studies, $3.73 of it in E14.
+$4.07 in parsed response costs across all studies, $3.73 of it in E14.
 
 ## Next measurements
 
 1. Re-run the GLM tool agent with a larger request-size cap and a metric
    catalogue tool, on the same 74 incidents, to test finding 2 and 4.
-2. Finish the remaining 23 incidents of E14.
+2. Run the 23 incidents of E14 that did not run.
 3. Repeat a 10-incident subset three times to measure run-to-run variance.

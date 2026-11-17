@@ -9,27 +9,31 @@ hypothesis, and a proposed fix. Every claim in the report must cite a tool
 result by id, and the citations are checked. A separate tool lets a human
 approve the fix before anything changes.
 
-To measure it, the repo includes a seven-service Go lab with production-style
-observability and SLO alerts, 26 injectable faults with known root causes, and
+To measure it, the repo includes a seven-service Go lab with metrics, logs,
+traces and SLO burn-rate alerts, 26 injectable faults with known root causes, and
 an offline scorer.
 
 ## Results
 
-From a paired study of 74 detected incidents, each investigated by six agent
-configurations against the same live fault ([details](docs/RESULTS.md)):
+Two low-cost models, chosen to fit a small budget, on 20 of the 26 faults
+(the 6 that depend on host CPU, memory or pause behaviour were left out on the
+cloud host). 77 incidents were injected and 74 paged; each detected incident
+was investigated by six configurations against the same live fault, once each
+([details](docs/RESULTS.md)):
 
-| Configuration | Right root cause (strict) | Valid report | Harmful fix proposed | Cost per run |
+| Configuration | Right root cause, of 74 | Valid reports, of 74 | Harmful fix, of valid reports | Mean cost per run |
 |---|---:|---:|---:|---:|
 | Claude Haiku 5.5, tool agent | **42 / 74 (57%)** | 65 | 14 of 65 | $0.016 |
 | Claude Haiku 5.5, tool agent, no runbooks | 44 / 74 (59%) | 68 | 12 of 68 | $0.014 |
 | GLM-5.3-flash, single prompt | 35 / 74 (47%) | 57 | 14 of 57 | $0.0006 |
 | GLM-5.3-flash, tool agent | 14 / 74 (19%) | 39 | 12 of 39 | $0.009 |
+| GLM-5.3-flash, tool agent, no runbooks | 10 / 74 (14%) | 42 | 11 of 42 | $0.009 |
 | Claude Haiku 5.5, single prompt | 0 / 74 | 0 | – | $0.002 |
 
 What it shows:
 
-- **The best configuration gets the root cause right a bit over half the time.**
-  Runbooks made no measurable difference.
+- **The best configuration names the right service and mechanism in 57% of
+  incidents** (95% CI 45–67%). Runbooks made no measurable difference.
 - **A cheap model did better without tools.** GLM's tool loop ran out of budget
   in 45 of 74 incidents. Handed the same evidence in one prompt, it scored 2.5×
   higher at a fifteenth of the cost.
@@ -38,16 +42,17 @@ What it shows:
   rejection; in single-prompt mode there was no second turn, and no report
   survived.
 - **18–31% of valid reports proposed a harmful fix** (for example restarting
-  Postgres for a lock problem). That is why remediation needs human approval.
+  Postgres for a lock problem), so remediation stays behind human approval.
 
 On the lab side, 95 of 100 valid injections paged within a median 42 s. The
 one structural blind spot (a gateway out of file descriptors, invisible to
 server metrics) was found by the benchmark and fixed with a synthetic edge
 probe rather than by loosening alert thresholds.
 
-The study ran on one cloud host and stopped at 77 of 100 planned incidents
-when the API account ran out of credits; the lab is synthetic. Total model
-spend across every study: about $4.
+Limits: the lab is synthetic; the study ran once per incident on one cloud host
+and stopped at 77 of 100 planned incidents when the API account ran out of
+credits. See [Limits](docs/RESULTS.md#limits). Total model spend across every
+study: about $4.
 
 ## How it works
 

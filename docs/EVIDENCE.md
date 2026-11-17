@@ -2,7 +2,7 @@
 
 Every number quoted elsewhere in this repo traces to an entry here. Hosts: **laptop** is an Apple M2 with 8 GB RAM, macOS (Darwin 27.0.0), OrbStack Docker 29.8.2 (VM 8 vCPU, about 4.0 GB); **cloud** is Linux x86_64 with 5 CPUs and 34,906,004 kB memory, rootless Docker 29.9.2 that does not enforce cgroup limits (E11 onward).
 Raw archives are in `evidence/`; a SHA-256 is given where one was recorded. Costs are summed from `usage.cost_usd` in parsed provider responses, not from invoices; failed requests can be billable, and "unknown" requests keep their reservation.
-A result with no entry here is not a claim.
+A result with no entry here is not a claim. Commands are recorded exactly as run at the entry's commit; some (`make bench`, `pagerbench bench`, `scripts/*`) were removed in the November 2026 cleanup, so check out that commit to rerun them. Write-ups named below as "at tag `archive/product-0.2`" live only at that tag.
 
 ## Lab baseline (laptop, 2026-11-05)
 
