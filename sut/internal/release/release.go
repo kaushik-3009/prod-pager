@@ -1,6 +1,6 @@
 // Package release models "what code is in which version". A deploy changes
 // SERVICE_VERSION; some versions ship a regression. This is the lab stand-in
-// for building a different image per commit (ADR-0002): the deploy ledger
+// for building a different image per commit (ADR-0001): the deploy ledger
 // shows only the version bump and a plausible commit message, exactly as a
 // real deploy would, while the defect lives in the code.
 package release

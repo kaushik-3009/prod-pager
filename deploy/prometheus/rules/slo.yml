@@ -1,4 +1,4 @@
-# SLO alerting: multi-window, multi-burn-rate, time-compressed x12 (ADR-0006).
+# SLO alerting: multi-window, multi-burn-rate, time-compressed x12 (ADR-0002).
 #   Availability SLO: 99.5% non-5xx per service   -> budget 0.005
 #   Latency SLO:      99% of gateway requests < 0.5s -> budget 0.01
 #   Page fast: 14.4x over 5m AND 30s   (prod: 1h AND 5m)
@@ -33,7 +33,7 @@ groups:
           (sum by (service) (rate(http_server_requests_total{code=~"5.."}[30m]))
             or sum by (service) (rate(http_server_requests_total[30m])) * 0)
             / sum by (service) (rate(http_server_requests_total[30m]))
-      # ---- availability as seen from outside (synthetic edge probe, ADR-0012).
+      # ---- availability as seen from outside (synthetic edge probe, ADR-0006).
       # Same SLO (99.5%), different SLI: catches failures that never reach a
       # handler, so server-side counters cannot see them.
       - record: service:edge_probe_error_ratio:rate30s

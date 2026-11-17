@@ -92,7 +92,7 @@ tests:
               summary: "inventory metrics endpoint is unreachable"
               description: "Prometheus has failed to scrape inventory:8080 for 30s."
 
-  # 7. Edge probe (ADR-0012): 1 in 4 probes fails (25%) while server-side
+  # 7. Edge probe (ADR-0006): 1 in 4 probes fails (25%) while server-side
   #    counters look clean -> synthetic availability pages fast and slow.
   - interval: 5s
     input_series:

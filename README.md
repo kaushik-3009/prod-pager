@@ -1,95 +1,122 @@
-<div align="center">
-
-<img src="site/favicon.svg" alt="Pager" width="72" height="72">
-
 # Pager
 
-### Investigate incidents with the evidence in view.
+An LLM on-call agent, and the fault-injection benchmark used to measure it.
 
-Pager brings incident signals, investigation reports and their cited evidence into one workspace. Explore a replay in your browser, open the interactive workspace offline, or run a new investigation against the local lab.
+When an alert fires, Pager investigates with read-only access to metrics,
+logs, traces, deploy history, the database and runbooks, then writes a
+structured incident report: root cause, evidence for and against each
+hypothesis, and a proposed fix. Every claim in the report must cite a tool
+result by id, and the citations are checked. A separate tool lets a human
+approve the fix before anything changes.
 
-[Live site](https://prod-pager.vercel.app) · [Open the workspace](https://prod-pager.vercel.app/workspace.html) · [Download](https://prod-pager.vercel.app/#download) · [Product overview](docs/PRODUCT.md) · [Roadmap](docs/ROADMAP.md)
+To measure it, the repo includes a seven-service Go lab with production-style
+observability and SLO alerts, 26 injectable faults with known root causes, and
+an offline scorer.
 
-[![CI](https://github.com/kaushik-3009/prod-pager/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kaushik-3009/prod-pager/actions/workflows/ci.yml?query=branch%3Amain) [![Desktop builds](https://github.com/kaushik-3009/prod-pager/actions/workflows/desktop.yml/badge.svg)](https://github.com/kaushik-3009/prod-pager/actions/workflows/desktop.yml) [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Go 1.27.4](https://img.shields.io/badge/Go-1.27.4-00ADD8?logo=go)](sut/go.mod) [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python)](pyproject.toml) [![Release 0.2.0](https://img.shields.io/badge/release-0.2.0-6B5CE7)](CHANGELOG.md)
+## Results
 
-</div>
+From a paired study of 74 detected incidents, each investigated by six agent
+configurations against the same live fault ([details](docs/RESULTS.md)):
 
-## Explore Pager
+| Configuration | Right root cause (strict) | Valid report | Harmful fix proposed | Cost per run |
+|---|---:|---:|---:|---:|
+| Claude Haiku 5.5, tool agent | **42 / 74 (57%)** | 65 | 14 of 65 | $0.016 |
+| Claude Haiku 5.5, tool agent, no runbooks | 44 / 74 (59%) | 68 | 12 of 68 | $0.014 |
+| GLM-5.3-flash, single prompt | 35 / 74 (47%) | 57 | 14 of 57 | $0.0006 |
+| GLM-5.3-flash, tool agent | 14 / 74 (19%) | 39 | 12 of 39 | $0.009 |
+| Claude Haiku 5.5, single prompt | 0 / 74 | 0 | – | $0.002 |
 
-Pager makes it easier to follow an incident from its first alert to the evidence behind a proposed explanation. The workspace brings together an incident inbox, replayable event sequence, report, evidence citations and optional decision review.
+What it shows:
 
-Use the [hosted workspace](https://prod-pager.vercel.app/workspace.html) to explore seven recorded cases. Search and filter the inbox, replay evidence, switch between investigation, report and decision views, inspect citations, and export a record as Markdown or JSON. Download the [offline workspace](https://prod-pager.vercel.app/#download) to open the same interactive experience locally.
+- **The best configuration gets the root cause right a bit over half the time.**
+  Runbooks made no measurable difference.
+- **A cheap model did better without tools.** GLM's tool loop ran out of budget
+  in 45 of 74 incidents. Handed the same evidence in one prompt, it scored 2.5×
+  higher at a fifteenth of the cost.
+- **Citation checking matters.** Haiku cited evidence that did not exist in
+  nearly every incident. In the tool loop it fixed the citation after the
+  rejection; in single-prompt mode there was no second turn, and no report
+  survived.
+- **18–31% of valid reports proposed a harmful fix** (for example restarting
+  Postgres for a lock problem). That is why remediation needs human approval.
 
-Pager also includes a command-line investigation workflow for a seven-service observability lab. It gathers metrics, logs, traces, service state, deployment and feature-flag history, database activity and runbooks, then writes a structured report with evidence references. A separate operator tool supports explicit review of local rollback proposals.
+On the lab side, 95 of 100 valid injections paged within a median 42 s. The
+one structural blind spot (a gateway out of file descriptors, invisible to
+server metrics) was found by the benchmark and fixed with a synthetic edge
+probe rather than by loosening alert thresholds.
 
-## Get Pager
+The study ran on one cloud host and stopped at 77 of 100 planned incidents
+when the API account ran out of credits; the lab is synthetic. Total model
+spend across every study: about $4.
 
-Choose the workspace that fits how you want to explore:
+## How it works
 
-| Package | Download | Open it |
-|---|---|---|
-| Windows x64 | [Pager-Windows-x64.zip](https://prod-pager.vercel.app/downloads/Pager-Windows-x64.zip) | Extract and launch Pager.exe |
-| macOS Apple Silicon | [Pager-macOS-AppleSilicon.zip](https://prod-pager.vercel.app/downloads/Pager-macOS-AppleSilicon.zip) | Extract and launch Pager.app |
-| macOS Intel | [Pager-macOS-Intel.zip](https://prod-pager.vercel.app/downloads/Pager-macOS-Intel.zip) | Extract and launch Pager.app |
-| Linux x64 | [Pager-Linux-x64.tar.gz](https://prod-pager.vercel.app/downloads/Pager-Linux-x64.tar.gz) | Extract and launch Pager |
-| Offline browser workspace | [Pager-Workspace.html](https://prod-pager.vercel.app/downloads/Pager-Workspace.html) | Double-click the HTML file |
-
-The desktop launchers open the interactive workspace in your default browser and cache the workspace for offline use. The standalone HTML file opens directly in a browser and includes the recorded workspace data.
-
-## How an investigation flows
-
-```mermaid
-flowchart LR
-    A[Alert and service signals] --> B[Read-only investigator]
-    B --> C[Metrics, logs, traces, changes and runbooks]
-    C --> D[Report with evidence citations]
-    D --> E[Replay and inspect in Pager workspace]
-    D --> F[Optional typed decision review]
-    E --> G[Operator reviews proposed action]
-    G --> H[Separate local approval and guarded operation]
+```
+k6 load ─▶ 7 Go services ─▶ Prometheus / Loki / Tempo ─▶ SLO burn-rate alert
+                ▲                                              │
+     fault injected by pagerbench                              ▼
+                                         pageragent: LLM ⇄ 14 read-only tools
+                                                    │
+                                     report with cited evidence (E1, E2, …)
+                                                    │
+                          scored offline against ground truth; optional
+                          human-approved rollback via pagerops
 ```
 
-The investigator reads the available service context and records hypotheses, unknowns, cited evidence and a proposed remediation. The optional Liquid D1.1 review returns a typed `supported` or `needs_more_investigation` decision. The distinct `pagerops` workflow binds an operator decision to a report and local deployment state.
+Each incident: reset the lab, start load, pass a health gate, inject a fault
+(plus decoy changes), wait for the page, run every agent configuration against
+the same live fault, revert. Ground truth is written only after the
+investigations finish. See [DESIGN.md](docs/DESIGN.md).
 
-## What you can do
+## Quickstart
 
-- **Explore a recorded incident:** filter the inbox, replay its timeline and open cited evidence alongside the report.
-- **Compare report views:** inspect the investigation, findings and optional decision check in dedicated tabs.
-- **Export your review:** download a selected record as Markdown or JSON.
-- **Investigate a new lab alert:** run the CLI against synthetic services and observability data, then inspect and score its report offline.
-- **Review an operation separately:** prepare a local rollback proposal linked to the report and deployment state for an explicit operator decision.
-
-The product overview explains the audience and workflows. The [integrations guide](docs/INTEGRATIONS.md) covers using reports with a coding agent. The [roadmap](docs/ROADMAP.md) describes upcoming functionality.
-
-<details>
-<summary>Repository development: run the local investigation lab</summary>
-
-For repository setup and package development, see the [getting started guide](docs/GETTING_STARTED.md). The local investigation lab uses Python 3.12+, Go 1.27.4, `uv` 0.13.5 and Docker Compose. From a repository checkout:
+Requirements: Docker (Compose v2), Go 1.27, Python 3.12+, k6. The lab uses
+about 320 MiB idle and 450 MiB under baseline load (E1, E2), so it fits on an
+8 GB laptop.
 
 ```bash
-scripts/bootstrap.sh
-make up
-make smoke
-make faults
-make detect FAULTS=db-missing-index REPS=1
+scripts/bootstrap.sh           # .venv with the project and dev tools
+make up                        # build and start the lab
+make faults                    # the 26 faults and their ground truth
+make detect FAULTS=db-missing-index   # inject, wait for the page, revert
+```
+
+Run the agent on a fault (`make eval` uses OpenRouter unless `BACKEND=anthropic`):
+
+```bash
+export OPENROUTER_API_KEY=...
+make eval FAULTS=flag-new-pricing BACKEND=openrouter MODEL=z-ai/glm-5.3-flash
+make score RUN=runs/<timestamp>
 make down
 ```
 
-To run a new model-backed investigation, configure a provider key such as `OPENROUTER_API_KEY`, then use `.venv/bin/pager investigate --help` for alert and run options. Model requests can incur provider charges. Report inspection, replay and scoring are available as local workflows; see the [integrations guide](docs/INTEGRATIONS.md) for examples.
-
-For checks that use saved fixtures and do not need a live provider:
+Compare configurations on the same incidents, with a spend cap:
 
 ```bash
-make test-agent
-make test-unit
+.venv/bin/pagerbench run --faults all --agent llm --backend openrouter \
+  --model z-ai/glm-5.3-flash --strategies tool_agent,single_prompt \
+  --no-runbooks --max-cost-usd 1.00
+```
+
+Checks that need no lab or API key:
+
+```bash
+make test        # Python, Go and alert-rule unit tests
 make lint
 make typecheck
 ```
 
-</details>
+## Repository
 
-## Source and project details
+| Path | What |
+|---|---|
+| `sut/` | The seven Go services (one binary, seven roles) |
+| `deploy/` | Compose file, Prometheus rules and tests, Alertmanager, Loki, Tempo, Postgres init |
+| `bench/pagerbench/` | Fault catalogue, incident runner, scorer, CLI |
+| `bench/pagerops/` | Approval-gated rollback tool |
+| `agent/pageragent/` | The investigator: graph, tools, report schema, model clients |
+| `runbooks/` | Generic per-alert runbooks the agent can read |
+| `evidence/` | Raw results behind every number |
+| `docs/` | [Results](docs/RESULTS.md), [design](docs/DESIGN.md), [evidence ledger](docs/EVIDENCE.md), [decisions](docs/adr/README.md) |
 
-Pager is MIT licensed. The repository includes the interactive workspace, local service environment, investigator, offline scorer, operator workflow, runbooks and retained technical reports. The reference studies and supporting evidence are collected under [`docs/`](docs/).
-
-For setup and contribution guidance, see [CONTRIBUTING.md](CONTRIBUTING.md). Product and evaluation detail is available in the [evidence ledger](docs/EVIDENCE.md), [MIMO20 study](docs/MIMO20_REPORT.md) and [release status](docs/RELEASE_STATUS.md).
+MIT licensed. Third-party notices: [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).

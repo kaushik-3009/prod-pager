@@ -411,7 +411,7 @@ INFRA_FAULTS = [
         ),
         lambda _: deploys.set_infra("gateway", nofile=24),  # it uses ~25-44 under load
         lambda _: deploys.set_infra("gateway", nofile=None),
-        ("EdgeAvailabilityBurnFast", "TargetDown", "ErrorBudgetBurnFast"),  # ADR-0012
+        ("EdgeAvailabilityBurnFast", "TargetDown", "ErrorBudgetBurnFast"),  # ADR-0006
         "infra",
     ),
     Fault(

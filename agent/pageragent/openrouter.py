@@ -4,7 +4,7 @@ The agent loop speaks Anthropic-style blocks (text / tool_use / tool_result) so
 transcripts replay identically across backends. This module translates at the
 edge: Anthropic-style messages out, OpenAI-style responses back in.
 
-Routing (ADR-0014): model `z-ai/glm-5.3-flash`, provider order Relace then Morph,
+Routing (ADR-0008): model `z-ai/glm-5.3-flash`, provider order Relace then Morph,
 `allow_fallbacks: false` so a request never silently lands on a third provider
 with a different quantization. The provider that actually answered is recorded
 in every response (`provider`), because Relace serves fp4 and Morph fp8 and the

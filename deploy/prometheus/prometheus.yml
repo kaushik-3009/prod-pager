@@ -34,7 +34,7 @@ scrape_configs:
         regex: "([^:]+):.*"
         target_label: service
         replacement: "$1"
-  # Synthetic edge probe (ADR-0012): blackbox exporter GETs gateway /healthz
+  # Synthetic edge probe (ADR-0006): blackbox exporter GETs gateway /healthz
   # every 5s from outside the process, the way a client or load balancer would.
   - job_name: edge-probe
     metrics_path: /probe

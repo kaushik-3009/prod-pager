@@ -8,7 +8,7 @@ PY := .venv/bin/python
 FAULTS ?= db-missing-index
 REPS ?= 1
 SEED ?= 1
-BACKEND ?= anthropic
+BACKEND ?= openrouter
 MODEL ?=
 
 .PHONY: help build image certs up up-ui down nuke ps mem smoke faults detect eval score reset load \

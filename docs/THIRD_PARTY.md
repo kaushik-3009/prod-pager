@@ -2,8 +2,7 @@
 
 This is an offline inventory for the Pager source tree, not a complete license
 compliance determination. Pager's own code is under the [MIT license](../LICENSE).
-The intended release consists of the project source repository, sanitized HTML,
-documentation and raw evidence. Installation uses the source checkout; the Python
+The project is distributed as source. Installation uses the source checkout; the Python
 wheel alone does not include the lab's Compose files or runbooks. No third-party
 Python wheels, prebuilt Go executable or OCI
 image are currently planned for redistribution. Versions below are from `uv.lock`
@@ -191,37 +190,12 @@ may also apply. Module paths provide upstream source locators.
 | `google.golang.org/grpc` | `v1.83.2` | LICENSE, NOTICE.txt |
 | `google.golang.org/protobuf` | `v1.36.12` | LICENSE |
 
-## Build tools, service images and site
+## Build tools and service images
 
-The optional Python `dev` extra contains pytest, Ruff, mypy, types-redis and
-markdown-it-py. `markdown-it-py` is used to build the static site; its installed
-license files include notices for markdown-it. GitHub Actions, Go, k6, promtool,
-security scanners and container build tools are development or operational tools,
-not Python runtime dependencies. Their separate licenses apply when distributed.
+The `dev` extra contains pytest, Ruff, mypy and types-redis. Go, k6, promtool and
+GitHub Actions are development tools, not runtime dependencies.
 
-The lab uses separately obtained images for PostgreSQL, Redis, Prometheus,
-Alertmanager, Blackbox Exporter, Loki, Tempo and optional Grafana; see
-`deploy/compose.yaml` for configured versions. The SUT image uses Alpine and
-the optional static site image uses nginx-unprivileged on Alpine, pinned in the
-respective Dockerfiles. Images contain their own packages and license files;
-review the actual image and its upstream terms, including the applicable Redis
-server version, before redistribution. The site Dockerfile's `apk upgrade` can
-change the installed Alpine package set at build time, so the base digest alone
-does not identify every package in a built image.
-
-The site HTML, CSS and JavaScript are local project files. The inspected styles
-request locally installed or system font families (including an Inter fallback)
-and do not bundle a font or fetch one from a CDN. Repository links are navigation
-links, not bundled remote scripts. Site content includes generated synthetic lab
-case data; its inclusion is separate from third-party software licensing.
-
-## Release follow-up
-
-This inventory covers the installed runtime closure on this Linux/Python
-environment and the modules listed in the checked-in Go module file. It does not
-cover every conditional platform dependency, native wheel component, or image
-package. Those artifact-specific reviews become relevant if third-party wheels,
-a SUT binary, or images are later distributed; they are not part of the current
-source/site release scope. Confirm the project source/site itself includes the
-required attributions and review its generated artifacts before release. This
-notice is not a legal opinion or a compliance certification.
+The lab pulls separately licensed images for PostgreSQL, Redis, Prometheus,
+Alertmanager, Blackbox Exporter, Loki, Tempo and optional Grafana (versions in
+`deploy/compose.yaml`); the SUT image is built on Alpine. Review each image's
+own terms before redistributing a built image. This notice is not a legal opinion.

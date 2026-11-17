@@ -1,4 +1,4 @@
-# Synthetic edge probe (ADR-0012): an outside client hitting the front door.
+# Synthetic edge probe (ADR-0006): an outside client hitting the front door.
 # Server-side RED metrics cannot see a request that fails before the handler
 # runs (accept() errors, refused connections, resets); this can.
 modules:
