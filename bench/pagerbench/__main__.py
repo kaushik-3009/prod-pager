@@ -43,11 +43,20 @@ def _parser() -> argparse.ArgumentParser:
     g.add_argument("--strategies", type=_csv, default=["tool_agent"], help="tool_agent,single_prompt")
     g.add_argument("--no-runbooks", action="store_true", help="add a tool_agent condition without runbooks")
     g.add_argument("--max-llm-calls", type=int, default=30, help="per investigation")
-    g.add_argument("--deadline", type=float, default=180, help="seconds per investigation")
+    g.add_argument("--deadline", type=float, default=120, help="seconds per investigation")
+    g.add_argument("--max-tokens", type=int, default=4096, help="max output tokens per model request")
     g.add_argument(
         "--max-cost-usd",
         type=float,
-        help="stop the run once measured spend reaches this (needs cost-reporting backend)",
+        help="run spend cap in USD; needs a backend that reports cost per response (openrouter). "
+        "A condition runs only if spend so far plus its worst case "
+        "(max-llm-calls x max-request-cost-usd) fits under the cap",
+    )
+    g.add_argument(
+        "--max-request-cost-usd",
+        type=float,
+        default=0.015,
+        help="assumed upper bound on one request's charge, used with --max-cost-usd (default 0.015)",
     )
     p = sub.add_parser("score", help="score run directories; write scorecard.json/.md, print the table")
     p.add_argument("run_dirs", nargs="+", type=Path)
@@ -111,6 +120,8 @@ def _run(a: argparse.Namespace, ap: argparse.ArgumentParser) -> int:
         ap.error(f"unknown faults: {unknown}")
     conds: list[runner.Condition] = []
     if a.agent == "llm":
+        if a.max_cost_usd is not None and a.backend == "anthropic":
+            ap.error("--max-cost-usd needs per-response cost, which the anthropic backend does not report")
         try:
             configs = agents.conditions(
                 backend=a.backend,
@@ -120,6 +131,8 @@ def _run(a: argparse.Namespace, ap: argparse.ArgumentParser) -> int:
                 providers=a.providers,
                 max_llm_calls=a.max_llm_calls,
                 deadline_s=a.deadline,
+                max_tokens=a.max_tokens,
+                max_request_cost_usd=a.max_request_cost_usd if a.max_cost_usd is not None else None,
             )
         except ValueError as e:
             ap.error(str(e))

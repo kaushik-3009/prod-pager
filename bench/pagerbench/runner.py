@@ -82,11 +82,16 @@ class IncidentResult:
 
 @dataclass
 class SpendLedger:
-    """Sum of measured investigation cost. An unknown cost under a cap stops the run."""
+    """Sum of measured investigation cost, plus any reason the run must stop (`halt`).
+
+    An unknown cost under a cap stops the run, as does a condition whose worst-case
+    cost no longer fits under the cap.
+    """
 
     cap_usd: float | None = None
     spent_usd: float = 0.0
     unknown_cost: int = 0
+    halt: str | None = None  # out of credits, or cancelled by the operator
 
     def add(self, cost_usd: float | None) -> None:
         if cost_usd is None:
@@ -94,14 +99,42 @@ class SpendLedger:
         else:
             self.spent_usd += cost_usd
 
-    def exhausted(self) -> str | None:
+    def exhausted(self, reserve_usd: float = 0.0) -> str | None:
+        """Why the next investigation, which may cost up to `reserve_usd`, must not run."""
+        if self.halt:
+            return self.halt
         if self.cap_usd is None:
             return None
         if self.unknown_cost:
             return f"spend cap set but {self.unknown_cost} investigation(s) had unknown cost"
-        if self.spent_usd >= self.cap_usd:
-            return f"spend cap reached: ${self.spent_usd:.4f} of ${self.cap_usd:.4f}"
+        if self.spent_usd >= self.cap_usd or self.spent_usd + reserve_usd > self.cap_usd:
+            return (
+                f"spend cap: ${self.spent_usd:.4f} spent + ${reserve_usd:.4f} reserved "
+                f"exceeds ${self.cap_usd:.4f}"
+                if reserve_usd
+                else f"spend cap reached: ${self.spent_usd:.4f} of ${self.cap_usd:.4f}"
+            )
         return None
+
+
+def halt_reason(out: Path, summary: dict[str, Any]) -> str | None:
+    """A condition outcome that must stop the whole run: cancelled, or out of credits."""
+    try:
+        run = json.loads((out / "run.json").read_text())
+    except (OSError, ValueError):
+        run = {}
+    run = run if isinstance(run, dict) else {}
+    if "cancelled" in (summary.get("status"), run.get("status")):
+        return "cancelled"
+    error = run.get("error")
+    if isinstance(error, dict) and error.get("status_code") == 402:
+        return "out of credits (HTTP 402)"
+    return None
+
+
+def _reserve(c: Condition) -> float:
+    cost = c.config.get("max_cost_usd")
+    return float(cost) if isinstance(cost, int | float) else 0.0
 
 
 def investigation_cost(out: Path) -> float | None:
@@ -273,7 +306,7 @@ def investigate(
     out: dict[str, dict[str, Any]] = {}
     for c in ordered:
         path = d / "conditions" / c.id
-        stop = ledger.exhausted()
+        stop = ledger.exhausted(_reserve(c))
         if stop:
             out[c.id] = {"status": "unrun", "error": stop}
             log(f"  {c.id}: unrun ({stop})")
@@ -288,6 +321,7 @@ def investigate(
         summary["wall_s"] = round(time.time() - started, 1)
         summary["order"] = len(out)
         ledger.add(investigation_cost(path))
+        ledger.halt = ledger.halt or halt_reason(path, summary)
         out[c.id] = summary
         log(f"  {c.id}: {summary.get('status')} root_cause={summary.get('root_cause')}")
     return out
@@ -395,7 +429,8 @@ def run(
     max_cost_usd: float | None = None,
     log: Log = print,
 ) -> list[IncidentResult]:
-    """Run the plan serially. Stops on a spend cap or a stuck lab; the rest are recorded as unrun."""
+    """Run the plan serially. Stops on a spend cap, out of credits, cancellation or a stuck lab;
+    the rest are recorded as unrun."""
     specs = plan(fault_ids, reps, seed)
     out_dir.mkdir(parents=True, exist_ok=False)
     args = {
@@ -412,8 +447,9 @@ def run(
     results: list[IncidentResult] = []
     broken = 0
     stop: str | None = None
+    cheapest = min((_reserve(c) for c in conditions), default=0.0)
     for s in specs:
-        stop = stop or ledger.exhausted()
+        stop = stop or ledger.exhausted(cheapest)
         if stop:
             _append(
                 out_dir / "results.jsonl",

@@ -30,9 +30,15 @@ def conditions(
     providers: str | None = None,
     effort: str = "medium",
     max_llm_calls: int = 30,
-    deadline_s: float = 180,
+    deadline_s: float = 120,
+    max_tokens: int = 4096,
+    max_request_cost_usd: float | None = None,
 ) -> list[dict[str, Any]]:
-    """Cross models with strategies; `no_runbooks` adds a tool_agent-without-runbooks arm per model."""
+    """Cross models with strategies; `no_runbooks` adds a tool_agent-without-runbooks arm per model.
+
+    With `max_request_cost_usd`, each investigation is capped at `max_llm_calls` such requests
+    (`max_cost_usd`), which the runner reserves against the run's spend cap before starting it.
+    """
     unknown = sorted(set(strategies) - set(STRATEGIES))
     if unknown or not strategies:
         raise ValueError(f"strategies must be a non-empty subset of {STRATEGIES}, got {strategies}")
@@ -48,6 +54,9 @@ def conditions(
             "runbooks": runbooks,
             "max_llm_calls": max_llm_calls,
             "deadline_s": deadline_s,
+            "max_tokens": max_tokens,
+            "max_request_cost_usd": max_request_cost_usd,
+            "max_cost_usd": None if max_request_cost_usd is None else max_llm_calls * max_request_cost_usd,
         }
         for model in models
         for strategy, runbooks in arms
@@ -63,7 +72,18 @@ def make_agent_fn(config: dict[str, Any]) -> AgentFn:
     from pageragent import Budget, investigate, make_model
 
     providers = tuple(config["providers"].split(",")) if config.get("providers") else None
-    model = make_model(config["backend"], config.get("model"), config.get("effort", "medium"), providers)
+    model = make_model(
+        config["backend"],
+        config.get("model"),
+        config.get("effort", "medium"),
+        providers,
+        max_tokens=config.get("max_tokens", 4096),
+    )
+    budget = Budget(
+        max_llm_calls=config["max_llm_calls"],
+        max_cost_usd=config.get("max_cost_usd"),
+        max_request_cost_usd=config.get("max_request_cost_usd"),
+    )
 
     def run(alerts: list[dict[str, Any]], out: Path, incident_id: str) -> dict[str, Any]:
         state = investigate(
@@ -73,7 +93,7 @@ def make_agent_fn(config: dict[str, Any]) -> AgentFn:
             model,
             strategy=config["strategy"],
             runbooks=config["runbooks"],
-            budget=Budget(max_llm_calls=config["max_llm_calls"]),
+            budget=budget,
             deadline_s=config["deadline_s"],
         )
         report = state["report"]
@@ -84,6 +104,7 @@ def make_agent_fn(config: dict[str, Any]) -> AgentFn:
             "remediation": report["remediation"] if report else None,
             "confidence": report["confidence"] if report else None,
             "usage": state["usage"],
+            "error": state["error"],
             "ttd_s": round((state["finished_at"] or state["started_at"]) - state["started_at"], 1),
         }
 

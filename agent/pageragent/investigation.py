@@ -37,7 +37,7 @@ def investigate(
     runbooks: bool = True,
     budget: Budget | None = None,
     checkpoint: Path | None = None,
-    deadline_s: float | None = 180,
+    deadline_s: float | None = 120,
 ) -> State:
     """Investigate one alert group and write transcript.jsonl, run.json and report.json to `out`.
 

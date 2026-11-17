@@ -71,3 +71,58 @@ def test_cli_rejects_unknown_faults(capsys):
     with pytest.raises(SystemExit):
         main(["run", "--faults", "no-such-fault"])
     assert "unknown faults" in capsys.readouterr().err
+
+
+def test_cli_rejects_spend_cap_without_per_response_cost(capsys, monkeypatch):
+    from pagerbench import runner
+
+    monkeypatch.setattr(runner, "run", lambda *a, **kw: pytest.fail("must not touch the lab"))
+    with pytest.raises(SystemExit):
+        main(["run", "--faults", "redis-paused", "--agent", "llm", "--max-cost-usd", "1"])
+    assert "--max-cost-usd needs per-response cost" in capsys.readouterr().err
+
+
+def test_agent_condition_defaults_match_recorded_study(monkeypatch):
+    from pagerbench.__main__ import _parser
+
+    a = _parser().parse_args(["run"])
+    assert (a.deadline, a.max_tokens, a.max_request_cost_usd) == (120, 4096, 0.015)
+
+    import pageragent
+
+    built, budgets = [], []
+    monkeypatch.setattr(
+        pageragent, "make_model", lambda *args, **kw: built.append(kw) or pageragent.ScriptedModel([])
+    )
+
+    def fake_investigate(*args, **kw):
+        budgets.append(kw["budget"])
+        return {
+            "status": "complete",
+            "report": None,
+            "usage": {},
+            "error": None,
+            "started_at": 0,
+            "finished_at": 1,
+        }
+
+    monkeypatch.setattr(pageragent, "investigate", fake_investigate)
+    capped, uncapped = (
+        agents.conditions(
+            backend="openrouter",
+            models=[None],
+            strategies=["tool_agent"],
+            no_runbooks=False,
+            max_llm_calls=20,
+            max_request_cost_usd=per_request,
+        )[0]
+        for per_request in (0.015, None)
+    )
+    assert capped["deadline_s"] == 120 and capped["max_tokens"] == 4096
+    assert capped["max_cost_usd"] == pytest.approx(0.3) and uncapped["max_cost_usd"] is None
+    for config in (capped, uncapped):
+        agents.make_agent_fn(config)([], None, "i")
+    assert built == [{"max_tokens": 4096}] * 2
+    assert (budgets[0].max_cost_usd, budgets[0].max_request_cost_usd) == (pytest.approx(0.3), 0.015)
+    assert (budgets[1].max_cost_usd, budgets[1].max_request_cost_usd) == (None, None)
+    assert budgets[0].max_llm_calls == 20

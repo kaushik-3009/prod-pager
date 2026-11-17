@@ -66,11 +66,12 @@ def lab(monkeypatch):
 PLAN = runner.plan
 
 
-def agent_writing(status, cost, seen):
+def agent_writing(status, cost, seen, error=None):
     def fn(alerts, out, incident_id):
         # I3: ground truth must not exist anywhere in the incident while an agent runs.
         seen.append((out.name, (out.parents[1] / "ground_truth.json").exists(), alerts))
-        (out / "run.json").write_text(json.dumps({"status": status, "usage": {"cost_usd": cost}}))
+        run = {"status": status, "usage": {"cost_usd": cost}, "error": error}
+        (out / "run.json").write_text(json.dumps(run))
         return {"status": status, "usage": {"cost_usd": cost, "llm_calls": 1}}
 
     return fn
@@ -162,3 +163,59 @@ def test_unknown_cost_under_a_cap_stops_the_run(tmp_path):
     assert ledger.exhausted() and "unknown cost" in ledger.exhausted()
     assert runner.investigation_cost(tmp_path / "missing") == 0.0
     assert runner.SpendLedger().exhausted() is None
+
+
+def _run_two_incidents(out, conds, max_cost_usd=None):
+    runner.run(
+        ["flag-new-pricing", "redis-paused"],
+        reps=1,
+        seed=7,
+        out_dir=out,
+        hold_s=0,
+        detect_timeout_s=60,
+        conditions=conds,
+        max_cost_usd=max_cost_usd,
+        log=lambda _: None,
+    )
+    return [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
+
+
+@pytest.mark.parametrize(
+    "status,error,reason",
+    [
+        (
+            "failed",
+            {"type": "ModelError", "status_code": 402, "message": "HTTP 402"},
+            "out of credits (HTTP 402)",
+        ),
+        ("cancelled", None, "cancelled"),
+    ],
+)
+def test_out_of_credits_or_cancel_stops_the_run(lab, tmp_path, status, error, reason):
+    seen = []
+    conds = [
+        runner.Condition({"id": "a", "model": "m"}, agent_writing(status, 0.0, seen, error)),
+        runner.Condition({"id": "b", "model": "m"}, agent_writing("complete", 0.0, seen)),
+    ]
+    first, second = _run_two_incidents(tmp_path / "run", conds)
+    assert len(seen) == 1
+    statuses = {k: v["status"] for k, v in first["conditions"].items()}
+    assert statuses == {"a": status, "b": "unrun"}
+    assert first["conditions"]["b"]["error"] == reason
+    assert second["status"] == "unrun" and second["error"] == reason
+
+
+def test_spend_cap_reserves_each_conditions_worst_case(lab, tmp_path):
+    seen = []
+    conds = [
+        runner.Condition(
+            {"id": "a", "model": "m", "max_cost_usd": 0.03}, agent_writing("complete", 0.03, seen)
+        ),
+        runner.Condition(
+            {"id": "b", "model": "m", "max_cost_usd": 0.03}, agent_writing("complete", 0.01, seen)
+        ),
+    ]
+    first, second = _run_two_incidents(tmp_path / "run", conds, max_cost_usd=0.05)
+    assert len(seen) == 1  # 0.03 spent + 0.03 reserved would exceed 0.05
+    assert first["conditions"]["b"]["status"] == "unrun" and "spend cap" in first["conditions"]["b"]["error"]
+    assert second["status"] == "unrun" and "spend cap" in second["error"]

@@ -39,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-cost-usd", type=float)
     p.add_argument("--max-request-cost-usd", type=float, help="upper bound on provider charge per request")
     p.add_argument("--checkpoint", help="SQLite checkpoint file (resume on rerun)")
-    p.add_argument("--deadline-s", type=float, default=180, help="total investigation deadline in seconds")
+    p.add_argument("--deadline-s", type=float, default=120, help="total investigation deadline in seconds")
     a = ap.parse_args(argv)
 
     alerts = json.loads(Path(a.alerts).read_text())
