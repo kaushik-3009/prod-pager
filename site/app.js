@@ -22,19 +22,6 @@ const STATUS = {
   crashed: "crashed",
   not_started: "not started",
 };
-const STORIES = {
-  "014": {
-    label: "A correct diagnosis",
-    intro:
-      "A product manager turns on the <code>new_pricing</code> flag, which breaks pricing for a quarter of products and fails orders. Three seconds later an unrelated <code>notifications</code> deploy lands as a decoy. Haiku finds the flag, rules out the deploy, and proposes turning the flag off.",
-  },
-  "030": {
-    label: "A wrong one",
-    intro:
-      "Here Pager gets it wrong. The gateway runs out of file descriptors. Server-side metrics stay clean; only the synthetic edge probe fails. Two seconds after the first alert, a harmless <code>inventory</code> deploy lands. Haiku blames the deploy and proposes rolling back inventory, which would not have helped.",
-  },
-};
-
 async function load(path) {
   const res = await fetch(path);
   if (!res.ok) throw new Error(`${path}: ${res.status}`);
@@ -180,24 +167,451 @@ function matrix(study) {
   $("#matrix").innerHTML = head + rows;
 }
 
-/* ---------- replay ---------- */
+/* ---------- evidence renderers ---------- */
 const args = (input) =>
   Object.entries(input || {})
     .map(([k, v]) => `${k}=${typeof v === "string" ? v : JSON.stringify(v)}`)
     .join(" ");
 
+const TITLES = {
+  alerts_active: "Firing alerts",
+  dependency_health: "Service health",
+  recent_changes: "Recent changes",
+  logs_search: "Logs",
+  db_activity: "Database activity",
+  feature_flags: "Feature flags",
+  trace_get: "Trace",
+  traces_search: "Trace search",
+  promql_range: "Metrics query",
+  promql_instant: "Metrics query",
+  container_describe: "Container",
+  runbook_search: "Runbook search",
+  runbook_read: "Runbook",
+};
+
+const lines = (t) => t.replace(/\n…$/, "").split("\n");
+const row = (i, html, cls = "") => `<div class="ev-row ${cls}" style="--i:${i}">${html}</div>`;
+const empty = (msg) => `<div class="ev-empty">${esc(msg)}</div>`;
+
+function rDependency(text) {
+  const rows = [];
+  for (const l of lines(text)) {
+    if (l.startsWith("legend") || /^\s+service\s/.test(l)) continue;
+    const flag = l.startsWith("!");
+    const t = l.slice(2).trim().split(/\s+/);
+    if (t.length < 6) continue;
+    const [svc, up, rps, err, p99, edge] = t;
+    const e = parseFloat(err);
+    let st = ["healthy", "ok"];
+    if (up === "0" || (isNaN(Number(up)) && up !== "running")) st = ["down", "bad"];
+    else if (edge === "0") st = ["probe failing", "bad"];
+    else if (e > 5) st = ["failing", "bad"];
+    else if (flag) st = ["degraded", "warn"];
+    rows.push({ svc, rps, err, p99, e: isNaN(e) ? null : e, st, infra: up === "running" });
+  }
+  if (!rows.length) return null;
+  const rank = { bad: 0, warn: 1, ok: 2 };
+  rows.sort((a, b) => rank[a.st[1]] - rank[b.st[1]] || (a.st[1] === "ok" ? 0 : (b.e || 0) - (a.e || 0)));
+  const max = Math.max(20, ...rows.map((r) => r.e || 0));
+  const bad = rows.filter((r) => r.st[1] !== "ok").length;
+  const head = `<div class="ev-sum">${bad ? `<b class="bad">${bad} unhealthy</b>` : `<b class="ok">all healthy</b>`} of ${rows.length} components</div>
+    <div class="ev-row ev-th"><span>Service</span><span>Status</span><span>Error rate</span><span class="r">p99</span></div>`;
+  return (
+    head +
+    rows
+      .map((r, i) =>
+        row(
+          i,
+          `<code>${esc(r.svc)}</code><span class="pill ${r.st[1]}">${esc(r.st[0])}</span>
+           <span class="ev-meter">${r.e === null ? `<span class="muted">${r.infra ? "running" : "–"}</span>` : `<span class="trk"><i class="${r.st[1]}" style="width:${Math.max(1.5, (100 * r.e) / max)}%"></i></span><span class="v">${esc(r.err)}%</span>`}</span>
+           <span class="r">${r.p99 === "-" ? "–" : `${esc(r.p99)} ms`}</span>`,
+          `ev-health ${r.st[1] === "ok" ? "dim" : ""}`,
+        ),
+      )
+      .join("")
+  );
+}
+
+function rChanges(text) {
+  const out = [];
+  for (const l of lines(text).slice(1)) {
+    const m = l.match(/^(\S+) (\S+)\s+(deploy|flag)\s+(.*)$/);
+    if (!m) continue;
+    const time = m[2].replace("Z", "");
+    if (m[3] === "deploy") {
+      const d = m[4].match(/^(\S+)\s+(\S+)->(\S+) by (\S+?):\s*(.*)$/);
+      if (!d) continue;
+      out.push(`<div class="ev-hunk"><span>@@</span> ${esc(time)} · deploy by ${esc(d[4])} · ${esc(d[5])}</div>
+        <div class="dl del"><span class="g">−</span><span>${esc(d[1])} ${esc(d[2])}</span></div>
+        <div class="dl add"><span class="g">+</span><span>${esc(d[1])} ${esc(d[3])}</span></div>`);
+    } else {
+      const f = m[4].match(/^(\S+)=(\S+) by (\S+)/);
+      if (!f) continue;
+      out.push(`<div class="ev-hunk"><span>@@</span> ${esc(time)} · flag by ${esc(f[3])}</div>
+        <div class="dl add"><span class="g">+</span><span>${esc(f[1])} = ${esc(f[2])}</span></div>`);
+    }
+  }
+  if (!out.length) return null;
+  return `<div class="ev-sum">${esc(lines(text)[0])}</div><div class="ev-diff">${out.map((h, i) => `<div class="ev-row" style="--i:${i * 2}">${h}</div>`).join("")}</div>`;
+}
+
+function rLogs(text) {
+  const ls = lines(text);
+  if (/^no log lines/.test(ls[0])) return empty(ls[0]);
+  const tpl = ls.map((l) => l.match(/^\s+(\d+)x (.+?)  e\.g\./)).filter(Boolean);
+  if (!tpl.length) return null;
+  const max = Math.max(...tpl.map((m) => Number(m[1])));
+  const recent = ls.filter((l) => l.startsWith("recent:")).slice(0, 4);
+  return `<div class="ev-sum">${esc(ls[0])}</div>
+    ${tpl
+      .map((m, i) =>
+        row(
+          i,
+          `<span class="ev-count">${esc(m[1])}×</span><span class="ev-meter"><span class="trk"><i class="${/fail|error/i.test(m[2]) ? "bad" : "ok"}" style="width:${(100 * Number(m[1])) / max}%"></i></span></span><code>${esc(m[2])}</code>`,
+          "ev-tpl",
+        ),
+      )
+      .join("")}
+    ${recent.length ? `<div class="ev-sub">Latest lines</div>${recent.map((l, i) => {
+      const m = l.match(/^recent: (\w+) (?:trace_id=(\w+) )?(.*)$/) || [];
+      return row(tpl.length + i, `<span class="lvl ${esc((m[1] || "").toLowerCase())}">${esc(m[1] || "")}</span><code class="muted">${m[2] ? esc(m[2].slice(0, 8)) + "…" : ""}</code><span>${esc(m[3] || l)}</span>`, "ev-log");
+    }).join("")}` : ""}`;
+}
+
+function rAlerts(text) {
+  const al = lines(text)
+    .map((l) => l.match(/^firing (\S+) \{(.*)\} since \S+?T(\d\d:\d\d:\d\d)\S* - (.*)$/))
+    .filter(Boolean);
+  if (!al.length) return null;
+  return al
+    .map((m, i) => {
+      const svc = (m[2].match(/service="([^"]+)"/) || [])[1] || "";
+      return row(i, `<span class="pill bad">firing</span><div><code>${esc(m[1])}</code> <span class="muted">${esc(svc)} · since ${esc(m[3])}</span><div class="ev-desc">${esc(m[4])}</div></div>`, "ev-alert");
+    })
+    .join("");
+}
+
+function rTrace(text) {
+  const ls = lines(text);
+  const spans = [];
+  for (const l of ls.slice(1)) {
+    if (/^slowest/.test(l)) break;
+    const m = l.match(/^(\s*)(\S+) (.+?) ([\d.]+)ms (error|unset|ok)(?: msg="(.*)")?$/);
+    if (m) spans.push({ depth: m[1].length / 2, svc: m[2], name: m[3], ms: Number(m[4]), err: m[5] === "error", msg: m[6] });
+  }
+  if (!spans.length) return null;
+  const root = Math.max(...spans.map((s) => s.ms), 0.001);
+  const shown = spans.slice(0, 14);
+  return `<div class="ev-sum">${esc(ls[0].replace(/^trace (\w{8})\w+/, "trace $1…"))}</div>
+    ${shown
+      .map((s, i) =>
+        row(
+          i,
+          `<span class="sp-name" style="padding-left:${s.depth * 10}px"><b>${esc(s.svc)}</b> ${esc(s.name)}${s.msg ? ` <span class="bad">${esc(s.msg)}</span>` : ""}</span>
+           <span class="sp-bar"><i class="${s.err ? "bad" : "ok"}" style="width:${Math.max(1.5, (100 * s.ms) / root)}%"></i></span>
+           <span class="r">${s.ms >= 100 ? Math.round(s.ms) : s.ms} ms</span>`,
+          "ev-span",
+        ),
+      )
+      .join("")}
+    ${spans.length > shown.length ? `<div class="ev-sub">+ ${spans.length - shown.length} more spans</div>` : ""}`;
+}
+
+function rContainer(text) {
+  const kv = [];
+  for (const l of lines(text).slice(1)) {
+    const m = l.match(/^([a-z_]+): (.*)$/);
+    if (m) kv.push([m[1], m[2]]);
+  }
+  if (!kv.length) return null;
+  const pick = (k) => (kv.find(([a]) => a === k) || [])[1];
+  const state = pick("state") || "";
+  const started = (state.match(/started_at=\S+?T(\d\d:\d\d:\d\d)/) || [])[1];
+  const items = [
+    ["Container", pick("name")],
+    ["State", (state.match(/status=(\w+)/) || [])[1] + (state.includes("oom_killed=True") ? ", OOM-killed" : "")],
+    ["Started", started],
+    ["Restarts", (state.match(/restart_count=(\d+)/) || [])[1]],
+    ["Memory limit", pick("memory_limit")],
+    ["Open-file limit", pick("ulimits")],
+    ["Usage", pick("stats")],
+  ].filter(([, v]) => v);
+  return items
+    .map(([k, v], i) => row(i, `<span class="muted">${esc(k)}</span><code>${esc(v === "-" ? "default" : v)}</code>`, `ev-kv ${k === "Open-file limit" && v !== "-" ? "hl" : ""}`))
+    .join("");
+}
+
+function rFlags(text) {
+  const ls = lines(text).slice(1);
+  const rows = ls.map((l) => l.split(/\s+/)).filter((t) => t.length >= 5);
+  if (!rows.length) return null;
+  return rows
+    .map((t, i) => {
+      const changed = t[4] !== "bootstrap";
+      return row(i, `<code>${esc(t[0])}</code><span class="pill ${t[1] === "true" ? "warn" : "off"}">${t[1] === "true" ? "on" : "off"}</span><span class="muted">${changed ? `changed ${esc(t[3].replace(/:\d\dZ$/, ""))} by ${esc(t[4])}` : "unchanged"}</span>`, `ev-flag ${changed ? "hl" : ""}`);
+    })
+    .join("");
+}
+
+function rDb(text) {
+  const c = text.match(/connections: (\d+) client backends.*?max_connections (\d+)/);
+  const b = text.match(/blocked: (\d+)/);
+  if (!c) return null;
+  return [
+    ["Connections", `${c[1]} of ${c[2]}`],
+    ["Blocked on locks", b ? b[1] : "?"],
+    ["Long-running queries", /\(none\)/.test(text) ? "none" : "see raw"],
+  ]
+    .map(([k, v], i) => row(i, `<span class="muted">${k}</span><code>${esc(v)}</code>`, "ev-kv"))
+    .join("");
+}
+
+const RENDER = {
+  dependency_health: rDependency,
+  recent_changes: rChanges,
+  logs_search: rLogs,
+  alerts_active: rAlerts,
+  trace_get: rTrace,
+  container_describe: rContainer,
+  feature_flags: rFlags,
+  db_activity: rDb,
+};
+
+function evidence(s, view, extra = "") {
+  let body = null;
+  if (view !== "raw") {
+    if (/^no series/.test(s.text)) body = empty("No series. The query matched no metrics in this lab.");
+    else if (RENDER[s.name]) {
+      try {
+        body = RENDER[s.name](s.text);
+      } catch (e) {
+        body = null;
+      }
+    }
+  }
+  const visual = body !== null;
+  const canVisual = view === "raw" ? true : visual;
+  return `<div class="ev" data-eid="${esc(s.id)}">
+    <div class="ev-head">
+      <span class="eid">${esc(s.id)}</span>
+      <b>${esc(TITLES[s.name] || s.name)}</b>
+      <code class="muted ev-tool">${esc(s.name)}</code>
+      ${canVisual && (visual || view === "raw") && RENDER[s.name] ? `<span class="ev-tabs" role="group" aria-label="View"><button data-view="visual" aria-pressed="${visual}">View</button><button data-view="raw" aria-pressed="${!visual}">Raw</button></span>` : ""}
+    </div>
+    ${args(s.input) ? `<div class="ev-args">${esc(args(s.input))}</div>` : ""}
+    <div class="ev-body">${visual ? body : `<pre>${esc(s.text)}</pre>`}</div>
+    ${extra}
+  </div>`;
+}
+
 function citations(report) {
   const out = {};
-  const add = (ids, where) =>
-    (ids || []).forEach((id) => (out[id] = [...new Set([...(out[id] || []), where])]));
+  const add = (ids, where) => (ids || []).forEach((id) => (out[id] = [...new Set([...(out[id] || []), where])]));
   (report.hypotheses || []).forEach((h, i) => {
     add(h.evidence_for, `hypothesis ${i + 1}`);
     add(h.evidence_against, `hypothesis ${i + 1}`);
   });
-  add(report.remediation?.evidence_refs, "fix");
+  add(report.remediation?.evidence_refs, "the fix");
   return out;
 }
 
+/* ---------- the five-step story ---------- */
+const ICON = {
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  fork: '<circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="12" cy="19" r="2.2"/><path d="M6 8.2v1.3c0 2 1.5 3.5 3.5 3.5h5c2 0 3.5-1.5 3.5-3.5V8.2M12 13v3.8"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  doc: '<path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5V8h4M10 12h5M10 15.5h5"/>',
+  x: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>',
+};
+const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
+
+const STORIES = {
+  "014": {
+    beats: [
+      { icon: "bell", tone: "bad", title: "The page fires", cites: ["E1"], at: 0,
+        text: "orders is burning its error budget: 16.9% of requests fail, and gateway, which calls it, follows." },
+      { icon: "search", tone: "info", title: "Pager looks around", cites: ["E2", "E1"],
+        text: "Its first move checks alerts, service health and recent changes at once. Two services are unhealthy: orders, and gateway in front of it." },
+      { icon: "fork", tone: "warn", title: "Two suspects", cites: ["E3", "E6"],
+        text: "Two changes landed three seconds apart, just before the alert: a notifications deploy and the new_pricing feature flag." },
+      { icon: "check", tone: "good", title: "The evidence picks one", cites: ["E21", "E2"],
+        text: "notifications is healthy and not on the orders path. Orders logged “pricing failed” 324 times in five minutes." },
+      { icon: "doc", tone: "good", title: "A cited report", cites: ["E3", "E6", "E21"], end: true,
+        text: "Root cause: orders / feature_flag. Proposed fix: turn new_pricing off, which waits for a human. Scored correct against ground truth." },
+    ],
+  },
+  "030": {
+    beats: [
+      { icon: "bell", tone: "bad", title: "The page fires", cites: ["E2"], at: 0,
+        text: "The external probe for gateway starts failing. No server-side error alert fires." },
+      { icon: "search", tone: "info", title: "Everything looks healthy", cites: ["E1"],
+        text: "Every service reports 0% errors. Only gateway's edge probe is failing, so the problem sits at the front door." },
+      { icon: "eye", tone: "warn", title: "The answer, in plain sight", cites: ["E4"],
+        text: "gateway was restarted at 12:01:13 with an open-file limit of 24. That is the cause. Pager read this output and moved on." },
+      { icon: "fork", tone: "warn", title: "A convincing decoy", cites: ["E3", "E19"],
+        text: "An inventory deploy landed three seconds before the page, and a failing trace shows a 2-second inventory UPDATE. Pager follows it." },
+      { icon: "x", tone: "bad", title: "Wrong, and caught", cites: ["E3", "E19"], end: true,
+        text: "Pager blamed inventory and proposed rolling it back. Scored against ground truth: wrong service and a harmful fix, which is why fixes wait for a person." },
+    ],
+  },
+};
+
+function makeStory(stories) {
+  const beatsEl = $("#beats");
+  const panel = $("#panel");
+  const playBtn = $("#story-play");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const narrow = window.matchMedia("(max-width: 900px)");
+  const panelHome = panel.parentElement;
+  const DWELL = 4200;
+  let key = "014";
+  let story;
+  let beats;
+  let tools;
+  let cur = 0;
+  let timer = null;
+  let playing = false;
+  let started = false;
+  let progressStart = 0;
+
+  function panelFor(eid, beat) {
+    const s = tools.get(eid);
+    if (!s) return;
+    const chips = beat.cites
+      .filter((id) => tools.has(id))
+      .map((id) => `<button class="cite ${id === eid ? "on" : ""}" data-cite="${esc(id)}">${esc(id)}</button>`)
+      .join("");
+    panel.innerHTML = `<div class="ev-cites"><span class="muted">Evidence for step ${cur + 1}</span>${chips}</div>${evidence(s)}`;
+    panel.dataset.eid = eid;
+  }
+  function go(n) {
+    cur = Math.max(0, Math.min(n, beats.length - 1));
+    beatsEl.querySelectorAll("li").forEach((li, i) => {
+      li.classList.toggle("done", i < cur);
+      li.classList.toggle("on", i === cur);
+      li.classList.toggle("todo", i > cur);
+    });
+    const b = beats[cur];
+    panelFor(b.cites[0], b);
+    placePanel();
+    $("#story-clock").textContent = `${b.at.toFixed(1)} s`;
+    progressStart = performance.now();
+    tick();
+  }
+  // On narrow screens the evidence sits right under the active step.
+  function placePanel() {
+    const li = beatsEl.querySelector(`li[data-n="${cur}"]`);
+    if (narrow.matches && li) li.append(panel);
+    else if (panel.parentElement !== panelHome) panelHome.append(panel);
+  }
+  function tick() {
+    const bar = $("#story-progress");
+    const base = cur / beats.length;
+    const frac = playing ? Math.min(1, (performance.now() - progressStart) / DWELL) : 1;
+    bar.style.width = `${100 * (base + frac / beats.length)}%`;
+    if (playing) requestAnimationFrame(tick);
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (!playing) return;
+    timer = setTimeout(() => {
+      if (cur < beats.length - 1) {
+        go(cur + 1);
+        schedule();
+      } else pause();
+    }, DWELL);
+  }
+  function play() {
+    playing = true;
+    playBtn.textContent = "Pause";
+    if (cur >= beats.length - 1) go(0);
+    else go(cur);
+    schedule();
+  }
+  function pause() {
+    playing = false;
+    clearTimeout(timer);
+    playBtn.textContent = cur >= beats.length - 1 ? "Replay" : "Play";
+    tick();
+  }
+
+  function show(k) {
+    key = k;
+    story = stories[k];
+    tools = new Map(story.steps.filter((s) => s.kind === "tool").map((s) => [s.id, s]));
+    let prev = 0;
+    beats = STORIES[k].beats.map((b) => {
+      const seen = Math.max(0, ...b.cites.map((id) => tools.get(id)?.at ?? 0));
+      prev = Math.max(prev, b.at ?? (b.end ? story.usage.seconds : seen));
+      return { ...b, at: prev };
+    });
+    document.querySelectorAll("[data-story]").forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.story === k)));
+    beatsEl.innerHTML = beats
+      .map(
+        (b, i) => `<li class="beat tone-${b.tone}" data-n="${i}">
+          <button class="beat-btn" data-n="${i}">
+            <span class="beat-ico">${icon(b.icon)}</span>
+            <span class="beat-txt"><span class="beat-k">Step ${i + 1} · ${b.at.toFixed(1)} s</span>
+              <b>${esc(b.title)}</b><span class="beat-p">${esc(b.text)}</span></span>
+          </button></li>`,
+      )
+      .join("");
+    $("#call-count").textContent = `· ${tools.size} calls`;
+    report(story);
+    replay.show(k);
+    go(0);
+    if (playing) schedule();
+  }
+
+  beatsEl.addEventListener("click", (e) => {
+    const n = e.target.closest(".beat-btn")?.dataset.n;
+    if (n === undefined) return;
+    pause();
+    go(Number(n));
+  });
+  panel.addEventListener("click", (e) => {
+    const id = e.target.closest("[data-cite]")?.dataset.cite;
+    if (id) return panelFor(id, beats[cur]);
+    const view = e.target.closest("[data-view]")?.dataset.view;
+    if (view) {
+      const s = tools.get(panel.dataset.eid);
+      const box = panel.querySelector(".ev");
+      if (s && box) box.outerHTML = evidence(s, view);
+    }
+  });
+  narrow.addEventListener("change", placePanel);
+  playBtn.addEventListener("click", () => (playing ? pause() : play()));
+  $("#story-restart").addEventListener("click", () => {
+    go(0);
+    play();
+  });
+  $(".story-pick").addEventListener("click", (e) => {
+    const k = e.target.closest("[data-story]")?.dataset.story;
+    if (k && k !== key) show(k);
+  });
+
+  const replay = makeReplay(stories);
+  show("014");
+  pause();
+  go(0);
+  playBtn.textContent = "Play";
+  // Start playing once the demo scrolls into view (not for reduced motion).
+  if (!reduce && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((en) => en.isIntersecting) && !started) {
+        started = true;
+        play();
+        io.disconnect();
+      }
+    }, { threshold: 0.2 });
+    io.observe($("#story"));
+  }
+  return { tools: () => tools };
+}
+
+/* ---------- full tool-call log ---------- */
 function makeReplay(stories) {
   const list = $("#steps");
   const inspector = $("#inspector");
@@ -205,10 +619,6 @@ function makeReplay(stories) {
   const holder = document.createElement("li");
   holder.className = "inspector-slot";
   const narrow = window.matchMedia("(max-width: 900px)");
-  const dialog = document.createElement("dialog");
-  dialog.className = "evidence-dialog";
-  document.body.append(dialog);
-
   let story;
   let steps = [];
   let tools = new Map();
@@ -220,10 +630,7 @@ function makeReplay(stories) {
     [...list.querySelectorAll("li[data-i]")].forEach((li) => li.classList.toggle("future", Number(li.dataset.i) >= shown));
     const last = steps[Math.min(shown, steps.length) - 1];
     $("#clock").textContent = `t = ${(last ? last.at : 0).toFixed(1)} s`;
-    // The submitted report appears once the replay reaches the end.
-    $("#report").hidden = shown < steps.length;
   }
-  // Keep the newest step in view inside the list's own scroll area (desktop only).
   function follow() {
     if (list.scrollHeight <= list.clientHeight) return;
     const li = list.querySelector(`li[data-i="${shown - 1}"]`);
@@ -241,15 +648,13 @@ function makeReplay(stories) {
       holder.append(inspector);
     }
   }
-  function inspect(eid) {
+  function inspect(eid, view) {
     const s = tools.get(eid);
     if (!s) return;
     active = eid;
     list.querySelectorAll("button.step").forEach((b) => b.classList.toggle("active", b.dataset.eid === eid));
     const citedBy = citations(story.report)[eid];
-    inspector.innerHTML = `<h3><span class="eid">${esc(s.id)}</span> ${esc(s.name)}</h3><div class="args">${esc(args(s.input)) || "no arguments"}</div><pre>${esc(s.text)}</pre>${
-      citedBy ? `<p class="cited">Cited in the report: ${esc(citedBy.join(", "))}.</p>` : ""
-    }`;
+    inspector.innerHTML = evidence(s, view, citedBy ? `<p class="cited">Cited in the report: ${esc(citedBy.join(", "))}.</p>` : "");
     place();
   }
   function stop() {
@@ -265,7 +670,6 @@ function makeReplay(stories) {
     render();
     follow();
   }
-
   function show(key) {
     stop();
     story = stories[key];
@@ -273,8 +677,6 @@ function makeReplay(stories) {
     tools = new Map(story.steps.filter((s) => s.kind === "tool").map((s) => [s.id, s]));
     shown = steps.length;
     active = null;
-    $("#story-intro").innerHTML = STORIES[key].intro;
-    document.querySelectorAll("[data-story]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.story === key)));
     list.innerHTML = steps
       .map((s, i) => {
         const t = `<span class="t">${s.at.toFixed(1)}s</span>`;
@@ -298,9 +700,8 @@ function makeReplay(stories) {
       })
       .join("");
     render();
-    const first = story.steps.find((s) => s.kind === "tool" && s.name === "dependency_health") || story.steps.find((s) => s.kind === "tool");
+    const first = story.steps.find((s) => s.kind === "tool");
     if (first) inspect(first.id);
-    report(story);
   }
 
   narrow.addEventListener("change", place);
@@ -308,17 +709,16 @@ function makeReplay(stories) {
     const b = e.target.closest("button.step");
     if (b) inspect(b.dataset.eid);
   });
-  $(".story-pick").addEventListener("click", (e) => {
-    const key = e.target.closest("[data-story]")?.dataset.story;
-    if (key) show(key);
+  inspector.addEventListener("click", (e) => {
+    const view = e.target.closest("[data-view]")?.dataset.view;
+    if (view && active) inspect(active, view);
   });
   $(".controls").addEventListener("click", (e) => {
     const action = e.target.closest("[data-replay]")?.dataset.replay;
     if (action === "play") {
       if (timer) return stop();
-      if (shown >= steps.length) shown = 0;
+      if (shown >= steps.length) (shown = 0), (list.scrollTop = 0);
       render();
-      list.scrollTop = 0;
       e.target.textContent = "Pause";
       timer = setInterval(step, 900);
     } else if (action === "next") {
@@ -331,17 +731,33 @@ function makeReplay(stories) {
       render();
     }
   });
+  return { show, tools: () => tools };
+}
+
+/* ---------- evidence dialog for report citations ---------- */
+function makeDialog(getTools) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "evidence-dialog";
+  document.body.append(dialog);
+  const open = (id, view) => {
+    const s = getTools().get(id);
+    if (!s) return;
+    dialog.innerHTML = `<form method="dialog"><div class="dlg-close"><button class="btn small">Close</button></div>${evidence(s, view)}</form>`;
+    dialog.dataset.eid = id;
+    if (!dialog.open) dialog.showModal();
+  };
   $("#report").addEventListener("click", (e) => {
     const id = e.target.closest("[data-cite]")?.dataset.cite;
-    const s = id && tools.get(id);
-    if (!s) return;
-    dialog.innerHTML = `<form method="dialog"><div class="dlg-head"><h3>${esc(s.id)} · ${esc(s.name)}</h3><button class="btn small">Close</button></div><pre>${esc(s.text)}</pre></form>`;
-    dialog.showModal();
+    if (id) open(id);
   });
   dialog.addEventListener("click", (e) => {
-    if (e.target === dialog) dialog.close();
+    if (e.target === dialog) return dialog.close();
+    const view = e.target.closest("[data-view]")?.dataset.view;
+    if (view) {
+      e.preventDefault();
+      open(dialog.dataset.eid, view);
+    }
   });
-  show("014");
 }
 
 function report(story) {
@@ -360,6 +776,7 @@ function report(story) {
   const badge = (good, yes, no, label) =>
     `<div><b class="${good ? "ok" : "bad"}">${good ? yes : no}</b><span>${label}</span></div>`;
   const el = $("#report");
+  el.hidden = false;
   el.innerHTML = `<div class="report-head"><h3>The report Pager submitted</h3><span class="muted">confidence ${esc(r.confidence)}</span></div>
     <h4>Root cause</h4>
     <p class="rc"><code>${esc(r.root_cause.service)} / ${esc(r.root_cause.mechanism)}</code> ${esc(r.root_cause.explanation)}</p>
@@ -382,9 +799,10 @@ Promise.all(["data/study.json", "data/incident-014.json", "data/incident-030.jso
     stats(study);
     results(study);
     matrix(study);
-    makeReplay({ "014": a, "030": b });
+    const story = makeStory({ "014": a, "030": b });
+    makeDialog(story.tools);
   })
   .catch((err) => {
     console.error(err);
-    $("#replay").insertAdjacentHTML("beforebegin", `<p class="muted">Could not load the study data (${esc(err.message)}).</p>`);
+    $("#story").insertAdjacentHTML("beforebegin", `<p class="muted">Could not load the study data (${esc(err.message)}).</p>`);
   });

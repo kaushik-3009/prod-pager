@@ -21,9 +21,9 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=6" />
-    <script src="theme.js?v=3"></script>
-    <script src="app.js?v=4" defer></script>
+    <link rel="stylesheet" href="styles.css?v=11" />
+    <script src="theme.js?v=11"></script>
+    <script src="app.js?v=11" defer></script>
   </head>
   <body>
     <header class="top">
@@ -80,24 +80,26 @@
             </dl>
           </div>
 
-          <figure class="page-card" aria-label="An example page and Pager's diagnosis">
-            <div class="pc-top">
-              <span class="pill firing">Firing</span>
-              <code>ErrorBudgetBurnFast</code>
-              <span class="muted pc-svc">orders</span>
+          <figure class="diff-card" aria-label="Incident 014 as Pager saw it: a flag change caused the failure, and Pager proposes reverting it">
+            <div class="dc-bar">
+              <span class="dc-alert"><span class="dc-pulse" aria-hidden="true"></span>ErrorBudgetBurnFast</span>
+              <span class="dc-meta">orders · 16.9% failing</span>
             </div>
-            <p class="pc-line">orders is failing <b>16.9%</b> of requests</p>
-            <div class="pc-sep">
-              <span class="pc-mark" aria-hidden="true"></span>
-              Pager investigated · 50 s · 21 tool calls · $0.016
+            <div class="dc-body">
+              <div class="dl hunk" style="--d:1"><span class="g">@@</span><span>recent changes <span class="chip">E3</span></span></div>
+              <div class="dl ctx" style="--d:2"><span class="g"> </span><span>deploy notifications v1.0.0 → v1.1.0 <span class="dc-note">ruled out</span></span></div>
+              <div class="dl del" style="--d:3"><span class="g">−</span><span>flag new_pricing = false</span></div>
+              <div class="dl add" style="--d:4"><span class="g">+</span><span>flag new_pricing = true <span class="dc-note">pm-console</span></span></div>
+              <div class="dl hunk" style="--d:6"><span class="g">@@</span><span>root cause <span class="chip">E6</span><span class="chip">E21</span></span></div>
+              <div class="dl ctx" style="--d:7"><span class="g"> </span><span>orders / feature_flag · 324× “pricing failed”</span></div>
+              <div class="dl hunk" style="--d:9"><span class="g">@@</span><span>proposed fix</span></div>
+              <div class="dl del" style="--d:10"><span class="g">−</span><span>flag new_pricing = true</span></div>
+              <div class="dl add" style="--d:11"><span class="g">+</span><span>flag new_pricing = false</span></div>
             </div>
-            <dl class="pc-grid">
-              <dt>Root cause</dt><dd><code>orders / feature_flag</code></dd><dd class="ok">✓</dd>
-              <dt>Evidence</dt><dd><span class="chip">E3</span><span class="chip">E6</span><span class="chip">E21</span></dd><dd></dd>
-              <dt>Proposed fix</dt><dd><code>set_flag new_pricing=false</code></dd><dd class="ok">✓</dd>
-              <dt>Decoy deploy</dt><dd><code>notifications v1.1.0</code></dd><dd class="muted">ruled out</dd>
-            </dl>
-            <p class="pc-approve"><span class="pc-wait" aria-hidden="true"></span>Proposed only. Nothing changes until a person acts on it.</p>
+            <div class="dc-foot" style="--d:13">
+              <span>50 s · 21 tool calls · $0.016</span>
+              <span class="dc-wait"><span class="dot-wait" aria-hidden="true"></span>Waiting for a human</span>
+            </div>
           </figure>
         </div>
       </section>
@@ -137,32 +139,47 @@
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">Demo</p>
-            <h2>Follow an investigation, call by call</h2>
+            <h2>Watch Pager work an incident</h2>
             <p>
-              Recorded runs of Pager on Claude Haiku 5.5. Press play, or click
-              any tool call to see exactly what came back.
+              Two recorded investigations by Pager on Claude Haiku 5.5, told in
+              five steps. Every step links to the tool output behind it.
             </p>
             <div class="story-pick" role="group" aria-label="Choose an investigation">
               <button class="seg" data-story="014" aria-pressed="true">Bad feature flag</button>
               <button class="seg" data-story="030" aria-pressed="false">Gateway out of file descriptors</button>
             </div>
-            <p id="story-intro" class="story-intro"></p>
           </div>
 
-          <div class="replay" id="replay">
-            <div class="replay-steps">
-              <div class="controls">
-                <button class="btn small primary" data-replay="play">Play</button>
-                <button class="btn small" data-replay="next">Step</button>
-                <button class="btn small" data-replay="all">Show all</button>
-                <span class="clock" id="clock">t = 0.0 s</span>
+          <div class="story" id="story">
+            <div class="story-main">
+              <div class="story-bar">
+                <button class="btn small primary" id="story-play">Pause</button>
+                <button class="btn small" id="story-restart">Restart</button>
+                <div class="progress" aria-hidden="true"><i id="story-progress"></i></div>
+                <span class="clock" id="story-clock">0.0 s</span>
               </div>
-              <ol id="steps" class="steps" aria-live="polite"></ol>
+              <ol class="beats" id="beats"></ol>
             </div>
-            <aside class="inspector" id="inspector" aria-label="Evidence inspector">
-              <p class="muted">Select a tool call or a citation to see the evidence.</p>
-            </aside>
+            <div class="ev-panel" id="panel" aria-live="polite"></div>
           </div>
+
+          <details class="all-calls" id="all-calls">
+            <summary>Every tool call, in order <span class="muted" id="call-count"></span></summary>
+            <div class="replay" id="replay">
+              <div class="replay-steps">
+                <div class="controls">
+                  <button class="btn small primary" data-replay="play">Play</button>
+                  <button class="btn small" data-replay="next">Step</button>
+                  <button class="btn small" data-replay="all">Show all</button>
+                  <span class="clock" id="clock">t = 0.0 s</span>
+                </div>
+                <ol id="steps" class="steps"></ol>
+              </div>
+              <aside class="inspector ev-panel" id="inspector" aria-label="Evidence inspector">
+                <p class="muted">Select a tool call to see what came back.</p>
+              </aside>
+            </div>
+          </details>
 
           <div class="report" id="report" hidden></div>
         </div>
