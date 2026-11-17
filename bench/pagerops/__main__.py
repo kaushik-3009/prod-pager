@@ -134,12 +134,19 @@ class LabRollback:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="pagerops", description=__doc__)
     default_db = "runtime/operator/actions.db"
     parser.add_argument("--db", default=default_db)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("show", "approve", "reject", "execute", "reconcile"):
-        p = sub.add_parser(name)
+    helps = {
+        "show": "print one proposed action as JSON",
+        "approve": "approve a proposed action",
+        "reject": "reject a proposed action",
+        "execute": "dry-run an approved action, or perform it with --execute",
+        "reconcile": "record an interrupted execution as done after verifying the lab state",
+    }
+    for name, text in helps.items():
+        p = sub.add_parser(name, help=text)
         p.add_argument("id")
         if name in ("approve", "reject"):
             p.add_argument("--principal", required=True)

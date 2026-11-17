@@ -355,3 +355,16 @@ def test_proposal_version_constraints_are_bound_to_ledger(tmp_path, monkeypatch)
     ):
         with pytest.raises(ValueError):
             propose(params)
+
+
+def test_cli_help_names_program_and_every_subcommand(monkeypatch, capsys):
+    from pagerops.__main__ import main
+
+    monkeypatch.setattr("sys.argv", ["anything", "--help"])
+    with pytest.raises(SystemExit):
+        main()
+    out = capsys.readouterr().out
+    assert out.startswith("usage: pagerops ")
+    for name in ("show", "approve", "reject", "execute", "reconcile", "propose", "serve"):
+        line = next(line for line in out.splitlines() if line.strip().startswith(name + " "))
+        assert len(line.split()) > 1, f"{name} has no help"
