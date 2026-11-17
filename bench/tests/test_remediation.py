@@ -1,8 +1,11 @@
 import sqlite3
+from pathlib import Path
 
 import pytest
 
 from pagerops.actions import Actions
+
+REPORT_FIXTURE = Path(__file__).parent / "fixtures" / "report-flag-new-pricing.json"
 
 
 class Adapter:
@@ -211,12 +214,10 @@ def test_action_files_require_private_permissions(tmp_path):
 
 def test_report_proposal_rejects_missing_citations_and_unsupported_actions(tmp_path):
     import json
-    from pathlib import Path
 
     from pagerops.proposal import read_report
 
-    fixture = Path(__file__).parent / "fixtures" / "morph-flag-expected.json"
-    report = json.loads(fixture.read_text())["report"]
+    report = json.loads(REPORT_FIXTURE.read_text())
     report_path = tmp_path / "report.json"
     transcript = tmp_path / "transcript.jsonl"
     run = tmp_path / "run.json"
@@ -250,7 +251,6 @@ def test_report_proposal_rejects_missing_citations_and_unsupported_actions(tmp_p
 def test_proposal_version_constraints_are_bound_to_ledger(tmp_path, monkeypatch):
     import json
     from contextlib import nullcontext
-    from pathlib import Path
 
     from pagerops.proposal import excerpt, propose_from_report, redact_config
     from pagerops.web import review_row
@@ -277,9 +277,7 @@ def test_proposal_version_constraints_are_bound_to_ledger(tmp_path, monkeypatch)
     projected = json.dumps(review_row(legacy))
     assert "password" not in projected and "test-secret" not in projected
 
-    report = json.loads((Path(__file__).parent / "fixtures" / "morph-flag-expected.json").read_text())[
-        "report"
-    ]
+    report = json.loads(REPORT_FIXTURE.read_text())
     report["remediation"].update(action_type="rollback", target="orders", params={"to_version": "v1.0.0"})
     report_path, transcript, run = (tmp_path / "report.json", tmp_path / "transcript", tmp_path / "run.json")
     transcript.write_text(

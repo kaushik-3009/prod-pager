@@ -10,8 +10,7 @@ from typing import Any
 
 import psycopg
 
-from pageragent.graph import Investigator
-from pageragent.schema import IncidentReport
+from pageragent import IncidentReport, validate_report
 from pagerbench import deploys
 
 from .actions import SERVICES, Actions
@@ -141,7 +140,7 @@ def read_report(
             if eid in evidence:
                 raise ValueError("duplicate transcript evidence ID")
             evidence[eid] = item
-    validated, error = Investigator._validate_report(report, evidence)
+    validated, error = validate_report(report, set(evidence))
     if validated is None:
         raise ValueError(f"invalid report: {error}")
     if not accepted_reports:

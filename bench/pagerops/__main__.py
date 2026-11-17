@@ -33,9 +33,8 @@ class LabRollback:
             "unix://" + str(Path.home() / ".docker/run/docker.sock"),
         ):
             raise ValueError("Docker context must use a local Unix socket")
-        root = Path(__file__).resolve().parents[2]
-        base = root / "deploy" / "compose.yaml"
-        cloud = root / "runtime" / "cloud-base.json"
+        base = sh.ROOT / "deploy" / "compose.yaml"
+        cloud = sh.RUNTIME / "cloud-base.json"
         selected = sh.COMPOSE_FILE.resolve()
         if selected not in (base, cloud) or sh.PROJECT != "pager":
             raise ValueError("only the local pager lab is allowed")
