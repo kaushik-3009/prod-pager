@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: make test-rules
+      - run: docker run --rm --entrypoint promtool -v "$PWD/deploy/prometheus:/p:ro" -w /p/tests prom/prometheus:v3.5.0 test rules slo_test.yml
       - run: make check-config
   lint:
     runs-on: ubuntu-latest
@@ -47,8 +47,8 @@ jobs:
         with:
           version: '0.13.5'
       - run: uv sync --frozen --extra dev
-      - run: .venv/bin/ruff check bench agent scripts
-      - run: .venv/bin/ruff format --check bench agent scripts
+      - run: .venv/bin/ruff check bench agent scripts tests
+      - run: .venv/bin/ruff format --check bench agent scripts tests
       - uses: actions/setup-go@v5
         with:
           go-version-file: sut/go.mod

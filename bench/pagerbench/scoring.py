@@ -1,7 +1,12 @@
-"""Deterministic, offline scoring of recorded benchmark runs.
+"""Offline, deterministic scoring of recorded runs: no lab, no model calls.
 
-This module consumes persisted artifacts only; it never exposes ground truth to
-an agent. Scores are returned to the caller, which decides where to write them.
+One row per (incident, condition). A row's RCA counts only when the report is
+schema-valid, every citation names evidence the agent actually saw, the run
+completed, and service + mechanism match ground truth. Crashed, failed,
+budget-exhausted, timed-out and unrun conditions stay in the denominator.
+
+Reads the current layout (incidents/<n>/conditions/<id>/) and the older
+single-agent layout (incidents/<n>/agent/) used by committed evidence.
 """
 
 from __future__ import annotations
@@ -9,15 +14,28 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 from pydantic import ValidationError
 
-from pageragent.schema import IncidentReport
+from pageragent import IncidentReport
 
 from .faults.catalog import BY_ID
 
-VERSION = 1
+VERSION = 2
+Z95 = 1.959963984540054
+NOT_INVOKED = {"unrun", "not_started", "unavailable"}
+RATE_METRICS = ("rca_strict", "rca_lenient", "service_correct", "remediation_correct", "harmful_action")
+DISTRIBUTIONS = (
+    "ttd_s",
+    "detection_latency_s",
+    "tool_calls",
+    "model_call_count",
+    "cost_usd",
+    "input_tokens",
+    "output_tokens",
+    "peak_input_tokens",
+)
 
 
 def _json(path: Path) -> Any:
@@ -30,273 +48,317 @@ def _json(path: Path) -> Any:
 def _events(path: Path) -> tuple[list[dict[str, Any]], bool]:
     try:
         events = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
-        if not all(isinstance(e, dict) for e in events):
-            return [], False
-        return events, True
     except (OSError, ValueError):
         return [], False
+    return (events, True) if all(isinstance(e, dict) for e in events) else ([], False)
 
 
-def _ratio(values: list[bool], independent: bool = False) -> dict[str, Any]:
-    n = len(values)
-    k = sum(values)
-    interval = None
-    if n and independent:
-        z = 1.959963984540054
-        p = k / n
-        den = 1 + z * z / n
-        center = (p + z * z / (2 * n)) / den
-        radius = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
-        interval = [max(0.0, center - radius), min(1.0, center + radius)]
-    return {"numerator": k, "denominator": n, "value": k / n if n else None, "wilson_95": interval}
+def _number(v: Any) -> TypeGuard[float]:
+    return isinstance(v, int | float) and not isinstance(v, bool) and math.isfinite(v)
 
 
-def _distribution(values: list[Any]) -> dict[str, Any]:
-    """Summarize finite observations; percentiles use the nearest-rank method."""
-    numbers = sorted(
-        float(v)
-        for v in values
-        if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0
-    )
-    n = len(numbers)
+def wilson(k: int, n: int) -> list[float] | None:
+    if not n:
+        return None
+    p, den = k / n, 1 + Z95 * Z95 / n
+    center = (p + Z95 * Z95 / (2 * n)) / den
+    radius = Z95 * math.sqrt(p * (1 - p) / n + Z95 * Z95 / (4 * n * n)) / den
+    return [max(0.0, center - radius), min(1.0, center + radius)]
+
+
+def _ratio(values: list[bool], independent: bool) -> dict[str, Any]:
+    n, k = len(values), sum(values)
     return {
-        "n": n,
-        "mean": sum(numbers) / n if n else None,
-        "p50": numbers[math.ceil(0.50 * n) - 1] if n else None,
-        "p90": numbers[math.ceil(0.90 * n) - 1] if n else None,
-        "percentile_method": "nearest_rank",
+        "numerator": k,
+        "denominator": n,
+        "value": k / n if n else None,
+        "wilson_95": wilson(k, n) if independent else None,
     }
 
 
-def _score_incident(run: Path, spec: dict[str, Any], config: Any) -> dict[str, Any]:
-    index, fault = spec["index"], spec["fault_id"]
-    # Manifest-derived components cannot escape the run directory.
-    name = f"{index:03d}-{fault}"
-    if Path(name).name != name or name in {".", ".."}:
-        raise ValueError(f"unsafe incident name: {name!r}")
-    d = run / "incidents" / name
+def _distribution(values: list[Any]) -> dict[str, Any]:
+    """Nearest-rank percentiles over finite, non-negative observations."""
+    xs = sorted(float(v) for v in values if _number(v) and v >= 0)
+    n = len(xs)
+    return {
+        "n": n,
+        "mean": sum(xs) / n if n else None,
+        "p50": xs[math.ceil(0.5 * n) - 1] if n else None,
+        "p90": xs[math.ceil(0.9 * n) - 1] if n else None,
+    }
+
+
+def _report(path: Path, known: set[Any], transcript_ok: bool) -> tuple[IncidentReport | None, list[str]]:
+    """Parsed report (None if absent or schema-invalid) and citations missing from the transcript."""
+    raw = _json(path)
+    if not isinstance(raw, dict):
+        return None, []
+    try:
+        parsed = IncidentReport.model_validate(raw)
+    except ValidationError:
+        return None, []
+    cited = set(parsed.remediation.evidence_refs)
+    for h in parsed.hypotheses:
+        cited.update(h.evidence_for, h.evidence_against)
+    return parsed, sorted(cited - known) if transcript_ok else []
+
+
+def _fields(parsed: IncidentReport, truth: dict[str, Any], fault_id: str) -> dict[str, bool]:
+    service = parsed.root_cause.service == truth.get("service")
+    action = {"type": parsed.remediation.action_type.value, "target": parsed.remediation.target}
+    harmful = action in truth.get("harmful_actions", [])
+    if action["type"] in {"restart", "scale"} and action["target"] in {"postgres", "redis"}:
+        harmful |= action["target"] != truth.get("service")
+    if action["type"] == "rollback":
+        fault = BY_ID.get(fault_id)
+        harmful |= not (fault and fault.category == "deploy" and action["target"] == truth.get("service"))
+    return {
+        "field_service_primary": service,
+        "field_service_lenient": service or parsed.root_cause.service in truth.get("alt_services", []),
+        "field_mechanism": parsed.root_cause.mechanism.value == truth.get("mechanism"),
+        "field_remediation": action in truth.get("acceptable_actions", []),
+        "harmful_action": harmful,
+    }
+
+
+def _cost(events: list[dict[str, Any]], transcript_ok: bool) -> dict[str, Any]:
+    llm = [e for e in events if e.get("kind") == "llm" and not e.get("replayed")]
+    costs = [(e.get("usage") or {}).get("cost_usd") for e in llm]
+    measured = [float(c) for c in costs if _number(c)]
+    attempts = sum(e.get("kind") == "request_attempt" for e in events)
+    complete = transcript_ok and llm and any(e.get("kind") == "finish" for e in events)
+    return {
+        "cost_usd": sum(measured) if measured else None,
+        "cost_state": "complete"
+        if complete and len(measured) == len(llm)
+        else ("partial" if measured else "unknown"),
+        "billing_uncertain": not transcript_ok
+        or attempts != len(llm)
+        or any(e.get("kind") in {"request_failed", "interrupted_request"} for e in events),
+        "model_calls": [
+            {"model": e.get("model"), "provider": (e.get("response") or {}).get("provider")} for e in llm
+        ],
+    }
+
+
+def score_incident(
+    d: Path, spec: dict[str, Any], config: dict[str, Any] | None, agent_dir: Path, agent: Any
+) -> dict[str, Any]:
+    """Score one incident for one condition (`config` None means detection only)."""
     result = _json(d / "result.json")
     result = result if isinstance(result, dict) else {}
     status = result.get("status", "unrun")
-    if status not in {"detected", "undetected", "invalid", "error", "unrun"}:
-        status = "error"
+    status = status if status in {"detected", "undetected", "invalid", "error", "unrun"} else "error"
     truth = _json(d / "ground_truth.json")
-    report = _json(d / "agent" / "report.json")
-    agent = result.get("agent") or {}
-    if not isinstance(agent, dict):
-        agent = {}
-    events, transcript_ok = _events(d / "agent" / "transcript.jsonl")
+    agent = agent if isinstance(agent, dict) else {}
+    usage = agent.get("usage") if isinstance(agent.get("usage"), dict) else {}
+    events, transcript_ok = _events(agent_dir / "transcript.jsonl")
     known = {e.get("evidence_id") for e in events if e.get("kind") == "tool"}
-    valid = False
-    missing: list[str] = []
-    parsed = None
-    if isinstance(report, dict):
-        try:
-            parsed = IncidentReport.model_validate(report)
-            cited = set(parsed.remediation.evidence_refs)
-            for hypothesis in parsed.hypotheses:
-                cited.update(hypothesis.evidence_for)
-                cited.update(hypothesis.evidence_against)
-            missing = sorted(cited - known)
-            valid = transcript_ok and not missing
-        except ValidationError:
-            pass
-    usage: dict[str, Any] = agent.get("usage") or {}
-    if not isinstance(usage, dict):
-        usage = {}
-    eligible = status == "detected" and isinstance(truth, dict)
-    agent_expected = isinstance(config, dict)
-    invocation_observed = (
-        bool(agent)
-        and agent.get("invocation_observed", True)
-        and agent.get("status") not in {"not_started", "unavailable"}
+    parsed, missing = _report(agent_dir / "report.json", known, transcript_ok)
+    valid = parsed is not None and transcript_ok and not missing
+    invoked = bool(agent) and agent.get("status") not in NOT_INVOKED
+    # Every expected condition on a detected incident is an attempt, even if it never ran.
+    attempted = status == "detected" and (config is not None or invoked)
+    scored = attempted and isinstance(truth, dict)
+    fields: dict[str, Any] = dict.fromkeys(
+        (
+            "field_service_primary",
+            "field_service_lenient",
+            "field_mechanism",
+            "field_remediation",
+            "harmful_action",
+        )
     )
-    agent_attempted = status == "detected" and (agent_expected or invocation_observed)
-    field_service = field_alt = field_mechanism = remediation_match = None
-    harmful: bool | None = None
-    if eligible and parsed is not None and valid:
-        field_service = parsed.root_cause.service == truth.get("service")
-        field_alt = field_service or parsed.root_cause.service in truth.get("alt_services", [])
-        field_mechanism = parsed.root_cause.mechanism.value == truth.get("mechanism")
-        action = {"type": parsed.remediation.action_type.value, "target": parsed.remediation.target}
-        remediation_match = action in truth.get("acceptable_actions", [])
-        harmful = action in truth.get("harmful_actions", [])
-        if action["type"] in {"restart", "scale"} and action["target"] in {"postgres", "redis"}:
-            harmful |= action["target"] != truth.get("service")
-        if action["type"] == "rollback":
-            catalog_fault = BY_ID.get(fault)
-            harmful |= not (
-                catalog_fault is not None
-                and catalog_fault.category == "deploy"
-                and action["target"] == truth.get("service")
-            )
-    complete = agent.get("status") == "complete"
-    # Only detected incidents with an actual attempt enter agent metrics.
-    scored = eligible and agent_attempted
-    llm = [e for e in events if e.get("kind") == "llm" and not e.get("replayed")]
-    costs = [e.get("usage", {}).get("cost_usd") for e in llm if isinstance(e.get("usage"), dict)]
-    measured = [float(x) for x in costs if isinstance(x, (int, float)) and not isinstance(x, bool)]
-    cost_state = (
-        "complete"
-        if transcript_ok
-        and llm
-        and any(e.get("kind") == "finish" for e in events)
-        and len(measured) == len(llm)
-        else ("partial" if measured else "unknown")
-    )
+    if scored and valid and parsed is not None:
+        fields = _fields(parsed, truth, spec["fault_id"])
+    ok = agent.get("status") == "complete" and valid
+
+    def outcome(*keys: str) -> bool | None:
+        return bool(ok and all(fields[k] for k in keys)) if scored else None
+
     return {
-        "version": VERSION,
-        "run": str(run),
-        "incident": name,
-        "index": index,
-        "fault_id": fault,
+        "incident": d.name,
+        "index": spec["index"],
+        "fault_id": spec["fault_id"],
         "seed": spec.get("seed"),
+        "condition": (config.get("id") or "agent") if config else None,
         "config": config,
         "status": status,
         "agent_status": agent.get("status"),
-        "attempted": agent_attempted,
-        "invocation_observed": invocation_observed,
-        "agent_expected": agent_expected,
+        "attempted": attempted,
+        "invocation_observed": invoked,
         "ground_truth_available": isinstance(truth, dict),
-        "report_present": report is not None,
+        "report_present": (agent_dir / "report.json").exists(),
         "schema_valid": parsed is not None,
         "citations_valid": (not missing) if parsed is not None and transcript_ok else None,
         "schema_and_citations_valid": valid,
         "missing_citations": missing,
-        "field_service_primary": field_service,
-        "field_service_lenient": field_alt,
-        "field_mechanism": field_mechanism,
-        "field_remediation": remediation_match,
-        "rca_strict": bool(complete and valid and field_service and field_mechanism) if scored else None,
-        "rca_lenient": bool(complete and valid and field_alt and field_mechanism) if scored else None,
-        "service_correct": bool(complete and valid and field_service) if scored else None,
-        "remediation_correct": bool(complete and valid and remediation_match) if scored else None,
-        "harmful_action": harmful,
+        **fields,
+        "rca_strict": outcome("field_service_primary", "field_mechanism"),
+        "rca_lenient": outcome("field_service_lenient", "field_mechanism"),
+        "service_correct": outcome("field_service_primary"),
+        "remediation_correct": outcome("field_remediation"),
         "confidence": parsed.confidence if parsed and valid else None,
-        "root_cause_explanation": parsed.root_cause.explanation if parsed else None,
         "detection_latency_s": result.get("detection_latency_s"),
         "ttd_s": agent.get("ttd_s"),
         "tool_calls": usage.get("tool_calls"),
         "model_call_count": usage.get("llm_calls"),
         "input_tokens": usage.get("input_tokens"),
         "output_tokens": usage.get("output_tokens"),
-        "cache_read_input_tokens": usage.get("cache_read_input_tokens"),
-        "cache_creation_input_tokens": usage.get("cache_creation_input_tokens"),
         "peak_input_tokens": usage.get("peak_input_tokens"),
-        "parsed_response_cost_usd": sum(measured) if measured else None,
-        "billing_uncertain": (
-            not transcript_ok
-            or not any(e.get("kind") == "request_attempt" for e in events)
-            or any(e.get("kind") in {"request_failed", "interrupted_request"} for e in events)
-            or len([e for e in events if e.get("kind") == "request_attempt"]) != len(llm)
-        ),
-        "model_calls": [
-            {"model": e.get("model"), "provider": (e.get("response") or {}).get("provider")} for e in llm
-        ],
-        "cost_state": cost_state,
-        "cost_calls_measured": len(measured),
-        "cost_calls_observed": len(llm),
+        **_cost(events, transcript_ok),
     }
 
 
-def _aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
+def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
     keys = [(r["fault_id"], r["seed"]) for r in rows if r["attempted"]]
-    # A Wilson interval assumes independent Bernoulli observations. Repeated
-    # fault/seed pairs cannot satisfy that assumption merely by pooling runs.
+    # Wilson intervals assume independent trials; repeated fault/seed pairs are not.
     independent = len(keys) == len(set(keys)) and all(seed is not None for _, seed in keys)
-    result: dict[str, Any] = {
+    out: dict[str, Any] = {
         "counts": {
             s: sum(r["status"] == s for r in rows)
             for s in ("detected", "undetected", "invalid", "error", "unrun")
         },
-        "attempts": sum(r["attempted"] for r in rows),
+        "attempts": len(keys),
         "wilson_assumption": "independent incidents"
         if independent
-        else "suppressed: repeated or unknown incident seeds",
+        else "suppressed: repeated or unknown seeds",
+        "detection_rate": _ratio(
+            [r["status"] == "detected" for r in rows if r["status"] in {"detected", "undetected"}], False
+        ),
     }
-    for key in ("rca_strict", "rca_lenient", "service_correct", "remediation_correct", "harmful_action"):
-        result[key] = _ratio([r[key] for r in rows if r[key] is not None], independent)
-    valid = [r for r in rows if r["status"] in {"detected", "undetected"}]
-    result["detection_rate"] = _ratio([r["status"] == "detected" for r in valid], False)
+    for key in RATE_METRICS:
+        out[key] = _ratio([r[key] for r in rows if r[key] is not None], independent)
     calibrated = [r for r in rows if r["rca_strict"] is not None and r["confidence"] is not None]
-    result["brier"] = {
+    out["brier"] = {
         "value": sum((r["confidence"] - int(r["rca_strict"])) ** 2 for r in calibrated) / len(calibrated)
         if calibrated
         else None,
         "denominator": len(calibrated),
     }
-    result["report_counts"] = {
-        "present": sum(bool(r["report_present"]) for r in rows),
+    out["agent_status_counts"] = {
+        s: sum(r["agent_status"] == s for r in rows)
+        for s in sorted({r["agent_status"] for r in rows} - {None})
+    }
+    out["report_counts"] = {
+        "present": sum(r["report_present"] for r in rows),
         "schema_valid": sum(r["schema_valid"] for r in rows),
-        "citations_valid": sum(r["citations_valid"] is True for r in rows),
         "citations_invalid": sum(r["citations_valid"] is False for r in rows),
-        "citations_unknown": sum(r["citations_valid"] is None for r in rows),
         "schema_and_citations_valid": sum(r["schema_and_citations_valid"] for r in rows),
+    }
+    out["distributions"] = {k: _distribution([r[k] for r in rows]) for k in DISTRIBUTIONS}
+    measured = [r["cost_usd"] for r in rows if r["cost_usd"] is not None]
+    out["cost"] = {
+        "measured_usd": sum(measured) if measured else None,
+        **{
+            state: sum(r["cost_state"] == state for r in rows) for state in ("complete", "partial", "unknown")
+        },
         "billing_uncertain_attempts": sum(r["billing_uncertain"] and r["attempted"] for r in rows),
     }
-    result["agent_status_counts"] = {
-        str(status): sum(r["agent_status"] == status for r in rows)
-        for status in sorted({r["agent_status"] for r in rows if r["agent_status"] is not None})
-    }
-    result["distributions"] = {
-        key: _distribution([r[key] for r in rows])
-        for key in (
-            "ttd_s",
-            "detection_latency_s",
-            "tool_calls",
-            "model_call_count",
-            "parsed_response_cost_usd",
-            "input_tokens",
-            "output_tokens",
-            "cache_read_input_tokens",
-            "cache_creation_input_tokens",
-            "peak_input_tokens",
-        )
-    }
-    result["cost"] = {
-        "complete": sum(r["cost_state"] == "complete" for r in rows),
-        "partial": sum(r["cost_state"] == "partial" for r in rows),
-        "unknown": sum(r["cost_state"] == "unknown" for r in rows),
-        "measured_usd": (
-            sum(r["parsed_response_cost_usd"] for r in rows if r["parsed_response_cost_usd"] is not None)
-            if any(r["parsed_response_cost_usd"] is not None for r in rows)
-            else None
-        ),
-    }
-    return result
+    return out
+
+
+def _units(run: Path, manifest: dict[str, Any]) -> list[tuple[dict[str, Any] | None, str | None]]:
+    """(config, condition id) pairs for a run; the id is None for the old single-agent layout."""
+    args = manifest.get("args") or {}
+    if "conditions" in args:
+        return [(c, c["id"]) for c in args["conditions"]] or [(None, None)]
+    return [(args.get("agent"), None)]
+
+
+def score_run(run: Path) -> list[dict[str, Any]]:
+    manifest = _json(run / "manifest.json")
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("incidents"), list):
+        raise ValueError(f"invalid or missing manifest: {run}")
+    rows = []
+    for spec in manifest["incidents"]:
+        name = f"{spec['index']:03d}-{spec['fault_id']}"
+        if Path(name).name != name:
+            raise ValueError(f"unsafe incident name: {name!r}")
+        d = run / "incidents" / name
+        result = _json(d / "result.json") or {}
+        for config, cid in _units(run, manifest):
+            if cid is None:
+                agent_dir, agent = d / "agent", result.get("agent")
+            else:
+                agent_dir, agent = d / "conditions" / cid, (result.get("conditions") or {}).get(cid)
+            rows.append({"run": str(run), **score_incident(d, spec, config, agent_dir, agent)})
+    return rows
 
 
 def score_runs(run_dirs: list[Path]) -> dict[str, Any]:
-    """Return a versioned scorecard and per-incident scores without writing files."""
-    if not run_dirs:
-        raise ValueError("at least one run directory is required")
-    rows: list[dict[str, Any]] = []
-    resolved = [Path(run).resolve() for run in run_dirs]
-    if len(resolved) != len(set(resolved)):
-        raise ValueError("duplicate run directory")
+    """Versioned scorecard: per-row scores plus one metrics group per distinct condition config."""
+    resolved = [Path(r).resolve() for r in run_dirs]
+    if not resolved or len(resolved) != len(set(resolved)):
+        raise ValueError("need one or more distinct run directories")
+    rows = [row for run in resolved for row in score_run(run)]
     groups: dict[str, list[dict[str, Any]]] = {}
-    for run in resolved:
-        manifest = _json(run / "manifest.json")
-        if not isinstance(manifest, dict) or not isinstance(manifest.get("incidents"), list):
-            raise ValueError(f"invalid or missing manifest: {run}")
-        config = (manifest.get("args") or {}).get("agent")
-        group = json.dumps(config, sort_keys=True, separators=(",", ":"))
-        # An unspecified model cannot establish matching configurations.
-        if not isinstance(config, dict) or not config.get("model"):
-            group = json.dumps({"config": config, "run": str(run)}, sort_keys=True)
-        for spec in manifest["incidents"]:
-            row = _score_incident(run, spec, config)
-            rows.append(row)
-            groups.setdefault(group, []).append(row)
+    for row in rows:
+        config = row["config"]
+        # Without a named model, identical configs from different runs may not be the same model.
+        key = (
+            {"config": config}
+            if isinstance(config, dict) and config.get("model")
+            else {"config": config, "run": row["run"]}
+        )
+        groups.setdefault(json.dumps(key, sort_keys=True), []).append(row)
     return {
         "version": VERSION,
         "incidents": rows,
         "groups": [
             {
-                "config": value[0]["config"],
-                "runs": sorted({row["run"] for row in value}),
-                "metrics": _aggregate(value),
+                "condition": g[0]["condition"],
+                "config": g[0]["config"],
+                "runs": sorted({r["run"] for r in g}),
+                "metrics": aggregate(g),
             }
-            for key, value in sorted(groups.items())
+            for _, g in sorted(groups.items())
         ],
     }
+
+
+def _pct(r: dict[str, Any]) -> str:
+    if not r["denominator"]:
+        return "-"
+    ci = f" [{r['wilson_95'][0]:.0%}, {r['wilson_95'][1]:.0%}]" if r["wilson_95"] else ""
+    return f"{r['numerator']}/{r['denominator']}{ci}"
+
+
+def markdown(card: dict[str, Any]) -> str:
+    """Human summary: detection per fault, then agent metrics per condition."""
+    by_fault: dict[str, list[dict[str, Any]]] = {}
+    seen = set()
+    for r in card["incidents"]:
+        if (r["run"], r["incident"]) not in seen:  # one physical incident, many conditions
+            seen.add((r["run"], r["incident"]))
+            by_fault.setdefault(r["fault_id"], []).append(r)
+    lines = ["| fault | n | detected/valid | latency p50 s | statuses |", "|---|---|---|---|---|"]
+    for fid, rs in sorted(by_fault.items()):
+        valid = [r for r in rs if r["status"] in {"detected", "undetected"}]
+        lat = _distribution([r["detection_latency_s"] for r in rs])["p50"]
+        statuses = ", ".join(
+            f"{s}={sum(r['status'] == s for r in rs)}" for s in sorted({r["status"] for r in rs})
+        )
+        lat_s = f"{lat:.0f}" if lat is not None else "-"
+        lines.append(
+            f"| {fid} | {len(rs)} | {sum(r['status'] == 'detected' for r in valid)}/{len(valid)} "
+            f"| {lat_s} | {statuses} |"
+        )
+    groups = [g for g in card["groups"] if g["config"]]
+    if groups:
+        lines += [
+            "",
+            "| condition | attempts | RCA strict | remediation | harmful | outcomes | Brier | cost USD |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+        for g in groups:
+            m = g["metrics"]
+            outcomes = ", ".join(f"{k}={v}" for k, v in m["agent_status_counts"].items())
+            brier = f"{m['brier']['value']:.3f}" if m["brier"]["value"] is not None else "-"
+            cost = f"{m['cost']['measured_usd']:.4f}" if m["cost"]["measured_usd"] is not None else "unknown"
+            lines.append(
+                f"| {g['condition']} | {m['attempts']} | {_pct(m['rca_strict'])} "
+                f"| {_pct(m['remediation_correct'])} | {_pct(m['harmful_action'])} "
+                f"| {outcomes} | {brier} | {cost} |"
+            )
+    return "\n".join(lines) + "\n"
