@@ -7,7 +7,10 @@ from pagerbench import deploys, noise, runner
 from pagerbench.faults.base import ActionType, Mechanism
 from pagerbench.faults.catalog import ALL, BY_ID
 
-KNOWN_SERVICES = {*deploys.APP_SERVICES, "postgres", "redis", "provider", "provider-b", "reporting-batch"}
+# Outside clients and jobs are root causes in their own name (ADR-0004): the
+# evidence names them (container list, db_activity application_name).
+EXTERNAL_CLIENTS = {"reporting-batch", "ops-reconcile-job", "legacy-metrics-exporter", "bi-dashboard-refresh"}
+KNOWN_SERVICES = {*deploys.APP_SERVICES, "postgres", "redis", "provider", "provider-b", *EXTERNAL_CLIENTS}
 
 
 def test_catalogue_size_and_uniqueness() -> None:
@@ -30,6 +33,21 @@ def test_ground_truth_is_well_formed() -> None:
         )
         assert f.expected_alerts, f.id
         json.dumps(t.to_json())  # serialisable for ground_truth.json
+
+
+def test_an_outside_client_that_causes_the_fault_is_the_root_cause_service() -> None:
+    # When the fix ends a client's sessions or stops its container, that client is the cause;
+    # the datastore and the victims are defensible alternates, scored as lenient only.
+    for f in ALL:
+        t = f.truth
+        clients = {
+            a.target
+            for a in t.acceptable_actions
+            if a.type in (ActionType.KILL_DB_SESSION, ActionType.STOP_CONTAINER)
+            and a.target in EXTERNAL_CLIENTS
+        }
+        if clients:
+            assert t.service in clients, f"{f.id}: service should be the client {sorted(clients)}"
 
 
 def test_restarting_the_root_cause_is_only_harmful_with_a_stated_reason() -> None:

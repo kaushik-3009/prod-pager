@@ -354,5 +354,30 @@ PATH=<k6 dir>:$PATH scripts/p1_campaign.sh a 20261118
   - Half B (`scripts/p1_campaign.sh b`) is pending; it must run on the same code to be pooled.
   - The db-lock-contention truth names the victim service while the prompt asks for the component whose state is the cause; this cost both tool agents strict credit here. Whether to change the convention is an open decision; any change must be rescored for every condition.
 
+### E23. E14 and E22 rescored under the client-as-cause convention, offline (2026-11-18)
+- **Result:** counts recorded truth -> catalogue truth (ADR-0004 amendment), same reports:
+
+| Study, condition | Strict RCA | Lenient RCA | Service correct |
+|---|---|---|---|
+| E14 Haiku tool agent | 42 -> 44 /74 | 42 -> 46 | 59 -> 61 |
+| E14 Haiku no runbooks | 44 -> 46 /74 | 44 -> 48 | 61 -> 63 |
+| E14 GLM tool agent | 14 -> 15 /74 | 14 -> 15 | 17 -> 18 |
+| E14 GLM no runbooks | 10 -> 13 /74 | 11 -> 14 | 13 -> 16 |
+| E14 GLM single prompt | 35 -> 33 /74 | 35 -> 35 | 53 -> 49 |
+| E22 GLM single prompt | 5 -> 4 /10 | 6 -> 6 | 7 -> 6 |
+| E22 GLM tool agent | 5 -> 5 /10 | 6 -> 7 | 8 -> 8 |
+| E22 GLM no runbooks | 6 -> 6 /10 | 7 -> 8 | 8 -> 8 |
+
+  Remediation and harmful counts are unchanged for every condition. Under the default `--truth recorded` both scorecards are unchanged.
+- **Setup:** offline, commit that adds `--truth` (see `git log -- bench/pagerbench/scoring.py`); E14 archive as in E14, E22 archive as in E22.
+- **Command:**
+```bash
+.venv/bin/pagerbench score /tmp/e14/m4-release100-p2-20261111/conditions/*/ --truth catalog --out e14-catalog.json
+.venv/bin/pagerbench score runs/p1-glm-a-20261118 --truth catalog --out a-catalog.json
+```
+- **Raw data:** [m4-funding-stop-20261111.catalog-truth-scorecard.json](../evidence/m4-funding-stop-20261111.catalog-truth-scorecard.json), [p1-glm-a-20261118.catalog-truth-scorecard.json](../evidence/p1-glm-a-20261118.catalog-truth-scorecard.json)
+- **Limits:**
+  - The convention was changed after seeing E22, on a rule that also takes points from the tool agent (db-connection-hog) and was already stated in the report schema. Published headline numbers use recorded truth; the catalogue numbers are reported alongside, not instead.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).
