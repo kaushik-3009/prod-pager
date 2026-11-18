@@ -317,5 +317,18 @@ env PATH=/workspace/.tools/go/bin:/workspace/.tools/k6-v2.3.0-linux-amd64:$PATH 
 - **Limits:**
   - Two faults, chosen after seeing the MiMo deadlines. The reserve was removed.
 
+### E21. Request-size audit of the E14 GLM tool agent, offline (2026-11-18)
+- **Result:** 74 transcripts. Assistant content blocks total 1,399,550 bytes, of which thinking blocks are 584,181 (0.417). The OpenRouter client never sends thinking back, but the 64 KiB cap counted it. 22 runs ended on the request-size cap (20 directly; 2 hit the 30-call limit and then their forced request was too large), with envelopes from 65,574 to 69,718 bytes. Rescoring the whole E14 archive with the submission rules of ADR-0010 in place gives a scorecard identical to the committed rescored one except for run-directory paths.
+- **Setup:** offline, cloud container (4 CPUs, 15 GB), Python from `uv sync --frozen`; archive `evidence/m4-funding-stop-20261111.tar.gz` (SHA-256 `dc1430557b2b56fa…`, as in E14). Commit: the one that adds `scripts/request_size_audit.py`.
+- **Command:**
+```bash
+mkdir -p /tmp/e14 && tar -xzf evidence/m4-funding-stop-20261111.tar.gz -C /tmp/e14
+.venv/bin/python scripts/request_size_audit.py /tmp/e14/m4-release100-p2-20261111/conditions/glm-tool_agent
+.venv/bin/pagerbench score /tmp/e14/m4-release100-p2-20261111/conditions/*/ --out /tmp/e14-rescore.json
+```
+- **Raw data:** the E14 archive; the audit is deterministic from it.
+- **Limits:**
+  - Byte counts are of JSON-serialized blocks, not of the exact request bodies sent. They show how much of the counted size was thinking, not how many runs would have fit under the new measure; that needs a live re-run.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

@@ -22,7 +22,8 @@ checkpointing.
    `root_cause.mechanism` and `remediation.action_type` are closed enums, so
    scoring is exact match. Forced tool choice is not available on current
    models, so the prompt and the nudge node steer the model to submit.
-4. **Budgets are checked before every model call.** On exhaustion one extra
+4. **Budgets are checked before every model call.** Superseded in part by
+   [ADR-0010](0010-forced-report-and-submission-rules.md). On exhaustion one extra
    "best current hypothesis" call is made and the status is `budget_exhausted`,
    which scores as incorrect.
 5. **Tool outputs are capped at 6,000 characters.** Series are summarised (min,
