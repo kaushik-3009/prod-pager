@@ -2,6 +2,21 @@
 
 An LLM on-call agent, and the fault-injection benchmark used to measure it.
 
+**[Live site](https://prod-pager.vercel.app)** · **[Case study](https://prod-pager.vercel.app/case-study)** ·
+[Results](docs/RESULTS.md) · [Design](docs/DESIGN.md) · [Evidence ledger](docs/EVIDENCE.md) ·
+[Decisions](docs/adr/README.md)
+
+- **Measured on live faults, not a quiz:** 26 injectable faults with known root causes in a
+  seven-service Go lab with metrics, logs, traces and SLO alerts; agents are scored offline
+  against ground truth, including how often their proposed fix would have done harm.
+- **Every number has a receipt:** each figure in this README links to an evidence entry with
+  the commit, host, exact command, sample size, raw archive and limits.
+- **Found and fixed harness bugs with data:** the agent's request-size limit counted reasoning
+  text that was never sent, and runs that hit a limit ended with no report. Before the fix
+  55 of 74 tool-loop runs hit a budget or the deadline; after it, all 38 finished.
+- **Read-only by construction:** tools are on a reviewed allowlist, the database and Redis
+  users cannot write, and a fix runs only after a human approves it.
+
 When an alert fires, Pager investigates with read-only access to metrics,
 logs, traces, deploy history, the database and runbooks, then writes a
 structured incident report: root cause, evidence for and against each
@@ -77,7 +92,7 @@ edge probe fixed it; alert thresholds were not changed.
 Limits: the lab is synthetic; each incident ran once, on one cloud host; the
 study stopped at 77 of 100 planned incidents when the API account ran out of
 credits; and 6 faults whose behaviour depends on the host were excluded. Total
-model spend across all studies was $4.06.
+model spend across all studies was $4.24 (E14, E24).
 
 ## How it works
 
@@ -85,7 +100,7 @@ model spend across all studies was $4.06.
 k6 load ─▶ 7 Go services ─▶ Prometheus / Loki / Tempo ─▶ SLO burn-rate alert
                 ▲                                              │
      fault injected by pagerbench                              ▼
-                                         pageragent: LLM ⇄ 14 read-only tools
+                                         pageragent: LLM ⇄ 16 read-only tools
                                                     │
                                      report with cited evidence (E1, E2, …)
                                                     │

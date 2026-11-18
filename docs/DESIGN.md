@@ -47,7 +47,7 @@ worker ──▶ notifications ──▶ provider  │ pagerbench runner (host) 
                                                      ▼
                                        ┌───────────────────────────┐
                                        │ pageragent (read-only)    │
-                                       │ LLM ⇄ 14 tools → report   │
+                                       │ LLM ⇄ 16 tools → report   │
                                        └─────────────┬─────────────┘
                                                      ▼
                                      scorer (offline, ground truth)

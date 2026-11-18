@@ -41,7 +41,8 @@ gate, inject the fault plus 0–2 decoy changes such as a harmless deploy, wait
 for the page, run the agent, revert. The catalogue is in
 [DESIGN.md](DESIGN.md#fault-catalogue).
 
-**Agent.** A LangGraph loop with 14 read-only tools: PromQL, log search, trace
+**Agent.** A LangGraph loop with 14 read-only tools in E14 (16 since Phase 1,
+which added `metrics_list` and `queue_inspect`): PromQL, log search, trace
 search, deploy and flag history, Postgres activity (read-only role), container
 state, dependency health and per-alert runbooks. Each tool result gets an
 evidence id (`E1`, `E2`, …). The report is a schema-checked tool call; a
@@ -211,7 +212,8 @@ three setups on the same live incident, one after another.
 
 ## Total spend
 
-$4.06 in parsed response costs across E11–E18, $3.73 of it in E14.
+$4.24 in parsed response costs: $4.06 across E11–E18 ($3.73 of it in E14) and
+$0.18 on 2026-11-18 (Phase 1 re-run, pilots and excluded runs; E24).
 
 ## Next measurements
 
