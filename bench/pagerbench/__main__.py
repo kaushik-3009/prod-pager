@@ -73,6 +73,12 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--out", type=Path, help="scorecard JSON path (default RUN_DIR/scorecard.json for one run)"
     )
+    p.add_argument(
+        "--truth",
+        choices=["recorded", "catalog"],
+        default="recorded",
+        help="ground truth from each incident's recorded file (default), or the current catalogue",
+    )
     p = sub.add_parser("compare", help="paired comparison of two conditions (scorecards or run dirs)")
     p.add_argument("a", type=Path)
     p.add_argument("b", type=Path)
@@ -91,10 +97,10 @@ def _list() -> None:
     print(f"\n{len(ALL)} faults, {len({f.truth.mechanism for f in ALL})} distinct mechanisms")
 
 
-def _score(run_dirs: list[Path], out: Path | None) -> None:
+def _score(run_dirs: list[Path], out: Path | None, truth: str = "recorded") -> None:
     from .scoring import markdown, score_runs
 
-    card = score_runs(run_dirs)
+    card = score_runs(run_dirs, truth)
     table = markdown(card)
     out = out or (run_dirs[0] / "scorecard.json" if len(run_dirs) == 1 else None)
     if out:
@@ -174,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
     elif a.cmd == "run":
         return _run(a, ap)
     elif a.cmd == "score":
-        _score(a.run_dirs, a.out)
+        _score(a.run_dirs, a.out, a.truth)
     elif a.cmd == "compare":
         _compare(a, ap)
     elif a.cmd == "reset":

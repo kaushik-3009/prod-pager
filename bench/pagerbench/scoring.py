@@ -157,15 +157,38 @@ def _cost(events: list[dict[str, Any]], transcript_ok: bool) -> dict[str, Any]:
     }
 
 
+TRUTH_SOURCES = ("recorded", "catalog")
+
+
+def _truth(d: Path, fault_id: str, truth_source: str) -> Any:
+    """The incident's recorded ground truth, or the current catalogue's for the same fault.
+
+    `catalog` rescores past runs under a ground-truth change (it must apply to every
+    condition); `recorded` reproduces the numbers as they were published.
+    """
+    if truth_source not in TRUTH_SOURCES:
+        raise ValueError(f"truth_source must be one of {TRUTH_SOURCES}")
+    recorded = _json(d / "ground_truth.json")
+    if truth_source == "recorded" or not isinstance(recorded, dict):
+        return recorded  # no recorded truth means not scorable either way
+    fault = BY_ID.get(fault_id)
+    return fault.truth.to_json() if fault else recorded
+
+
 def score_incident(
-    d: Path, spec: dict[str, Any], config: dict[str, Any] | None, agent_dir: Path, agent: Any
+    d: Path,
+    spec: dict[str, Any],
+    config: dict[str, Any] | None,
+    agent_dir: Path,
+    agent: Any,
+    truth_source: str = "recorded",
 ) -> dict[str, Any]:
     """Score one incident for one condition (`config` None means detection only)."""
     result = _json(d / "result.json")
     result = result if isinstance(result, dict) else {}
     status = result.get("status", "unrun")
     status = status if status in {"detected", "undetected", "invalid", "error", "unrun"} else "error"
-    truth = _json(d / "ground_truth.json")
+    truth = _truth(d, spec["fault_id"], truth_source)
     agent = agent if isinstance(agent, dict) else {}
     usage = agent.get("usage") if isinstance(agent.get("usage"), dict) else {}
     events, transcript_ok = _events(agent_dir / "transcript.jsonl")
@@ -282,7 +305,7 @@ def _units(run: Path, manifest: dict[str, Any]) -> list[tuple[dict[str, Any] | N
     return [(args.get("agent"), None)]
 
 
-def score_run(run: Path) -> list[dict[str, Any]]:
+def score_run(run: Path, truth_source: str = "recorded") -> list[dict[str, Any]]:
     manifest = _json(run / "manifest.json")
     if not isinstance(manifest, dict) or not isinstance(manifest.get("incidents"), list):
         raise ValueError(f"invalid or missing manifest: {run}")
@@ -298,16 +321,17 @@ def score_run(run: Path) -> list[dict[str, Any]]:
                 agent_dir, agent = d / "agent", result.get("agent")
             else:
                 agent_dir, agent = d / "conditions" / cid, (result.get("conditions") or {}).get(cid)
-            rows.append({"run": str(run), **score_incident(d, spec, config, agent_dir, agent)})
+            row = score_incident(d, spec, config, agent_dir, agent, truth_source)
+            rows.append({"run": str(run), **row})
     return rows
 
 
-def score_runs(run_dirs: list[Path]) -> dict[str, Any]:
+def score_runs(run_dirs: list[Path], truth_source: str = "recorded") -> dict[str, Any]:
     """Versioned scorecard: per-row scores plus one metrics group per distinct condition config."""
     resolved = [Path(r).resolve() for r in run_dirs]
     if not resolved or len(resolved) != len(set(resolved)):
         raise ValueError("need one or more distinct run directories")
-    rows = [row for run in resolved for row in score_run(run)]
+    rows = [row for run in resolved for row in score_run(run, truth_source)]
     groups: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
         config = row["config"]
@@ -320,6 +344,7 @@ def score_runs(run_dirs: list[Path]) -> dict[str, Any]:
         groups.setdefault(json.dumps(key, sort_keys=True), []).append(row)
     return {
         "version": VERSION,
+        "truth_source": truth_source,
         "incidents": rows,
         "groups": [
             {
