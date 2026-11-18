@@ -319,7 +319,7 @@ env PATH=/workspace/.tools/go/bin:/workspace/.tools/k6-v2.3.0-linux-amd64:$PATH 
 
 ### E21. Request-size audit of the E14 GLM tool agent, offline (2026-11-18)
 - **Result:** 74 transcripts. Assistant content blocks total 1,399,550 bytes, of which thinking blocks are 584,181 (0.417). The OpenRouter client never sends thinking back, but the 64 KiB cap counted it. 22 runs ended on the request-size cap (20 directly; 2 hit the 30-call limit and then their forced request was too large), with envelopes from 65,574 to 69,718 bytes. Rescoring the whole E14 archive with the submission rules of ADR-0010 in place gives a scorecard identical to the committed rescored one except for run-directory paths.
-- **Setup:** offline, cloud container (4 CPUs, 15 GB), Python from `uv sync --frozen`; archive `evidence/m4-funding-stop-20261111.tar.gz` (SHA-256 `dc1430557b2b56fa…`, as in E14). Commit: the one that adds `scripts/request_size_audit.py`.
+- **Setup:** offline, cloud container (4 CPUs, 15 GB), Python from `uv sync --frozen`; archive `evidence/m4-funding-stop-20261111.tar.gz` (SHA-256 `dc1430557b2b56fa…`, as in E14). Commit `a1a5671`.
 - **Command:**
 ```bash
 mkdir -p /tmp/e14 && tar -xzf evidence/m4-funding-stop-20261111.tar.gz -C /tmp/e14
