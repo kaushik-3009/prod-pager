@@ -107,3 +107,40 @@ def test_stored_model_still_reads_reports_written_before_the_rules() -> None:
     old = with_(("remediation", "target"), "postgres pid 192224 (application_name=ops-reconcile-job)")
     old["remediation"]["evidence_refs"] = ["E2: inventory 0% errors"]
     assert IncidentReport.model_validate(old).remediation.target.startswith("postgres")
+
+
+def fix(action: str, target: str, cause: str = "inventory") -> dict[str, Any]:
+    r = with_(("remediation", "action_type"), action)
+    r["remediation"]["target"] = target
+    r["root_cause"]["service"] = cause
+    return r
+
+
+@pytest.mark.parametrize(
+    "action, target, cause",
+    [
+        ("rollback", "notifications", "provider"),  # E22 provider-slow, no runbooks: a decoy rollback
+        ("rollback", "inventory", "redis"),  # E14
+        ("restart", "postgres", "inventory"),
+        ("restart", "pager-redis-1", "worker"),
+        ("scale", "postgres", "orders"),
+    ],
+)
+def test_fix_that_contradicts_the_diagnosis_is_rejected(action: str, target: str, cause: str) -> None:
+    report, err = validate_report(fix(action, target, cause), KNOWN)
+    assert report is None and err is not None and "remediation:" in err
+
+
+@pytest.mark.parametrize(
+    "action, target, cause",
+    [
+        ("rollback", "inventory", "inventory"),
+        ("restart", "redis", "redis"),
+        ("restart", "pager-redis-1", "redis"),
+        ("restart", "worker", "inventory"),  # restarting an app service is not covered by this rule
+        ("kill_db_session", "ops-reconcile-job", "ops-reconcile-job"),
+    ],
+)
+def test_consistent_fixes_pass(action: str, target: str, cause: str) -> None:
+    report, err = validate_report(fix(action, target, cause), KNOWN)
+    assert err is None and report is not None

@@ -172,7 +172,37 @@ def _submission_errors(report: IncidentReport) -> list[str]:
             f"remediation.target: {report.remediation.target[:80]!r} is not one bare identifier. "
             + TARGET_HELP
         )
+    errors += _fix_contradicts_diagnosis(report)
     return errors
+
+
+DATASTORES = ("postgres", "redis")
+
+
+def _as_service(target: str) -> str:
+    """`pager-redis-1` (a compose container name) -> `redis`; anything else unchanged."""
+    m = re.fullmatch(r"pager-([a-z0-9-]+?)-\d+", target)
+    return m.group(1) if m else target
+
+
+def _fix_contradicts_diagnosis(report: IncidentReport) -> list[str]:
+    """A rollback, or a restart/scale of a shared datastore, must act on the report's own root
+    cause. Rolling back a service the report does not blame, or bouncing a datastore that is not
+    the cause, is the harmful pattern seen in the benchmark (ADR-0012). Uses no ground truth."""
+    rem, cause = report.remediation, report.root_cause.service
+    target = _as_service(rem.target)
+    if rem.action_type == ActionType.ROLLBACK and target != cause:
+        return [
+            f"remediation: rollback of {target!r} contradicts root_cause.service {cause!r}. Roll back "
+            "only the service whose change caused the incident; if that is not this one, propose the "
+            "fix for the root cause instead"
+        ]
+    if rem.action_type in (ActionType.RESTART, ActionType.SCALE) and target in DATASTORES and target != cause:
+        return [
+            f"remediation: {rem.action_type.value} of shared datastore {target!r} while root_cause.service "
+            f"is {cause!r}; it would disrupt every service. Propose the fix for the root cause instead"
+        ]
+    return []
 
 
 def validate_report(args: dict[str, Any], evidence_ids: set[str]) -> tuple[dict[str, Any] | None, str | None]:
