@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from pathlib import Path
 
@@ -368,3 +369,35 @@ def test_cli_help_names_program_and_every_subcommand(monkeypatch, capsys):
     for name in ("show", "approve", "reject", "execute", "reconcile", "propose", "serve"):
         line = next(line for line in out.splitlines() if line.strip().startswith(name + " "))
         assert len(line.split()) > 1, f"{name} has no help"
+
+
+def test_track_record_bins_and_edges(tmp_path):
+    from pagerops.calibration import track_record
+
+    table = tmp_path / "t.json"
+    table.write_text(
+        json.dumps(
+            {
+                "bins": [
+                    {"lo": 0.0, "hi": 0.7, "right": 1, "of": 4},
+                    {"lo": 0.7, "hi": 1.0, "right": 3, "of": 4},
+                ]
+            }
+        )
+    )
+    assert track_record(0.85, table)["right"] == 3
+    assert track_record(1.0, table)["of"] == 4 and track_record(1.0, table)["lo"] == 0.7
+    assert track_record(0.2, table)["right"] == 1
+    for bad in (None, True, "0.9", float("nan"), -0.1, 1.5):
+        assert track_record(bad, table) is None
+    assert track_record(0.5, tmp_path / "missing.json") is None
+
+
+def test_committed_track_record_matches_the_evidence():
+    from pagerops.calibration import TABLE, track_record
+
+    rec = track_record(0.85)
+    bins = json.loads(TABLE.read_text())["bins"]
+    assert rec is not None and (rec["right"], rec["of"]) == next(
+        (b["right"], b["of"]) for b in bins if b["lo"] == 0.8
+    )

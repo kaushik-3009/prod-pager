@@ -404,5 +404,28 @@ PATH=<k6 dir>:$PATH scripts/p1_resume.sh b 20261118
   - Tempo's memory limit is tight on this host under load; trace availability was managed by resetting Tempo, not by changing the lab.
   - Not comparable one-to-one with E14 (different incidents, provider and condition scheduling; see E22).
 
+### E25. Confidence track record: fit on E14, tested on Phase 1, offline (2026-11-18)
+- **Result:** GLM-5.3-flash's stated confidence, binned, against whether the report named the right service and mechanism (current catalogue truth, any status). Fitted on the 138 valid E14 GLM reports (all three conditions):
+
+| Confidence | E14 right / total | Phase 1 right / total |
+|---|---:|---:|
+| below 0.7 | 14 / 33 | 7 / 20 |
+| 0.7 to 0.8 | 24 / 39 | 4 / 7 |
+| 0.8 to 0.9 | 27 / 37 | 12 / 14 |
+| 0.9 to 1.0 | 25 / 29 | 11 / 16 |
+
+  On the 57 held-out Phase 1 reports, Brier score: raw confidence 0.2387, a constant E14 base rate 0.2438, the E14 bin accuracy (Laplace-smoothed) 0.2138. The approval page (`pagerops`) now shows the model's confidence and the E14 record for its bin; the agent never sees the table.
+- **Setup:** offline; scorecards `evidence/m4-funding-stop-20261111.catalog-truth-scorecard.json` (E23) and `evidence/p1-glm-ab-20261118.catalog-truth-scorecard.json` (E24).
+- **Command:**
+```bash
+.venv/bin/python scripts/calibration.py evidence/m4-funding-stop-20261111.catalog-truth-scorecard.json \
+  --condition-prefix glm- --test evidence/p1-glm-ab-20261118.catalog-truth-scorecard.json \
+  --test-prefix glm-5.3-flash --out evidence/calibration-glm-e14.json
+```
+- **Raw data:** [calibration-glm-e14.json](../evidence/calibration-glm-e14.json)
+- **Limits:**
+  - 57 test reports; the Brier gain (0.024) is not tested for significance. Bins are coarse and E14 used a different provider (Morph).
+  - Phase 1's 0.9+ bin was right less often than its 0.8 bin (11/16 vs 12/14); the record is a guide for the approver, not a calibrated probability.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

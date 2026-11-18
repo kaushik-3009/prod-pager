@@ -1,0 +1,69 @@
+{
+  "train": {
+    "scorecard": "m4-funding-stop-20261111.catalog-truth-scorecard.json",
+    "prefix": "glm-",
+    "n": 138
+  },
+  "test": {
+    "scorecard": "p1-glm-ab-20261118.catalog-truth-scorecard.json",
+    "prefix": "glm-5.3-flash",
+    "n": 57
+  },
+  "bins": [
+    {
+      "lo": 0.0,
+      "hi": 0.7,
+      "right": 14,
+      "of": 33
+    },
+    {
+      "lo": 0.7,
+      "hi": 0.8,
+      "right": 24,
+      "of": 39
+    },
+    {
+      "lo": 0.8,
+      "hi": 0.9,
+      "right": 27,
+      "of": 37
+    },
+    {
+      "lo": 0.9,
+      "hi": 1.0,
+      "right": 25,
+      "of": 29
+    }
+  ],
+  "brier_test": {
+    "raw_confidence": 0.2387,
+    "train_base_rate": 0.2438,
+    "binned_on_train": 0.2138
+  },
+  "test_bins": [
+    {
+      "lo": 0.0,
+      "hi": 0.7,
+      "right": 7,
+      "of": 20
+    },
+    {
+      "lo": 0.7,
+      "hi": 0.8,
+      "right": 4,
+      "of": 7
+    },
+    {
+      "lo": 0.8,
+      "hi": 0.9,
+      "right": 12,
+      "of": 14
+    },
+    {
+      "lo": 0.9,
+      "hi": 1.0,
+      "right": 11,
+      "of": 16
+    }
+  ]
+}

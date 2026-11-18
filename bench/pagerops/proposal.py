@@ -14,6 +14,7 @@ from pageragent import IncidentReport, validate_report
 from pagerbench import deploys
 
 from .actions import SERVICES, Actions
+from .calibration import track_record
 
 SECRET_KEY = re.compile(
     r"password|passwd|secret|token|api[_-]?key|credential|private[_-]?key|authorization", re.I
@@ -74,6 +75,8 @@ def review_bundle(
             "mechanism": root["mechanism"],
             "explanation": excerpt(root["explanation"], 1500),
         },
+        "confidence": report.get("confidence"),
+        "track_record": track_record(report.get("confidence")),
         "remediation_rationale": excerpt(report["remediation"]["rationale"], 1500),
         "unknowns": [excerpt(item, 500) for item in report["unknowns"][:8]],
         "current_version": excerpt(current, 120),

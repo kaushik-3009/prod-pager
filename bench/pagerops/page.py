@@ -245,6 +245,19 @@ main{padding:29px 14px 45px}
     add(block, 'p', '', displayValue(rootCause.explanation, 'Explanation not included'));
   }
 
+  function renderConfidence(parent, confidence, record) {
+    if (typeof confidence !== 'number') return;
+    const block = add(parent, 'section', 'review-block');
+    add(block, 'h3', '', 'Confidence');
+    add(block, 'p', '', `The model reports ${confidence.toFixed(2)}.`);
+    if (record && record.of > 0) {
+      const hi = record.hi >= 1 ? '1.0' : record.hi.toFixed(1);
+      add(block, 'p', '', `In the benchmark (${record.source}), reports at ${record.lo.toFixed(1)} to ${hi} named the right service and mechanism ${record.right} of ${record.of} times.`);
+    } else {
+      add(block, 'p', 'fallback', "No benchmark record for this confidence; it is the model's claim alone.");
+    }
+  }
+
   function renderUnknowns(parent, unknowns) {
     const block = add(parent, 'section', 'review-block');
     add(block, 'h3', '', 'Unresolved questions and uncertainty');
@@ -357,6 +370,7 @@ main{padding:29px 14px 45px}
       add(summary, 'h3', '', 'Proposal summary');
       add(summary, 'p', '', displayValue(review.summary, 'Summary not included'));
       renderRootCause(reviewBody, review.root_cause);
+      renderConfidence(reviewBody, review.confidence, review.track_record);
       const rationale = add(reviewBody, 'section', 'review-block');
       add(rationale, 'h3', '', 'Remediation rationale');
       add(rationale, 'p', '', displayValue(review.remediation_rationale, 'Rationale not included'));
