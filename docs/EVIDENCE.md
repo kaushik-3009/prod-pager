@@ -330,5 +330,29 @@ mkdir -p /tmp/e14 && tar -xzf evidence/m4-funding-stop-20261111.tar.gz -C /tmp/e
 - **Limits:**
   - Byte counts are of JSON-serialized blocks, not of the exact request bodies sent. They show how much of the counted size was thinking, not how many runs would have fit under the new measure; that needs a live re-run.
 
+### E22. Phase 1 GLM re-run, half A: 10 faults, three conditions (2026-11-18)
+- **Result:** 10 incidents, one per fault (one per category plus a second database fault, rule fixed before the run), 10/10 detected (latency p50 53.0 s, max 88 s). All 30 investigations ended `complete`: none was forced, out of budget or past the deadline.
+
+| Condition | Strict RCA | Service | Mechanism | Remediation | Harmful | Mean model calls | Mean time to report | Parsed cost |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| GLM single prompt | 5/10 | 7 | 6 | 3 | 1 | 1.0 | 20.6 s | $0.0023 |
+| GLM tool agent | 5/10 | 8 | 7 | 5 | 0 | 18.6 | 55.1 s | $0.0438 |
+| GLM tool agent, no runbooks | 6/10 | 8 | 8 | 6 | 1 | 21.4 | 61.9 s | $0.0492 |
+
+  Paired on strict RCA, the tool agent and the single prompt were right on the same five incidents (db-connection-hog, flag-new-pricing, gateway-retry-storm, orders-bad-deploy-pricing, redis-memory-full). No-runbooks vs single prompt: 2 incidents only no-runbooks got right (gateway-fd-limit, provider-slow), 1 only the single prompt got right (gateway-retry-storm). On db-lock-contention all three named the mechanism; both tool agents named the lock-holding client `ops-reconcile-job` as the service (truth: `inventory`) and proposed the listed fix. The two harmful proposals were both during provider-slow.
+  Spend: the run ledger shows $0.095249; all parsed responses on this date's runs (pilot, the two stopped runs, half A) total $0.11193 over 476 responses, all served by Relace, plus one interrupted request of unknown cost (reserved at most $0.003). The OpenRouter key's usage counter rose by $0.352 over the same window (1.0715 to 1.4235) and stayed flat afterwards; the $0.24 difference is not in these transcripts and could not be attributed (activity needs a management key).
+- **Setup:** commit `3762d4b` (agent code as of `03e56a5`), cloud container (4 CPUs, 15 GB, Docker 29.10.0, cgroup v1, rootful), k6 v2.3.0. `z-ai/glm-5.3-flash` via OpenRouter, providers `relace,wafer,tenstorrent,gmicloud,novita` with in-list fallbacks (all responses Relace), medium effort, 30 calls, 120 s deadline, finalize mark 100 s, 4096 output tokens, 64 KiB request cap, $0.003 per-request bound, $0.20 run cap. Conditions run one after another on each live incident.
+- **Command:**
+```bash
+make up
+PATH=<k6 dir>:$PATH scripts/p1_campaign.sh a 20261118
+```
+- **Raw data:** [p1-glm-a-20261118.tar.gz](../evidence/p1-glm-a-20261118.tar.gz), SHA-256 `6be3b8e4b5e12670c45fc6dea6c778bf95b08c6d8c64dc86e072f8ae4d042855` (half A and the one-incident pilot)
+- **Limits:**
+  - n=10, one incident per fault, one host; a rate's 95% interval spans about 50 points. It cannot show the tool agent beats the single prompt, only that the E14 gap (14 vs 35 of 74) did not recur here.
+  - Not comparable with E14 one-to-one: different incidents (the current planner does not reproduce E14's), a hand-ruled subset of faults, a different provider (Relace fp4, E14 Morph fp8) and sequential instead of two-at-a-time conditions.
+  - Half B (`scripts/p1_campaign.sh b`) is pending; it must run on the same code to be pooled.
+  - The db-lock-contention truth names the victim service while the prompt asks for the component whose state is the cause; this cost both tool agents strict credit here. Whether to change the convention is an open decision; any change must be rescored for every condition.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).
