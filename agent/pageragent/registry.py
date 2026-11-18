@@ -2,13 +2,13 @@
 
 Only tools on READ_ONLY_TOOLS may be offered to the model. Each name on the list
 was reviewed to only read: HTTP GETs, SELECTs as pager_ro, docker ps/inspect/stats,
-and files under the runbook directory. Adding a tool means reviewing it and
-adding its name here.
+Redis XINFO/XPENDING/XRANGE as pager_ro, and files under the runbook directory.
+Adding a tool means reviewing it and adding its name here.
 """
 
 from __future__ import annotations
 
-from .tools import observability, ops
+from .tools import observability, ops, queue
 from .tools.base import Endpoints, Tool
 
 READ_ONLY_TOOLS = frozenset(
@@ -28,13 +28,14 @@ READ_ONLY_TOOLS = frozenset(
         "dependency_health",
         "runbook_search",
         "runbook_read",
+        "queue_inspect",
     }
 )
 
 
 def build_tools(ep: Endpoints | None = None, *, runbooks: bool = True) -> list[Tool]:
     ep = ep or Endpoints()
-    tools = observability.make_tools(ep) + ops.make_tools(ep)
+    tools = observability.make_tools(ep) + ops.make_tools(ep) + queue.make_tools()
     names = [t.name for t in tools]
     if unreviewed := set(names) - READ_ONLY_TOOLS:
         raise RuntimeError(f"tools not on the read-only allowlist: {sorted(unreviewed)}")
