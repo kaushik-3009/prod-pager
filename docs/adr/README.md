@@ -14,6 +14,7 @@
 | [0010](0010-forced-report-and-submission-rules.md) | A report on every limit; bare citations and one-token targets |
 | [0011](0011-queue-inspection.md) | Queue inspection, read-only at the client and the server |
 | [0012](0012-fix-must-match-diagnosis.md) | A proposed fix must act on the report's own root cause |
+| [0013](0013-config-and-integrations.md) | One config file, tools chosen by configured source |
 
 Removed ideas: a shadow decision model (Liquid D1.1) that reviewed finished
 reports approved all 10 it saw, 6 of which failed strict scoring (E16). A

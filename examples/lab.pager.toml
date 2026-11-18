@@ -1,0 +1,61 @@
+# Pager pointed at the benchmark lab as if it were any other system (generic mode).
+# Start the lab with `make up`, then:
+#   export PAGER_PG_DSN=postgresql://pager_ro:pager_ro@127.0.0.1:5432/shop
+#   export PAGER_REDIS_URL=redis://pager_ro:pager_ro@127.0.0.1:6379/0
+#   pager check --config examples/lab.pager.toml
+#   pager serve --config examples/lab.pager.toml
+
+[system]
+name = "the shop (benchmark lab)"
+description = """
+Seven services: gateway -> auth, orders, inventory; orders -> payments, Postgres, Redis;
+orders publishes to the Redis stream order-events, consumed by worker -> notifications;
+payments and notifications call an external provider."""
+
+[sources.prometheus]
+url = "http://127.0.0.1:9090"
+service_label = "service"
+
+[sources.loki]
+url = "http://127.0.0.1:3100"
+service_label = "service_name"
+
+[sources.tempo]
+url = "http://127.0.0.1:3200"
+
+[sources.postgres]
+dsn_env = "PAGER_PG_DSN"
+change_ledger = true        # the lab records deploys and flag changes in Postgres
+
+[sources.redis]
+url_env = "PAGER_REDIS_URL"
+
+[sources.docker]
+compose_project = "pager"
+
+[sources.runbooks]
+dir = "runbooks"
+
+[model]
+backend = "openrouter"
+name = "z-ai/glm-5.3-flash"
+providers = ["relace", "wafer", "tenstorrent", "gmicloud", "novita"]
+provider_fallbacks = true
+
+[limits]
+max_llm_calls = 30
+deadline_s = 120
+max_cost_usd = 0.09
+
+[server]
+host = "127.0.0.1"
+port = 8085
+reports_dir = "runs/pager-reports"
+
+[[notify]]
+type = "file"
+dir = "runs/pager-reports/md"
+
+[[notify]]
+type = "webhook"
+url_env = "PAGER_WEBHOOK_URL"

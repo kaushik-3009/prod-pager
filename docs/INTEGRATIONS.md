@@ -1,0 +1,67 @@
+# Integrations
+
+Where Pager sits once installed: between your alerting and your on-call people.
+An alert goes to people as usual and, in parallel, to Pager. Pager investigates
+with read-only access and posts a cited report where people already look. A fix
+runs only after a person approves it.
+
+```
+your systems ─▶ monitoring ─▶ alerting ──(webhook)──▶ pager serve
+                    ▲                                     │ reads, read-only
+                    └─────────────────────────────────────┤
+                                                          ▼
+                                  report file · JSON webhook · chat (Slack format)
+```
+
+Configure it with one file, `pager.toml` ([example for the lab](../examples/lab.pager.toml),
+reference in [config.py](../agent/pageragent/config.py)). A tool is offered to the model only
+when its source is configured. Secrets are never in the file: a field ending in `_env` names
+the environment variable that holds them.
+
+```bash
+pager check --config pager.toml        # reach every source; warns if a DB role could write
+pager investigate --config pager.toml --alert alert.json
+pager serve --config pager.toml        # POST /alerts  (Alertmanager or Grafana webhook body)
+```
+
+## Status
+
+**Works** means built and tested here against the real software. **Planned** means not built yet.
+Vendor services that need an account will be marked "untested against the live service"
+until someone runs them with one.
+
+| Kind | Platform | Status |
+|---|---|---|
+| Alert source | Prometheus Alertmanager webhook | Works (real webhook body, E26) |
+| Alert source | Grafana Alerting webhook | Works (payload shape, unit-tested) |
+| Alert source | Uptime Kuma, Zabbix | Planned |
+| Alert source | PagerDuty, Opsgenie, Datadog, incident.io | Planned (needs an account to verify) |
+| Metrics | Prometheus and compatible APIs (Thanos, Mimir, VictoriaMetrics) | Works with Prometheus (E26); compatible APIs planned to test |
+| Logs | Loki | Works (E26) |
+| Logs | Elasticsearch, OpenSearch, VictoriaLogs | Planned |
+| Traces | Tempo | Works (E26) |
+| Traces | Jaeger, Zipkin | Planned |
+| Gateway | Grafana data-source proxy | Planned |
+| Changes | Pager's deploy and flag ledger (Postgres) | Works (lab) |
+| Changes | Kubernetes rollouts, Argo CD, Gitea/GitLab, GitHub | Planned |
+| Runtime | Docker Compose | Works |
+| Runtime | Kubernetes | Planned |
+| Datastores | Postgres (read-only role), Redis streams (read-only ACL user) | Works (E26) |
+| Output | Markdown report file, JSON webhook | Works (E26) |
+| Output | Slack-format incoming webhook (Slack, Mattermost) | Works (format unit-tested); live Mattermost test planned |
+| Output | ntfy, email, Gitea/GitLab issues | Planned |
+| Output | Microsoft Teams, Discord, PagerDuty notes, Jira, GitHub issues | Planned (needs an account to verify) |
+| Model | OpenRouter, Anthropic | Works |
+| Model | Any OpenAI-compatible API (Ollama, vLLM, OpenAI) | Works (request shape unit-tested); live local-model test planned |
+
+## Milestones
+
+1. **Foundation** (done): `pager.toml`, tools chosen from configured sources, a prompt built
+   from the config, `pager check | investigate | serve`, Alertmanager and Grafana in,
+   file, webhook and Slack-format out, OpenAI-compatible models.
+2. **Kubernetes and deploy history**: read-only pod, event and rollout tools with a
+   recommended read-only role; Argo CD. Tested on kind.
+3. **More backends**: Elasticsearch/OpenSearch logs, Jaeger/Zipkin traces, VictoriaMetrics.
+4. **Chat and tickets**: Mattermost live test, ntfy, email, Gitea issues.
+5. **Vendor adapters from documentation**: PagerDuty, Opsgenie, Datadog, Slack apps,
+   Teams, Jira, GitHub.

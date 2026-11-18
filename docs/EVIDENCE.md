@@ -427,5 +427,22 @@ PATH=<k6 dir>:$PATH scripts/p1_resume.sh b 20261118
   - 57 test reports; the Brier gain (0.024) is not tested for significance. Bins are coarse and E14 used a different provider (Morph).
   - Phase 1's 0.9+ bin was right less often than its 0.8 bin (11/16 vs 12/14); the record is a guide for the approver, not a calibrated probability.
 
+### E26. `pager serve` end to end on a real Alertmanager webhook, generic mode (2026-11-18)
+- **Result:** one demonstration, not an accuracy measurement. `pager check` reached all six configured sources (Prometheus, Loki, Tempo, Postgres as `pager_ro`, Redis as `pager_ro`, runbooks). `queue-poison-message` was injected into the lab under 20 req/s load; Alertmanager paged `TargetDown/worker` after 42 s, and its webhook body, taken unchanged from the lab's alert sink, was posted to `pager serve`. Pager ran in generic mode (prompt and tools from `examples/lab.pager.toml`, not the lab's built-in prompt) and returned status `complete` after 9 model calls and 15 tool calls: root cause `worker` / `poison_message`, fix `move_to_dlq order-events`, confidence 0.85, the fix citing the `queue_inspect` result (E6) that showed the entry delivered 9 times. All three match the fault's ground truth. Delivered to the Markdown file and the JSON webhook (HTTP 204). Cost $0.001624785525, all responses from Relace.
+- **Setup:** working tree after commit `b213a42` with the uncommitted milestone-1 code (committed next as the commit that adds this entry), cloud container, `z-ai/glm-5.3-flash` via OpenRouter (`relace,wafer,tenstorrent,gmicloud,novita`, in-list fallbacks), 30 calls, 120 s deadline, $0.09 cap; a local stand-in receiver for the webhook.
+- **Command:**
+```bash
+make up
+export PAGER_PG_DSN=postgresql://pager_ro:pager_ro@127.0.0.1:5432/shop \
+  PAGER_REDIS_URL=redis://pager_ro:pager_ro@127.0.0.1:6379/0 PAGER_WEBHOOK_URL=http://127.0.0.1:8098/pager
+pager check --config examples/lab.pager.toml
+pager serve --config examples/lab.pager.toml &
+# inject the fault, wait for the page, POST the alert sink's webhook body to http://127.0.0.1:8085/alerts
+```
+- **Raw data:** [e26-pager-serve-20261118.tar.gz](../evidence/e26-pager-serve-20261118.tar.gz), SHA-256 `c051fdd37a0487009863f6fae02530a1903da6260d5192c30fd9a3929fee2d90` (webhook body, report, transcript, server log, delivered webhook, config)
+- **Limits:**
+  - n = 1, one fault chosen to exercise the new queue tool. It shows the wiring works on a real webhook; it says nothing about accuracy across faults.
+  - Alertmanager did not call `pager serve` directly: its body was replayed from the lab's sink, because the lab's routing was left unchanged.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

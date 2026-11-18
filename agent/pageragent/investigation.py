@@ -13,14 +13,17 @@ import json
 from contextlib import ExitStack
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from . import baseline, prompts
 from .checkpoint import Checkpoint, digest
 from .graph import Budget, Investigator, State, initial_state, model_config
 from .llm import ModelClient
-from .registry import build_tools
+from .registry import build_tools, build_tools_for
 from .transcript import Transcript
+
+if TYPE_CHECKING:
+    from .config import Config
 
 Strategy = Literal["tool_agent", "single_prompt"]
 STRATEGIES: tuple[Strategy, ...] = ("tool_agent", "single_prompt")
@@ -38,6 +41,7 @@ def investigate(
     budget: Budget | None = None,
     checkpoint: Path | None = None,
     deadline_s: float | None = 120,
+    config: Config | None = None,
 ) -> State:
     """Investigate one alert group and write transcript.jsonl, run.json and report.json to `out`.
 
@@ -47,12 +51,13 @@ def investigate(
     if strategy not in STRATEGIES:
         raise ValueError(f"unknown strategy {strategy!r}; want one of {STRATEGIES}")
     budget = budget or Budget()
-    tools = build_tools(runbooks=runbooks)
+    tools = build_tools(runbooks=runbooks) if config is None else build_tools_for(config, runbooks=runbooks)
     out.mkdir(parents=True, exist_ok=True)
     with ExitStack() as stack:
         cp = stack.enter_context(Checkpoint(checkpoint)) if checkpoint else None
         offered = tools if strategy == "tool_agent" else []
-        inv = Investigator(model, offered, prompts.SYSTEM, budget, Transcript(out / "transcript.jsonl"), cp)
+        system = prompts.system_prompt(config)
+        inv = Investigator(model, offered, system, budget, Transcript(out / "transcript.jsonl"), cp)
         identity = digest(
             [
                 alerts,

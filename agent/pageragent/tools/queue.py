@@ -39,13 +39,21 @@ def guarded(execute: Execute) -> Execute:
     return call
 
 
-def _default_execute() -> Execute:
-    # RESP2 and no reply callbacks: redis-py otherwise reshapes stream replies by command
-    # name and protocol, so they are parsed here from plain lists (maps are accepted too).
-    resp2: dict[str, Any] = {"protocol": 2}  # newer than the types-redis stubs
-    client = redis.Redis.from_url(AGENT_REDIS_URL, socket_timeout=5, decode_responses=True, **resp2)
-    client.response_callbacks.clear()
-    return guarded(client.execute_command)
+def connector(url: str) -> Callable[[], Execute]:
+    """A function that opens a guarded, read-only command channel to the Redis at `url`."""
+
+    def connect() -> Execute:
+        # RESP2 and no reply callbacks: redis-py otherwise reshapes stream replies by command
+        # name and protocol, so they are parsed here from plain lists (maps are accepted too).
+        resp2: dict[str, Any] = {"protocol": 2}  # newer than the types-redis stubs
+        client = redis.Redis.from_url(url, socket_timeout=5, decode_responses=True, **resp2)
+        client.response_callbacks.clear()
+        return guarded(client.execute_command)
+
+    return connect
+
+
+_default_execute = connector(AGENT_REDIS_URL)
 
 
 def _pairs(flat: Any) -> dict[str, Any]:

@@ -1,0 +1,299 @@
+"""`pager.toml`: what Pager reads, which model it uses, and where reports go.
+
+Every source is optional; a tool is offered to the model only when the source
+it reads is configured. Secrets never go in the file: a field ending in `_env`
+names the environment variable that holds the value. With no config file the
+agent runs exactly as in the benchmark lab (`lab_config()`).
+
+    [system]
+    name = "shop"
+    description = "gateway -> orders -> payments; Postgres and Redis are shared"
+    [system.dependencies]          # optional service graph for dependency_health
+    gateway = ["orders"]
+
+    [sources.prometheus]           # any Prometheus-compatible API
+    url = "http://prometheus:9090"
+    service_label = "service"
+    [sources.loki]
+    url = "http://loki:3100"
+    service_label = "service_name"
+    [sources.tempo]
+    url = "http://tempo:3200"
+    [sources.postgres]             # use a read-only role
+    dsn_env = "PAGER_PG_DSN"
+    [sources.redis]
+    url_env = "PAGER_REDIS_URL"
+    [sources.docker]
+    compose_project = "shop"
+    [sources.runbooks]
+    dir = "runbooks"
+
+    [model]
+    backend = "openai"             # openrouter | anthropic | openai (any OpenAI-compatible API)
+    name = "llama3.1"
+    base_url = "http://localhost:11434/v1"
+
+    [[notify]]
+    type = "slack"                 # Slack-format incoming webhook (also Mattermost)
+    url_env = "PAGER_SLACK_WEBHOOK"
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+BACKENDS = ("openrouter", "anthropic", "openai")
+NOTIFY_TYPES = ("file", "webhook", "slack")
+_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+_LABEL = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")  # Prometheus/Loki label name; it is put into queries
+
+
+class ConfigError(ValueError):
+    """The config file is invalid; the message says which field and why."""
+
+
+@dataclass(frozen=True)
+class Prometheus:
+    url: str
+    service_label: str = "service"
+
+
+@dataclass(frozen=True)
+class Loki:
+    url: str
+    service_label: str = "service_name"
+
+
+@dataclass(frozen=True)
+class Tempo:
+    url: str
+
+
+@dataclass(frozen=True)
+class Sources:
+    prometheus: Prometheus | None = None
+    loki: Loki | None = None
+    tempo: Tempo | None = None
+    postgres_dsn: str | None = None
+    redis_url: str | None = None
+    compose_project: str | None = None
+    runbooks_dir: str | None = None
+    change_ledger: bool = False  # the lab's deploy/flag tables in Postgres (recent_changes, feature_flags)
+
+
+@dataclass(frozen=True)
+class System:
+    name: str = "the system"
+    description: str = ""
+    dependencies: dict[str, list[str]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Model:
+    backend: str = "openrouter"
+    name: str | None = None
+    base_url: str | None = None
+    api_key: str | None = None
+    providers: tuple[str, ...] = ()
+    provider_fallbacks: bool = False
+    effort: str = "medium"
+    max_tokens: int = 4096
+
+
+@dataclass(frozen=True)
+class Notify:
+    type: str
+    url: str | None = None
+    dir: str | None = None
+
+
+@dataclass(frozen=True)
+class Server:
+    host: str = "127.0.0.1"
+    port: int = 8085
+    reports_dir: str = "pager-reports"
+    cooldown_s: float = 600.0  # the same alert group is investigated at most once per cooldown
+
+
+@dataclass(frozen=True)
+class Config:
+    system: System = field(default_factory=System)
+    sources: Sources = field(default_factory=Sources)
+    model: Model = field(default_factory=Model)
+    notify: tuple[Notify, ...] = ()
+    server: Server = field(default_factory=Server)
+    max_llm_calls: int = 30
+    deadline_s: float = 120.0
+    max_cost_usd: float | None = None
+    lab: bool = False  # the benchmark lab: its fixed prompt and tool set
+
+
+def _table(d: dict[str, Any], key: str, where: str) -> dict[str, Any]:
+    v = d.get(key, {})
+    if not isinstance(v, dict):
+        raise ConfigError(f"{where}{key} must be a table")
+    return v
+
+
+def _str(d: dict[str, Any], key: str, where: str, default: str | None = None) -> str | None:
+    v = d.get(key, default)
+    if v is not None and not isinstance(v, str):
+        raise ConfigError(f"{where}{key} must be a string")
+    return v
+
+
+def _secret(d: dict[str, Any], key: str, where: str, env: dict[str, str]) -> str | None:
+    """`key` or `key_env`; a plain secret value is refused for fields that hold credentials."""
+    name = _str(d, f"{key}_env", where)
+    if name is None:
+        return _str(d, key, where)
+    value = env.get(name)
+    if not value:
+        raise ConfigError(f"{where}{key}_env names {name}, which is not set")
+    return value
+
+
+def _url(value: str | None, where: str) -> str:
+    if not value or not re.match(r"^https?://[^\s]+$", value):
+        raise ConfigError(f"{where} must be an http(s) URL, got {value!r}")
+    return value.rstrip("/")
+
+
+def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
+    env = dict(os.environ) if env is None else env
+    known = {"system", "sources", "model", "notify", "server", "limits"}
+    if unknown := sorted(set(raw) - known):
+        raise ConfigError(f"unknown top-level keys: {unknown}")
+    sysd = _table(raw, "system", "")
+    deps = _table(sysd, "dependencies", "system.")
+    for svc, ds in deps.items():
+        if not _NAME.match(svc) or not isinstance(ds, list) or not all(isinstance(x, str) for x in ds):
+            raise ConfigError(f"system.dependencies.{svc} must be a list of service names")
+    system = System(
+        name=_str(sysd, "name", "system.", "the system") or "the system",
+        description=_str(sysd, "description", "system.", "") or "",
+        dependencies={k: list(v) for k, v in deps.items()},
+    )
+
+    src = _table(raw, "sources", "")
+    prom = _table(src, "prometheus", "sources.")
+    loki = _table(src, "loki", "sources.")
+    tempo = _table(src, "tempo", "sources.")
+    pg = _table(src, "postgres", "sources.")
+    rd = _table(src, "redis", "sources.")
+    sources = Sources(
+        prometheus=Prometheus(
+            _url(_str(prom, "url", "sources.prometheus."), "sources.prometheus.url"),
+            _str(prom, "service_label", "sources.prometheus.", "service") or "service",
+        )
+        if prom
+        else None,
+        loki=Loki(
+            _url(_str(loki, "url", "sources.loki."), "sources.loki.url"),
+            _str(loki, "service_label", "sources.loki.", "service_name") or "service_name",
+        )
+        if loki
+        else None,
+        tempo=Tempo(_url(_str(tempo, "url", "sources.tempo."), "sources.tempo.url")) if tempo else None,
+        postgres_dsn=_secret(pg, "dsn", "sources.postgres.", env) if pg else None,
+        redis_url=_secret(rd, "url", "sources.redis.", env) if rd else None,
+        compose_project=_str(_table(src, "docker", "sources."), "compose_project", "sources.docker."),
+        runbooks_dir=_str(_table(src, "runbooks", "sources."), "dir", "sources.runbooks."),
+        change_ledger=bool(pg.get("change_ledger", False)),
+    )
+    for where, lab in (
+        ("sources.prometheus.service_label", sources.prometheus and sources.prometheus.service_label),
+        ("sources.loki.service_label", sources.loki and sources.loki.service_label),
+    ):
+        if lab and not _LABEL.match(lab):
+            raise ConfigError(f"{where} must be a label name, got {lab!r}")
+    if pg and not sources.postgres_dsn:
+        raise ConfigError("sources.postgres needs dsn_env (or dsn)")
+    if rd and not sources.redis_url:
+        raise ConfigError("sources.redis needs url_env (or url)")
+
+    m = _table(raw, "model", "")
+    backend = _str(m, "backend", "model.", "openrouter") or "openrouter"
+    if backend not in BACKENDS:
+        raise ConfigError(f"model.backend must be one of {BACKENDS}")
+    base_url = _str(m, "base_url", "model.")
+    if backend == "openai" and not base_url:
+        raise ConfigError("model.backend = 'openai' needs model.base_url (any OpenAI-compatible API)")
+    providers = m.get("providers", [])
+    if not isinstance(providers, list) or not all(isinstance(p, str) for p in providers):
+        raise ConfigError("model.providers must be a list of strings")
+    model = Model(
+        backend=backend,
+        name=_str(m, "name", "model."),
+        base_url=_url(base_url, "model.base_url") if base_url else None,
+        api_key=_secret(m, "api_key", "model.", env) if "api_key_env" in m or "api_key" in m else None,
+        providers=tuple(providers),
+        provider_fallbacks=bool(m.get("provider_fallbacks", False)),
+        effort=_str(m, "effort", "model.", "medium") or "medium",
+        max_tokens=int(m.get("max_tokens", 4096)),
+    )
+
+    notify_raw = raw.get("notify", [])
+    if not isinstance(notify_raw, list):
+        raise ConfigError("notify must be an array of tables ([[notify]])")
+    notify = []
+    for i, n in enumerate(notify_raw):
+        where = f"notify[{i}]."
+        kind = _str(n, "type", where)
+        if kind not in NOTIFY_TYPES:
+            raise ConfigError(f"{where}type must be one of {NOTIFY_TYPES}")
+        if kind == "file":
+            notify.append(Notify("file", dir=_str(n, "dir", where, "pager-reports")))
+        else:
+            notify.append(Notify(kind, url=_url(_secret(n, "url", where, env), f"{where}url")))
+
+    s = _table(raw, "server", "")
+    server = Server(
+        host=_str(s, "host", "server.", "127.0.0.1") or "127.0.0.1",
+        port=int(s.get("port", 8085)),
+        reports_dir=_str(s, "reports_dir", "server.", "pager-reports") or "pager-reports",
+        cooldown_s=float(s.get("cooldown_s", 600)),
+    )
+    lim = _table(raw, "limits", "")
+    cost = lim.get("max_cost_usd")
+    return Config(
+        system=system,
+        sources=sources,
+        model=model,
+        notify=tuple(notify),
+        server=server,
+        max_llm_calls=int(lim.get("max_llm_calls", 30)),
+        deadline_s=float(lim.get("deadline_s", 120)),
+        max_cost_usd=float(cost) if cost is not None else None,
+    )
+
+
+def load(path: str | Path, env: dict[str, str] | None = None) -> Config:
+    try:
+        raw = tomllib.loads(Path(path).read_text())
+    except tomllib.TOMLDecodeError as e:
+        raise ConfigError(f"{path}: {e}") from e
+    return parse(raw, env)
+
+
+def lab_config() -> Config:
+    """The benchmark lab, as the agent has always seen it."""
+    return Config(
+        system=System(name="the benchmark lab"),
+        sources=Sources(
+            prometheus=Prometheus("http://127.0.0.1:9090"),
+            loki=Loki("http://127.0.0.1:3100"),
+            tempo=Tempo("http://127.0.0.1:3200"),
+            postgres_dsn="postgresql://pager_ro:pager_ro@127.0.0.1:5432/shop",
+            redis_url="redis://pager_ro:pager_ro@127.0.0.1:6379/0",
+            compose_project="pager",
+            runbooks_dir="runbooks",
+            change_ledger=True,
+        ),
+        lab=True,
+    )

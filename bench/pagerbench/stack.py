@@ -188,16 +188,19 @@ def health_gate(*, stable_s: float = 30, timeout_s: float = 150) -> GateResult:
     healthy_since: float | None = None
     reason = "not evaluated"
     baseline = backend_restarts()
+    last_problem = ""
     while time.monotonic() - t0 < timeout_s:
         reason = _backend_reason(baseline) or _unhealthy_reason()
         now = time.monotonic()
         if reason:
-            healthy_since = None
+            healthy_since, last_problem = None, reason
         else:
             healthy_since = healthy_since or now
             if now - healthy_since >= stable_s:
                 return GateResult(True, now - t0, "")
         time.sleep(5)
+    if not reason and last_problem:  # healthy at the end, but not for stable_s
+        reason = f"not stable for {stable_s:.0f} s; last problem: {last_problem}"
     return GateResult(False, time.monotonic() - t0, reason)
 
 

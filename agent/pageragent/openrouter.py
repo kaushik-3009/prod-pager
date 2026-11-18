@@ -147,6 +147,7 @@ class OpenRouterModel:
             raise ModelError(f"{KEY_ENV} is not set")
         self.name, self.effort, self.providers, self.max_tokens = model, effort, providers, max_tokens
         self.allow_provider_fallbacks = allow_provider_fallbacks
+        self.base_url = BASE_URL
         self.http = http or httpx.Client(timeout=180)
         self._headers = {
             "Authorization": f"Bearer {key}",
@@ -183,7 +184,7 @@ class OpenRouterModel:
     ) -> dict[str, Any]:
         body = self.request_body(system, messages, tools)
         try:
-            r = self.http.post(f"{BASE_URL}/chat/completions", headers=self._headers, json=body)
+            r = self.http.post(f"{self.base_url}/chat/completions", headers=self._headers, json=body)
         except httpx.TransportError as e:
             raise ModelError(f"transport error: {e}") from e
         if r.status_code != 200:
@@ -202,3 +203,36 @@ class OpenRouterModel:
             cost = usage.get("cost") if isinstance(usage, dict) else None
             raise ModelError(f"error body: {str(error)[:300]}", status_code=status, cost_usd=cost or 0.0)
         return from_openai_response(data)
+
+
+class OpenAICompatModel(OpenRouterModel):
+    """Any OpenAI-compatible chat completions API: Ollama, vLLM, LM Studio, OpenAI.
+
+    Sends only standard fields (no OpenRouter provider routing, reasoning or usage
+    options). The API key is optional; local servers usually need none. Servers that
+    do not report a cost leave the run's cost unknown, so a cost cap cannot apply.
+    """
+
+    def __init__(
+        self,
+        model: str,
+        base_url: str,
+        *,
+        api_key: str | None = None,
+        max_tokens: int = DEFAULT_MAX_TOKENS,
+        http: httpx.Client | None = None,
+    ) -> None:
+        super().__init__(model, providers=(), max_tokens=max_tokens, api_key=api_key or "none", http=http)
+        self.base_url = base_url.rstrip("/")
+        if not api_key:
+            self._headers.pop("Authorization", None)
+
+    def request_body(
+        self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        return {
+            "model": self.name,
+            "messages": to_openai_messages(system, messages),
+            "tools": to_openai_tools(tools),
+            "max_tokens": self.max_tokens,
+        }

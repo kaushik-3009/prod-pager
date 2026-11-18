@@ -294,13 +294,15 @@ def logs_search(
     level: str | None = None,
     minutes: int = 10,
     limit: int = 500,
+    *,
+    stream_label: str = "service_name",
 ) -> ToolResult:
     check_service(service)
     if level is not None and level not in LEVELS:
         raise ToolError(f"level must be one of {', '.join(LEVELS)}, got {level!r}")
     minutes = _check_range("minutes", minutes, 1, 60)
     limit = _check_range("limit", limit, 1, 2000)
-    parts = [f'{{service_name="{service}"}}']
+    parts = [f'{{{stream_label}="{service}"}}']
     if level:
         parts.append(f'| detected_level="{level}"')
     if contains:
@@ -397,7 +399,9 @@ _QUERY = {"type": "string", "description": "PromQL expression"}
 _SERVICE = {"type": "string", "pattern": "^[a-z0-9-]+$"}
 
 
-def make_tools(ep: Endpoints, client: httpx.Client | None = None) -> list[Tool]:
+def make_tools(
+    ep: Endpoints, client: httpx.Client | None = None, *, loki_service_label: str = "service_name"
+) -> list[Tool]:
     """Read-only Prometheus, Loki and Tempo tools bound to the given endpoints."""
     http = client if client is not None else httpx.Client(timeout=HTTP_TIMEOUT_S)
     return [
@@ -469,7 +473,7 @@ def make_tools(ep: Endpoints, client: httpx.Client | None = None) -> list[Tool]:
                 },
                 ["service"],
             ),
-            partial(logs_search, http, ep.loki),
+            partial(logs_search, http, ep.loki, stream_label=loki_service_label),
         ),
         Tool(
             "traces_search",

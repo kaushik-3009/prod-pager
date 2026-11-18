@@ -8,8 +8,13 @@ Adding a tool means reviewing it and adding its name here.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from .tools import observability, ops, queue
 from .tools.base import Endpoints, Tool
+
+if TYPE_CHECKING:
+    from .config import Config
 
 READ_ONLY_TOOLS = frozenset(
     {
@@ -44,3 +49,81 @@ def build_tools(ep: Endpoints | None = None, *, runbooks: bool = True) -> list[T
     if not runbooks:  # ablation: tool_agent_no_runbooks
         tools = [t for t in tools if not t.name.startswith("runbook_")]
     return tools
+
+
+# Tools offered only when the source they read is configured.
+NEEDS: dict[str, str] = {
+    "promql_instant": "prometheus",
+    "promql_range": "prometheus",
+    "alerts_active": "prometheus",
+    "metrics_list": "prometheus",
+    "logs_search": "loki",
+    "traces_search": "tempo",
+    "trace_get": "tempo",
+    "db_activity": "postgres",
+    "recent_changes": "change_ledger",
+    "feature_flags": "change_ledger",
+    "container_describe": "docker",
+    "list_containers": "docker",
+    "dependency_health": "lab",  # reads the lab's own recording rules and service graph
+    "runbook_search": "runbooks",
+    "runbook_read": "runbooks",
+    "queue_inspect": "redis",
+}
+
+
+def available(cfg: Config) -> set[str]:
+    s = cfg.sources
+    have = {
+        "prometheus": s.prometheus is not None,
+        "loki": s.loki is not None,
+        "tempo": s.tempo is not None,
+        "postgres": s.postgres_dsn is not None,
+        "change_ledger": s.postgres_dsn is not None and s.change_ledger,
+        "docker": s.compose_project is not None,
+        "runbooks": s.runbooks_dir is not None,
+        "redis": s.redis_url is not None,
+        "lab": cfg.lab,
+    }
+    return {name for name, need in NEEDS.items() if have[need]}
+
+
+def build_tools_for(cfg: Config, *, runbooks: bool = True) -> list[Tool]:
+    """The read-only tools for a configured system: only those whose source is set.
+
+    The lab config returns exactly build_tools(), so benchmark runs are unchanged.
+    """
+    if cfg.lab:
+        return build_tools(runbooks=runbooks)
+    import httpx
+    import psycopg
+
+    from .tools.base import HTTP_TIMEOUT_S
+
+    s = cfg.sources
+    ep = Endpoints(
+        prometheus=s.prometheus.url if s.prometheus else "http://unset",
+        loki=s.loki.url if s.loki else "http://unset",
+        tempo=s.tempo.url if s.tempo else "http://unset",
+        runbooks_dir=s.runbooks_dir or "runbooks",
+        compose_project=s.compose_project or "",
+    )
+    http = httpx.Client(timeout=HTTP_TIMEOUT_S)
+    dsn = s.postgres_dsn
+
+    def pg_connect() -> object:
+        return psycopg.connect(dsn or "", connect_timeout=3)
+
+    label = s.loki.service_label if s.loki else "service_name"
+    tools = (
+        observability.make_tools(ep, http, loki_service_label=label)
+        + ops.make_tools(ep, pg_connect=pg_connect, http=http)
+        + queue.make_tools(queue.connector(s.redis_url or ""))
+    )
+    names = [t.name for t in tools]
+    if unreviewed := set(names) - READ_ONLY_TOOLS:
+        raise RuntimeError(f"tools not on the read-only allowlist: {sorted(unreviewed)}")
+    keep = available(cfg)
+    if not runbooks:
+        keep = {n for n in keep if not n.startswith("runbook_")}
+    return [t for t in tools if t.name in keep]
