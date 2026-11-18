@@ -1,0 +1,31 @@
+# Changelog
+
+## Unreleased: integrations (branch `main-n2hjjl`)
+
+Pager runs against any system, not only the benchmark lab
+([INTEGRATIONS.md](docs/INTEGRATIONS.md), [ADR-0013](docs/adr/0013-config-and-integrations.md)):
+`pager.toml`, `pager check | investigate | serve`, Alertmanager and Grafana webhooks,
+Markdown, JSON-webhook and Slack-format outputs, OpenAI-compatible models (E26).
+
+## v0.3.0: benchmark and portfolio release (2026-11-18)
+
+**Commit `db16aca`** on `main` (merge of PR #2). The lab-only version of Pager, as
+published on [prod-pager.vercel.app](https://prod-pager.vercel.app) and described in the
+[case study](https://prod-pager.vercel.app/case-study).
+
+- Seven-service Go lab, 26 faults with ground truth, offline scorer and evidence ledger (E1–E14).
+- Read-only investigation agent with 16 tools, cited reports and approval-gated fixes.
+- Phase 1 hardening: request size measured as sent, a report on every limit, bare
+  citations, metric discovery, queue inspection, fix-must-match-diagnosis
+  (ADR-0010 to ADR-0012).
+- GLM re-run on 20 faults (E22, E24), ground-truth convention change (E23),
+  confidence track record on the approval page (E25).
+
+In this version the agent runs only against the benchmark lab.
+
+To get exactly this version: `git checkout db16aca`.
+
+## v0.2: product prototype
+
+Tag `archive/product-0.2`: the product site, desktop launchers and per-study scripts,
+before the November 2026 cleanup.
