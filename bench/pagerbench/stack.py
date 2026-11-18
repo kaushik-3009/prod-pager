@@ -6,6 +6,7 @@ import random
 import signal
 import subprocess
 import time
+import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
@@ -25,6 +26,10 @@ CHAOS_CONTAINERS = ["log-compactor", "reporting-batch"]
 # DB application_names used by chaos sessions; reset terminates them.
 CHAOS_DB_APPS = ["ops-reconcile-job", "legacy-metrics-exporter", "bi-dashboard-refresh"]
 BASELINE_PROVIDER = {"latency_ms": 40, "error_rate": 0.0, "status_code": 503}
+# The backends the investigator reads. A backend that restarts mid-incident hides
+# evidence (E24: Tempo OOM-looped), so the gate requires them stable and ready.
+BACKENDS = ("prometheus", "loki", "tempo")
+BACKEND_READY = {"loki": "http://localhost:3100/ready", "tempo": "http://localhost:3200/ready"}
 
 
 def prom_query(q: str) -> list[dict[str, Any]]:
@@ -143,13 +148,48 @@ class GateResult:
     reason: str
 
 
+def backend_restarts() -> dict[str, int]:
+    """Docker restart count of each observability backend (-1 when it cannot be read)."""
+    out = {}
+    for s in BACKENDS:
+        try:
+            out[s] = int(sh.docker("inspect", sh.container(s), "--format", "{{.RestartCount}}").strip())
+        except (sh.CommandError, ValueError, subprocess.TimeoutExpired):
+            out[s] = -1
+    return out
+
+
+def _ready(url: str) -> bool:
+    try:
+        with urllib.request.urlopen(url, timeout=3) as r:
+            return bool(r.status == 200)
+    except OSError:
+        return False
+
+
+def _backend_reason(baseline: dict[str, int]) -> str:
+    """Why the backends are not fit to investigate with; updates `baseline` after a restart."""
+    now = backend_restarts()
+    moved = sorted(s for s in BACKENDS if now.get(s) != baseline.get(s))
+    baseline.update(now)
+    if moved:
+        return "backend restarted: " + ",".join(moved)
+    if missing := sorted(s for s, url in BACKEND_READY.items() if not _ready(url)):
+        return "backend not ready: " + ",".join(missing)
+    return ""
+
+
 def health_gate(*, stable_s: float = 30, timeout_s: float = 150) -> GateResult:
-    """Wait until the system has looked healthy for `stable_s` consecutive seconds (invariant I4)."""
+    """Wait until the system has looked healthy for `stable_s` consecutive seconds (invariant I4).
+
+    Healthy includes the observability backends: ready, and not restarted during the window.
+    """
     t0 = time.monotonic()
     healthy_since: float | None = None
     reason = "not evaluated"
+    baseline = backend_restarts()
     while time.monotonic() - t0 < timeout_s:
-        reason = _unhealthy_reason()
+        reason = _backend_reason(baseline) or _unhealthy_reason()
         now = time.monotonic()
         if reason:
             healthy_since = None

@@ -227,6 +227,7 @@ def score_incident(
         "attempted": attempted,
         "invocation_observed": invoked,
         "ground_truth_available": isinstance(truth, dict),
+        "backend_restarts": result.get("backend_restarts") or {},
         "report_present": (agent_dir / "report.json").exists(),
         "schema_valid": parsed is not None,
         "citations_valid": (not missing) if parsed is not None and transcript_ok else None,

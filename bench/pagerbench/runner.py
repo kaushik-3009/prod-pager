@@ -77,6 +77,9 @@ class IncidentResult:
     revert_error: str | None = None
     error: str | None = None
     fault_params: dict[str, Any] = field(default_factory=dict)
+    # Observability backends that restarted between the gate and the end of the
+    # investigations; evidence may be missing for those incidents (E24).
+    backend_restarts: dict[str, int] = field(default_factory=dict)
     conditions: dict[str, dict[str, Any]] = field(default_factory=dict)  # condition id -> agent summary
 
 
@@ -350,6 +353,7 @@ def run_incident(
         _check_load(load, "during warm-up", d)
         if not _gate(res, log):
             return res
+        restarts_at_gate = stack.backend_restarts()
         _check_load(load, "before injection", d)
         sched = NoiseSchedule(spec.noise, time.time() + spec.inject_offset_s, res, log)
         sched.sleep_until(sched.t_inject, TICK_S)
@@ -368,6 +372,12 @@ def run_incident(
             log(f"  investigating {len(firing)} alert(s) with {len(conditions)} condition(s)")
             iid = f"{out_dir.name}-{spec.index:03d}"
             res.conditions = investigate(d, iid, firing, conditions, ledger or SpendLedger(), spec.index, log)
+        after = stack.backend_restarts()
+        res.backend_restarts = {
+            s: after[s] - n for s, n in restarts_at_gate.items() if n >= 0 and after.get(s, -1) > n
+        }
+        if res.backend_restarts:
+            log(f"  WARNING backend restarted during the incident: {res.backend_restarts}")
         if res.status == "detected":
             sched.sleep_until(time.time() + hold_s, TICK_S)
         alerts = stack.sink_alerts()
