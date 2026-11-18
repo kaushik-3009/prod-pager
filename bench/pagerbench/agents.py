@@ -33,6 +33,8 @@ def conditions(
     deadline_s: float = 120,
     max_tokens: int = 4096,
     max_request_cost_usd: float | None = None,
+    provider_fallbacks: bool = False,
+    finalize_after_s: float | None = None,
 ) -> list[dict[str, Any]]:
     """Cross models with strategies; `no_runbooks` adds a tool_agent-without-runbooks arm per model.
 
@@ -49,11 +51,13 @@ def conditions(
             "backend": backend,
             "model": model,
             "providers": providers,
+            "provider_fallbacks": provider_fallbacks,
             "effort": effort,
             "strategy": strategy,
             "runbooks": runbooks,
             "max_llm_calls": max_llm_calls,
             "deadline_s": deadline_s,
+            "finalize_after_s": finalize_after_s,
             "max_tokens": max_tokens,
             "max_request_cost_usd": max_request_cost_usd,
             "max_cost_usd": None if max_request_cost_usd is None else max_llm_calls * max_request_cost_usd,
@@ -78,11 +82,13 @@ def make_agent_fn(config: dict[str, Any]) -> AgentFn:
         config.get("effort", "medium"),
         providers,
         max_tokens=config.get("max_tokens", 4096),
+        allow_provider_fallbacks=bool(config.get("provider_fallbacks")),
     )
     budget = Budget(
         max_llm_calls=config["max_llm_calls"],
         max_cost_usd=config.get("max_cost_usd"),
         max_request_cost_usd=config.get("max_request_cost_usd"),
+        finalize_after_s=config.get("finalize_after_s"),
     )
 
     def run(alerts: list[dict[str, Any]], out: Path, incident_id: str) -> dict[str, Any]:

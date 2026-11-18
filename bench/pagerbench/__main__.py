@@ -40,6 +40,16 @@ def _parser() -> argparse.ArgumentParser:
     g.add_argument("--backend", choices=agents.BACKENDS, default="anthropic")
     g.add_argument("--model", type=_csv, default=[None], help="comma-separated; default per backend")
     g.add_argument("--providers", help="OpenRouter provider order, comma-separated")
+    g.add_argument(
+        "--provider-fallbacks",
+        action="store_true",
+        help="let OpenRouter fall through the --providers list in order (never outside it)",
+    )
+    g.add_argument(
+        "--finalize-after",
+        type=float,
+        help="seconds into an investigation after which the agent must report (tool_agent only)",
+    )
     g.add_argument("--strategies", type=_csv, default=["tool_agent"], help="tool_agent,single_prompt")
     g.add_argument("--no-runbooks", action="store_true", help="add a tool_agent condition without runbooks")
     g.add_argument("--max-llm-calls", type=int, default=30, help="per investigation")
@@ -129,6 +139,8 @@ def _run(a: argparse.Namespace, ap: argparse.ArgumentParser) -> int:
                 strategies=a.strategies,
                 no_runbooks=a.no_runbooks,
                 providers=a.providers,
+                provider_fallbacks=a.provider_fallbacks,
+                finalize_after_s=a.finalize_after,
                 max_llm_calls=a.max_llm_calls,
                 deadline_s=a.deadline,
                 max_tokens=a.max_tokens,

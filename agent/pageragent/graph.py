@@ -1,8 +1,13 @@
 """The investigation loop as a checkpointed LangGraph (ADR-0007).
 
     llm ──tool_use──▶ tools ──▶ llm ... ──submit_report(valid)──▶ finish
-     │                                    budget hit ──▶ force ──▶ finish
+     │                                    limit hit ──▶ force ──▶ finish
      └─no tool call──▶ nudge ──▶ llm
+
+A limit (calls, tokens, cost reservation, next request too large, or the
+`finalize_after_s` time mark) routes to `force`, which offers only
+submit_report, shortens old tool results until the request fits, and allows one
+repair of a rejected report. A forced report keeps status `budget_exhausted`.
 
 LLM calls and tool calls are separate nodes, so a crash after a tool call
 resumes without re-running it. Node outputs are JSON, so they checkpoint in
@@ -38,6 +43,10 @@ from .transcript import Transcript
 
 REPORT_TOOL = "submit_report"
 MAX_REPORT_ATTEMPTS = 3
+FORCE_ATTEMPTS = 2  # the forced report, plus one repair if it is rejected
+WARN_CALLS_LEFT = 4  # tell the model how many calls remain from this point
+WARN_BYTES_FRACTION = 0.8
+ELIDED = "[result elided to fit the request size budget; cite it by its id if you saw it]"
 TOKEN_KEYS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 CONTEXT_KEYS = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 
@@ -52,12 +61,17 @@ class Budget:
     max_request_bytes: int = 65_536  # serialized request envelope
     max_cost_usd: float | None = None
     max_request_cost_usd: float | None = None  # assumed upper bound per request, reserved up front
+    finalize_after_s: float | None = None  # after this many seconds, stop investigating and report
 
     def __post_init__(self) -> None:
         if self.max_llm_calls < 1:
             raise ValueError("max_llm_calls must be positive")
         if self.max_request_bytes < 1:
             raise ValueError("max_request_bytes must be positive")
+        if self.finalize_after_s is not None and (
+            not math.isfinite(self.finalize_after_s) or self.finalize_after_s <= 0
+        ):
+            raise ValueError("finalize_after_s must be positive and finite")
         if (self.max_cost_usd is None) != (self.max_request_cost_usd is None):
             raise ValueError("cost cap requires a per-request upper bound")
         for value in (self.max_cost_usd, self.max_request_cost_usd):
@@ -226,17 +240,16 @@ class Investigator:
         self.by_name = {t.name: t for t in tools}
         if REPORT_TOOL in self.by_name:
             raise ValueError(f"{REPORT_TOOL} is reserved")
+        self.report_def: dict[str, Any] = {
+            "name": REPORT_TOOL,
+            "description": "Submit the final incident report. Call this exactly once, when the root "
+            "cause is supported by evidence ids from earlier tool results (E1, E2, ...). "
+            "If evidence is weak, still submit, with lower confidence and the gaps in `unknowns`.",
+            "input_schema": report_tool_schema(),
+        }
         self.tool_defs: list[dict[str, Any]] = [
             {"name": t.name, "description": t.description, "input_schema": t.input_schema} for t in tools
-        ] + [
-            {
-                "name": REPORT_TOOL,
-                "description": "Submit the final incident report. Call this exactly once, when the root "
-                "cause is supported by evidence ids from earlier tool results (E1, E2, ...). "
-                "If evidence is weak, still submit, with lower confidence and the gaps in `unknowns`.",
-                "input_schema": report_tool_schema(),
-            }
-        ]
+        ] + [self.report_def]
         self.in_flight = False  # a request was sent and may be billed, but has not returned
         self.last_usage: Usage | None = None  # usage including the latest response, before state has it
 
@@ -256,26 +269,39 @@ class Investigator:
             return f"output_tokens {u['output_tokens']} >= {b.max_output_tokens}"
         return None
 
-    def call(self, state: State, messages: list[dict[str, Any]]) -> tuple[dict[str, Any], Usage]:
+    def request_bytes(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None = None) -> int:
+        """Size of the request the backend will send. A client that drops blocks before sending
+        (OpenRouter drops thinking) measures its own body; otherwise the Anthropic-style envelope."""
+        tools = self.tool_defs if tools is None else tools
+        measure = getattr(self.model, "request_bytes", None)
+        if callable(measure):
+            return int(measure(self.system_prompt, messages, tools))
+        envelope = {"system": self.system_prompt, "messages": messages, "tools": tools}
+        return len(json.dumps(envelope, ensure_ascii=True).encode())
+
+    def time_up(self, state: State) -> bool:
+        mark = self.budget.finalize_after_s
+        return mark is not None and time.time() - state["started_at"] >= mark
+
+    def call(
+        self, state: State, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None = None
+    ) -> tuple[dict[str, Any], Usage]:
         """Make one budget-checked, journaled model request; return the response and updated usage."""
+        tools = self.tool_defs if tools is None else tools
         if why := self.over_budget(state["usage"]):
             raise BudgetExceeded(why)
-        envelope = json.dumps(
-            {"system": self.system_prompt, "messages": messages, "tools": self.tool_defs}, ensure_ascii=True
-        ).encode()
-        if len(envelope) > self.budget.max_request_bytes:
-            raise BudgetExceeded(
-                f"request envelope {len(envelope)} bytes exceeds {self.budget.max_request_bytes}"
-            )
+        size = self.request_bytes(messages, tools)
+        if size > self.budget.max_request_bytes:
+            raise BudgetExceeded(f"request envelope {size} bytes exceeds {self.budget.max_request_bytes}")
         incident, ordinal = state["incident_id"], state["usage"]["llm_calls"] + 1
-        request_hash = digest([model_config(self.model), self.system_prompt, messages, self.tool_defs])
+        request_hash = digest([model_config(self.model), self.system_prompt, messages, tools])
         resp = self.checkpoint.reserve(incident, ordinal, request_hash) if self.checkpoint else None
         replayed = resp is not None
         if resp is None:
             self.transcript.write("request_attempt", step=ordinal, cost_usd=None)
             self.in_flight = True
             try:
-                resp = self.model.create(self.system_prompt, messages, self.tool_defs)
+                resp = self.model.create(self.system_prompt, messages, tools)
             except Exception as exc:
                 raise self._failed(exc) from exc
             except BaseException:
@@ -326,6 +352,10 @@ class Investigator:
         why = self.over_budget(u)
         if why is None and u["llm_calls"] == self.budget.max_llm_calls - 1:
             why = "last call reserved for final report"
+        if why is None and (size := self.request_bytes(state["messages"])) > self.budget.max_request_bytes:
+            why = f"request envelope {size} bytes exceeds {self.budget.max_request_bytes}"
+        if why is None and self.time_up(state):
+            why = f"finalize_after_s {self.budget.finalize_after_s} reached"
         if why:
             self.transcript.write("budget", reason=why)
             return {"status": "budget_exhausted"}
@@ -376,6 +406,8 @@ class Investigator:
             results.append(_tool_result(tid, f"[{eid}] {text}", not ok))
         if report is None and attempts >= MAX_REPORT_ATTEMPTS:
             status = "failed"
+        if report is None and status == "running" and (note := self.budget_note(state, usage, results)):
+            results.append({"type": "text", "text": note})
         return {
             "messages": [*state["messages"], {"role": "user", "content": results}],
             "evidence": evidence,
@@ -385,37 +417,106 @@ class Investigator:
             "report_attempts": attempts,
         }
 
+    def budget_note(self, state: State, usage: Usage, results: list[dict[str, Any]]) -> str | None:
+        """A warning when the run is close to a limit, so the model can submit before it is forced."""
+        b = self.budget
+        left = b.max_llm_calls - 1 - usage["llm_calls"]  # the last call is reserved for the forced report
+        msgs = [*state["messages"], {"role": "user", "content": results}]
+        size = self.request_bytes(msgs)
+        reasons = []
+        if left <= WARN_CALLS_LEFT:
+            reasons.append(f"{max(left, 0)} model calls left")
+        if size >= WARN_BYTES_FRACTION * b.max_request_bytes:
+            reasons.append(f"request size {size} of {b.max_request_bytes} bytes")
+        if b.finalize_after_s is not None and time.time() - state["started_at"] >= 0.75 * b.finalize_after_s:
+            reasons.append("investigation time nearly used")
+        if not reasons:
+            return None
+        return f"Budget: {'; '.join(reasons)}. Call submit_report soon with what the evidence supports."
+
+    def fit(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Elide tool results, oldest first, until the request fits the size cap. Keeps the [En] ids."""
+        msgs = [dict(m) for m in messages]
+        for i, m in enumerate(msgs):
+            if self.request_bytes(msgs, tools) <= self.budget.max_request_bytes:
+                break
+            if m["role"] != "user" or not isinstance(m["content"], list):
+                continue
+            blocks = []
+            for b in m["content"]:
+                if b.get("type") == "tool_result" and isinstance(b.get("content"), str):
+                    head = b["content"].split(" ", 1)[0]
+                    eid = head if head.startswith("[E") and head.endswith("]") else ""
+                    b = {**b, "content": f"{eid} {ELIDED}".strip()}
+                blocks.append(b)
+            msgs[i] = {**m, "content": blocks}
+        return msgs
+
     @staticmethod
     def node_nudge(state: State) -> dict[str, Any]:
         text = "Continue the investigation with tools, or call submit_report if you are done."
         return {"messages": [*state["messages"], {"role": "user", "content": text}]}
 
     def node_force(self, state: State) -> dict[str, Any]:
-        """Spend the reserved final call on a report, if every limit still allows it."""
-        if why := self.over_budget(state["usage"]):
-            self.transcript.write("budget", reason=why)
-            return {"status": "budget_exhausted"}
+        """Spend the remaining calls (at most FORCE_ATTEMPTS) on a report, with submit_report as the
+        only tool. Each call goes through the journal, so a resumed run replays rather than repays."""
+        tools = [self.report_def]
         msgs = list(state["messages"])
         note = (
-            "Budget exhausted. Call submit_report now with your best current hypothesis, "
-            "confidence reflecting the uncertainty. Do not call any other tool."
+            "Investigation limit reached. Call submit_report now with your best current hypothesis, "
+            "confidence reflecting the uncertainty. No other tool is available."
         )
+        out: dict[str, Any] = {"messages": msgs, "status": "budget_exhausted"}
+        usage = state["usage"]
+        for attempt in range(1, FORCE_ATTEMPTS + 1):
+            if why := self.over_budget(usage):
+                self.transcript.write("budget", reason=why)
+                break
+            msgs = self._with_note(msgs, note)
+            msgs = self.fit(msgs, tools)
+            if (size := self.request_bytes(msgs, tools)) > self.budget.max_request_bytes:
+                self.transcript.write("budget", reason=f"forced request {size} bytes does not fit")
+                break
+            resp, usage = self.call({**state, "usage": usage}, msgs, tools)
+            msgs = [*msgs, {"role": "assistant", "content": resp["content"]}]
+            out.update(messages=msgs, usage=usage)
+            calls = [b for b in resp["content"] if b.get("type") == "tool_use"]
+            report_call = next((b for b in calls if b["name"] == REPORT_TOOL), None)
+            if report_call is None:
+                err = "no submit_report call"
+            else:
+                rep, problem = self.submit(
+                    report_call.get("input") or {}, state["evidence"], f"forced-{attempt}"
+                )
+                if rep is not None:
+                    out["report"] = rep
+                    break
+                err = problem or "report rejected"
+            # Answer every tool call so the conversation stays well formed, then ask again.
+            results = [
+                _tool_result(
+                    b["id"],
+                    f"Report rejected, fix and resubmit: {err}"
+                    if b is report_call
+                    else "Not available: only submit_report can be called now.",
+                    True,
+                )
+                for b in calls
+            ]
+            msgs = [*msgs, {"role": "user", "content": results}] if results else msgs
+            note = f"Report not accepted ({err}). Call submit_report now."
+        return out
+
+    @staticmethod
+    def _with_note(msgs: list[dict[str, Any]], note: str) -> list[dict[str, Any]]:
+        msgs = list(msgs)
         if msgs and msgs[-1]["role"] == "user":
             content = msgs[-1]["content"]
             content = content if isinstance(content, list) else [{"type": "text", "text": content}]
             msgs[-1] = {"role": "user", "content": [*content, {"type": "text", "text": note}]}
         else:
             msgs.append({"role": "user", "content": note})
-        resp, u = self.call(state, msgs)
-        msgs.append({"role": "assistant", "content": resp["content"]})
-        out: dict[str, Any] = {"messages": msgs, "usage": u, "status": "budget_exhausted"}
-        for block in resp["content"]:
-            if block.get("type") == "tool_use" and block["name"] == REPORT_TOOL:
-                rep, _ = self.submit(block.get("input") or {}, state["evidence"], "forced")
-                if rep is not None:
-                    out["report"] = rep
-                break
-        return out
+        return msgs
 
     def node_finish(self, state: State) -> dict[str, Any]:
         self.transcript.write("finish", status=state["status"], usage=state["usage"])

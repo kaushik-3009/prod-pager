@@ -205,3 +205,14 @@ def test_missing_key_and_factory(monkeypatch: pytest.MonkeyPatch) -> None:
     assert built.name == "z-ai/glm-5.3-flash" and getattr(built, "max_tokens", None) == 4096
     with pytest.raises(ValueError):
         make_model("nope")
+
+
+def test_request_bytes_measures_the_sent_body_without_thinking() -> None:
+    m = model(lambda req: httpx.Response(500))
+    thinking = {"type": "thinking", "thinking": "z" * 5000, "signature": ""}
+    call = {"type": "tool_use", "id": "t1", "name": "x", "input": {}}
+    plain = [{"role": "user", "content": "alert"}, {"role": "assistant", "content": [call]}]
+    with_thinking = [plain[0], {"role": "assistant", "content": [thinking, call]}]
+    size = m.request_bytes("sys", with_thinking, [])
+    assert size == m.request_bytes("sys", plain, [])
+    assert size == len(json.dumps(m.request_body("sys", plain, []), ensure_ascii=True).encode())
