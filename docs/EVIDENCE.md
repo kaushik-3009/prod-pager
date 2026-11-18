@@ -429,7 +429,7 @@ PATH=<k6 dir>:$PATH scripts/p1_resume.sh b 20261118
 
 ### E26. `pager serve` end to end on a real Alertmanager webhook, generic mode (2026-11-18)
 - **Result:** one demonstration, not an accuracy measurement. `pager check` reached all six configured sources (Prometheus, Loki, Tempo, Postgres as `pager_ro`, Redis as `pager_ro`, runbooks). `queue-poison-message` was injected into the lab under 20 req/s load; Alertmanager paged `TargetDown/worker` after 42 s, and its webhook body, taken unchanged from the lab's alert sink, was posted to `pager serve`. Pager ran in generic mode (prompt and tools from `examples/lab.pager.toml`, not the lab's built-in prompt) and returned status `complete` after 9 model calls and 15 tool calls: root cause `worker` / `poison_message`, fix `move_to_dlq order-events`, confidence 0.85, the fix citing the `queue_inspect` result (E6) that showed the entry delivered 9 times. All three match the fault's ground truth. Delivered to the Markdown file and the JSON webhook (HTTP 204). Cost $0.001624785525, all responses from Relace.
-- **Setup:** working tree after commit `b213a42` with the uncommitted milestone-1 code (committed next as the commit that adds this entry), cloud container, `z-ai/glm-5.3-flash` via OpenRouter (`relace,wafer,tenstorrent,gmicloud,novita`, in-list fallbacks), 30 calls, 120 s deadline, $0.09 cap; a local stand-in receiver for the webhook.
+- **Setup:** milestone-1 code as committed in `3d79bfc` (the run used the identical uncommitted tree), cloud container, `z-ai/glm-5.3-flash` via OpenRouter (`relace,wafer,tenstorrent,gmicloud,novita`, in-list fallbacks), 30 calls, 120 s deadline, $0.09 cap; a local stand-in receiver for the webhook.
 - **Command:**
 ```bash
 make up
