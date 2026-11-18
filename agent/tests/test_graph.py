@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from pageragent import graph as graph_module
 from pageragent import investigation
 from pageragent.checkpoint import Checkpoint, RequestInterrupted
 from pageragent.graph import (
@@ -365,7 +366,7 @@ def test_budget_forces_final_submit_with_budget_note() -> None:
         for m in forced_messages
         if m["role"] == "user" and isinstance(m["content"], list)
         for b in m["content"]
-        if b.get("type") == "text" and b["text"].startswith("Budget exhausted")
+        if b.get("type") == "text" and b["text"].startswith("Investigation limit reached")
     ]
     assert len(notes) == 1
     assert "submit_report" in notes[0]
@@ -800,3 +801,97 @@ def test_investigator_does_not_modify_model() -> None:
     before = dict(vars(model))
     investigator(model)
     assert vars(model) == before
+
+
+# ---- forced final report on every limit (Phase 1) ---------------------------------
+
+
+class ToolRecorder(ScriptedModel):
+    """ScriptedModel that also records the tool names offered on each request."""
+
+    def __init__(self, responses: list[dict[str, Any]]) -> None:
+        super().__init__(responses)
+        self.offered: list[list[str]] = []
+
+    def create(
+        self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        self.offered.append([t["name"] for t in tools])
+        return super().create(system, messages, tools)
+
+
+def big_tool() -> Tool:
+    return Tool(
+        name="metrics",
+        description="Read a metric.",
+        input_schema=METRICS_SCHEMA,
+        fn=lambda q="": ToolResult("y" * 3000),
+    )
+
+
+def test_request_size_limit_forces_report_with_elided_results() -> None:
+    model = ToolRecorder(
+        [
+            response(tool_call("a", tid="t1")),
+            response(tool_call("b", tid="t2")),
+            response(tool_call("c", tid="t3")),
+            response(submit()),  # forced
+        ]
+    )
+    inv = investigator(model, tools=[big_tool()], budget=Budget(max_request_bytes=1))
+    cap = inv.request_bytes([{"role": "user", "content": "alert"}]) + 7000  # room for two results, not three
+    inv.budget = Budget(max_request_bytes=cap)
+    state = run(inv, "size", "alert")
+
+    assert state["status"] == "budget_exhausted"
+    assert state["report"] is not None  # before: BudgetExceeded ended the run with no report
+    assert model.offered[-1] == [REPORT_TOOL]
+    forced = model.seen[-1]
+    results = [
+        b for m in forced if m["role"] == "user" and isinstance(m["content"], list) for b in m["content"]
+    ]
+    elided = [b for b in results if b.get("type") == "tool_result" and "elided" in b["content"]]
+    assert elided and elided[0]["content"].startswith("[E1]")
+    assert inv.request_bytes(forced, [inv.report_def]) <= cap
+
+
+def test_time_mark_forces_report_and_allows_one_repair(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = [1000.0]
+    monkeypatch.setattr(graph_module.time, "time", lambda: clock[0])
+
+    def slow(q: str = "") -> ToolResult:
+        clock[0] += 100  # the tool round takes past the 50 s mark
+        return ToolResult(text="value")
+
+    tool = Tool(name="metrics", description="Read a metric.", input_schema=METRICS_SCHEMA, fn=slow)
+    prose = {
+        **VALID_REPORT,
+        "remediation": {**VALID_REPORT["remediation"], "evidence_refs": ["E1: slow scan"]},
+    }
+    model = ToolRecorder(
+        [response(tool_call("a")), response(submit(prose, tid="r1")), response(submit(tid="r2"))]
+    )
+    state = run(
+        investigator(model, tools=[tool], budget=Budget(max_llm_calls=10, finalize_after_s=50)), "t", "a"
+    )
+
+    assert model.offered == [["metrics", REPORT_TOOL], [REPORT_TOOL], [REPORT_TOOL]]
+    assert state["status"] == "budget_exhausted"
+    assert state["report"] is not None
+    repair = model.seen[2][-1]["content"]
+    assert any(b.get("type") == "tool_result" and "bare evidence ids" in b["content"] for b in repair)
+
+
+def test_forced_call_answers_stray_tool_calls() -> None:
+    model = ToolRecorder([response(tool_call("a", tid="t1")), response(tool_call("b", tid="t2"))])
+    state = run(investigator(model, budget=Budget(max_llm_calls=2)), "stray", "alert")
+    assert state["report"] is None and state["status"] == "budget_exhausted"
+    assert model.calls == 2  # the call limit leaves no repair call
+
+
+def test_budget_note_warns_before_the_call_limit() -> None:
+    model = ScriptedModel([response(tool_call("a")), response(submit())])
+    state = run(investigator(model, budget=Budget(max_llm_calls=4)), "warn", "alert")
+    assert state["status"] == "complete"
+    notes = [b["text"] for b in tool_result_blocks(model.seen[1][-1]) if b.get("type") == "text"]
+    assert notes and "model calls left" in notes[0]

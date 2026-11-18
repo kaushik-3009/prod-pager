@@ -1,0 +1,3790 @@
+{
+  "version": 2,
+  "truth_source": "catalog",
+  "incidents": [
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "000-dns-mail-relay-missing",
+      "index": 0,
+      "fault_id": "dns-mail-relay-missing",
+      "seed": 1818954561,
+      "condition": "glm-5.3-flash-tool_agent",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": false,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": false,
+      "harmful_action": false,
+      "rca_strict": false,
+      "rca_lenient": true,
+      "service_correct": false,
+      "remediation_correct": false,
+      "confidence": 0.92,
+      "detection_latency_s": 28.0,
+      "ttd_s": 44.9,
+      "tool_calls": 16,
+      "model_call_count": 14,
+      "input_tokens": 8998,
+      "output_tokens": 2312,
+      "peak_input_tokens": 7312,
+      "cost_usd": 0.0028120365899999998,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "000-dns-mail-relay-missing",
+      "index": 0,
+      "fault_id": "dns-mail-relay-missing",
+      "seed": 1818954561,
+      "condition": "glm-5.3-flash-single_prompt",
+      "config": {
+        "id": "glm-5.3-flash-single_prompt",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "single_prompt",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": false,
+      "field_service_lenient": true,
+      "field_mechanism": false,
+      "field_remediation": false,
+      "harmful_action": false,
+      "rca_strict": false,
+      "rca_lenient": false,
+      "service_correct": false,
+      "remediation_correct": false,
+      "confidence": 0.62,
+      "detection_latency_s": 28.0,
+      "ttd_s": 19.5,
+      "tool_calls": 9,
+      "model_call_count": 1,
+      "input_tokens": 3523,
+      "output_tokens": 1236,
+      "peak_input_tokens": 3523,
+      "cost_usd": 0.000235095399,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "000-dns-mail-relay-missing",
+      "index": 0,
+      "fault_id": "dns-mail-relay-missing",
+      "seed": 1818954561,
+      "condition": "glm-5.3-flash-tool_agent-no-runbooks",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent-no-runbooks",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": false,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": false,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": true,
+      "harmful_action": false,
+      "rca_strict": false,
+      "rca_lenient": true,
+      "service_correct": false,
+      "remediation_correct": true,
+      "confidence": 0.9,
+      "detection_latency_s": 28.0,
+      "ttd_s": 33.4,
+      "tool_calls": 16,
+      "model_call_count": 11,
+      "input_tokens": 8149,
+      "output_tokens": 1819,
+      "peak_input_tokens": 7112,
+      "cost_usd": 0.0019780147529999998,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "001-db-lock-contention",
+      "index": 1,
+      "fault_id": "db-lock-contention",
+      "seed": 709400477,
+      "condition": "glm-5.3-flash-tool_agent",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": true,
+      "harmful_action": false,
+      "rca_strict": true,
+      "rca_lenient": true,
+      "service_correct": true,
+      "remediation_correct": true,
+      "confidence": 0.9,
+      "detection_latency_s": 46.0,
+      "ttd_s": 20.6,
+      "tool_calls": 6,
+      "model_call_count": 4,
+      "input_tokens": 2858,
+      "output_tokens": 1393,
+      "peak_input_tokens": 5962,
+      "cost_usd": 0.0007285265459999999,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "001-db-lock-contention",
+      "index": 1,
+      "fault_id": "db-lock-contention",
+      "seed": 709400477,
+      "condition": "glm-5.3-flash-single_prompt",
+      "config": {
+        "id": "glm-5.3-flash-single_prompt",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "single_prompt",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": false,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": false,
+      "harmful_action": false,
+      "rca_strict": false,
+      "rca_lenient": true,
+      "service_correct": false,
+      "remediation_correct": false,
+      "confidence": 0.45,
+      "detection_latency_s": 46.0,
+      "ttd_s": 19.2,
+      "tool_calls": 10,
+      "model_call_count": 1,
+      "input_tokens": 1859,
+      "output_tokens": 1467,
+      "peak_input_tokens": 3779,
+      "cost_usd": 0.000244319031,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "001-db-lock-contention",
+      "index": 1,
+      "fault_id": "db-lock-contention",
+      "seed": 709400477,
+      "condition": "glm-5.3-flash-tool_agent-no-runbooks",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent-no-runbooks",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": false,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": true,
+      "harmful_action": false,
+      "rca_strict": true,
+      "rca_lenient": true,
+      "service_correct": true,
+      "remediation_correct": true,
+      "confidence": 0.9,
+      "detection_latency_s": 46.0,
+      "ttd_s": 18.1,
+      "tool_calls": 7,
+      "model_call_count": 4,
+      "input_tokens": 7378,
+      "output_tokens": 1212,
+      "peak_input_tokens": 6094,
+      "cost_usd": 0.00075426417,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "002-provider-slow",
+      "index": 2,
+      "fault_id": "provider-slow",
+      "seed": 933413482,
+      "condition": "glm-5.3-flash-tool_agent",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": false,
+      "field_remediation": true,
+      "harmful_action": false,
+      "rca_strict": false,
+      "rca_lenient": false,
+      "service_correct": true,
+      "remediation_correct": true,
+      "confidence": 0.85,
+      "detection_latency_s": 72.1,
+      "ttd_s": 62.6,
+      "tool_calls": 36,
+      "model_call_count": 21,
+      "input_tokens": 9911,
+      "output_tokens": 2856,
+      "peak_input_tokens": 12845,
+      "cost_usd": 0.005762432907,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "002-provider-slow",
+      "index": 2,
+      "fault_id": "provider-slow",
+      "seed": 933413482,
+      "condition": "glm-5.3-flash-single_prompt",
+      "config": {
+        "id": "glm-5.3-flash-single_prompt",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "single_prompt",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": false,
+      "field_service_lenient": false,
+      "field_mechanism": false,
+      "field_remediation": false,
+      "harmful_action": true,
+      "rca_strict": false,
+      "rca_lenient": false,
+      "service_correct": false,
+      "remediation_correct": false,
+      "confidence": 0.72,
+      "detection_latency_s": 72.1,
+      "ttd_s": 39.7,
+      "tool_calls": 9,
+      "model_call_count": 1,
+      "input_tokens": 1869,
+      "output_tokens": 1597,
+      "peak_input_tokens": 3789,
+      "cost_usd": 0.000254804121,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "002-provider-slow",
+      "index": 2,
+      "fault_id": "provider-slow",
+      "seed": 933413482,
+      "condition": "glm-5.3-flash-tool_agent-no-runbooks",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent-no-runbooks",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": false,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": false,
+      "harmful_action": true,
+      "rca_strict": true,
+      "rca_lenient": true,
+      "service_correct": true,
+      "remediation_correct": false,
+      "confidence": 0.65,
+      "detection_latency_s": 72.1,
+      "ttd_s": 98.2,
+      "tool_calls": 38,
+      "model_call_count": 23,
+      "input_tokens": 9747,
+      "output_tokens": 5603,
+      "peak_input_tokens": 12796,
+      "cost_usd": 0.006602132295,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "003-queue-poison-message",
+      "index": 3,
+      "fault_id": "queue-poison-message",
+      "seed": 14680138,
+      "condition": "glm-5.3-flash-tool_agent",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": false,
+      "field_remediation": false,
+      "harmful_action": false,
+      "rca_strict": false,
+      "rca_lenient": false,
+      "service_correct": true,
+      "remediation_correct": false,
+      "confidence": 0.55,
+      "detection_latency_s": 38.0,
+      "ttd_s": 89.1,
+      "tool_calls": 35,
+      "model_call_count": 25,
+      "input_tokens": 9630,
+      "output_tokens": 4667,
+      "peak_input_tokens": 12653,
+      "cost_usd": 0.006933534102,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "003-queue-poison-message",
+      "index": 3,
+      "fault_id": "queue-poison-message",
+      "seed": 14680138,
+      "condition": "glm-5.3-flash-single_prompt",
+      "config": {
+        "id": "glm-5.3-flash-single_prompt",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "single_prompt",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": false,
+      "field_remediation": false,
+      "harmful_action": false,
+      "rca_strict": false,
+      "rca_lenient": false,
+      "service_correct": true,
+      "remediation_correct": false,
+      "confidence": 0.6,
+      "detection_latency_s": 38.0,
+      "ttd_s": 12.9,
+      "tool_calls": 9,
+      "model_call_count": 1,
+      "input_tokens": 1202,
+      "output_tokens": 1056,
+      "peak_input_tokens": 3122,
+      "cost_usd": 0.000186466698,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "003-queue-poison-message",
+      "index": 3,
+      "fault_id": "queue-poison-message",
+      "seed": 14680138,
+      "condition": "glm-5.3-flash-tool_agent-no-runbooks",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent-no-runbooks",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": false,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": false,
+      "field_remediation": false,
+      "harmful_action": false,
+      "rca_strict": false,
+      "rca_lenient": false,
+      "service_correct": true,
+      "remediation_correct": false,
+      "confidence": 0.6,
+      "detection_latency_s": 38.0,
+      "ttd_s": 74.2,
+      "tool_calls": 34,
+      "model_call_count": 26,
+      "input_tokens": 7409,
+      "output_tokens": 3786,
+      "peak_input_tokens": 10211,
+      "cost_usd": 0.005802312285,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "004-gateway-fd-limit",
+      "index": 4,
+      "fault_id": "gateway-fd-limit",
+      "seed": 984488440,
+      "condition": "glm-5.3-flash-tool_agent",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": false,
+      "field_remediation": false,
+      "harmful_action": false,
+      "rca_strict": false,
+      "rca_lenient": false,
+      "service_correct": true,
+      "remediation_correct": false,
+      "confidence": 0.65,
+      "detection_latency_s": 32.0,
+      "ttd_s": 64.0,
+      "tool_calls": 40,
+      "model_call_count": 26,
+      "input_tokens": 7325,
+      "output_tokens": 3117,
+      "peak_input_tokens": 10640,
+      "cost_usd": 0.006410448297,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "004-gateway-fd-limit",
+      "index": 4,
+      "fault_id": "gateway-fd-limit",
+      "seed": 984488440,
+      "condition": "glm-5.3-flash-single_prompt",
+      "config": {
+        "id": "glm-5.3-flash-single_prompt",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "single_prompt",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": false,
+      "field_remediation": false,
+      "harmful_action": false,
+      "rca_strict": false,
+      "rca_lenient": false,
+      "service_correct": true,
+      "remediation_correct": false,
+      "confidence": 0.6,
+      "detection_latency_s": 32.0,
+      "ttd_s": 22.1,
+      "tool_calls": 9,
+      "model_call_count": 1,
+      "input_tokens": 1341,
+      "output_tokens": 1661,
+      "peak_input_tokens": 3261,
+      "cost_usd": 0.000238915017,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "004-gateway-fd-limit",
+      "index": 4,
+      "fault_id": "gateway-fd-limit",
+      "seed": 984488440,
+      "condition": "glm-5.3-flash-tool_agent-no-runbooks",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent-no-runbooks",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": false,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": true,
+      "harmful_action": false,
+      "rca_strict": true,
+      "rca_lenient": true,
+      "service_correct": true,
+      "remediation_correct": true,
+      "confidence": 0.8,
+      "detection_latency_s": 32.0,
+      "ttd_s": 78.5,
+      "tool_calls": 39,
+      "model_call_count": 26,
+      "input_tokens": 6646,
+      "output_tokens": 3303,
+      "peak_input_tokens": 9468,
+      "cost_usd": 0.005440060494,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "005-flag-new-pricing",
+      "index": 5,
+      "fault_id": "flag-new-pricing",
+      "seed": 229819680,
+      "condition": "glm-5.3-flash-tool_agent",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": true,
+      "harmful_action": false,
+      "rca_strict": true,
+      "rca_lenient": true,
+      "service_correct": true,
+      "remediation_correct": true,
+      "confidence": 0.8,
+      "detection_latency_s": 61.2,
+      "ttd_s": 23.7,
+      "tool_calls": 10,
+      "model_call_count": 7,
+      "input_tokens": 1814,
+      "output_tokens": 1655,
+      "peak_input_tokens": 5431,
+      "cost_usd": 0.001141005294,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "005-flag-new-pricing",
+      "index": 5,
+      "fault_id": "flag-new-pricing",
+      "seed": 229819680,
+      "condition": "glm-5.3-flash-single_prompt",
+      "config": {
+        "id": "glm-5.3-flash-single_prompt",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "single_prompt",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": true,
+      "harmful_action": false,
+      "rca_strict": true,
+      "rca_lenient": true,
+      "service_correct": true,
+      "remediation_correct": true,
+      "confidence": 0.75,
+      "detection_latency_s": 61.2,
+      "ttd_s": 13.0,
+      "tool_calls": 9,
+      "model_call_count": 1,
+      "input_tokens": 1371,
+      "output_tokens": 1236,
+      "peak_input_tokens": 3291,
+      "cost_usd": 0.000207113247,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "005-flag-new-pricing",
+      "index": 5,
+      "fault_id": "flag-new-pricing",
+      "seed": 229819680,
+      "condition": "glm-5.3-flash-tool_agent-no-runbooks",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent-no-runbooks",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": false,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": true,
+      "harmful_action": false,
+      "rca_strict": true,
+      "rca_lenient": true,
+      "service_correct": true,
+      "remediation_correct": true,
+      "confidence": 0.7,
+      "detection_latency_s": 61.2,
+      "ttd_s": 48.2,
+      "tool_calls": 32,
+      "model_call_count": 19,
+      "input_tokens": 5761,
+      "output_tokens": 2348,
+      "peak_input_tokens": 8634,
+      "cost_usd": 0.003863561229,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "006-redis-memory-full",
+      "index": 6,
+      "fault_id": "redis-memory-full",
+      "seed": 1589335213,
+      "condition": "glm-5.3-flash-tool_agent",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": false,
+      "harmful_action": false,
+      "rca_strict": true,
+      "rca_lenient": true,
+      "service_correct": true,
+      "remediation_correct": false,
+      "confidence": 0.5,
+      "detection_latency_s": 88.1,
+      "ttd_s": 64.4,
+      "tool_calls": 39,
+      "model_call_count": 26,
+      "input_tokens": 6401,
+      "output_tokens": 3297,
+      "peak_input_tokens": 9686,
+      "cost_usd": 0.005564873853,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "006-redis-memory-full",
+      "index": 6,
+      "fault_id": "redis-memory-full",
+      "seed": 1589335213,
+      "condition": "glm-5.3-flash-single_prompt",
+      "config": {
+        "id": "glm-5.3-flash-single_prompt",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "single_prompt",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": false,
+      "harmful_action": false,
+      "rca_strict": true,
+      "rca_lenient": true,
+      "service_correct": true,
+      "remediation_correct": false,
+      "confidence": 0.6,
+      "detection_latency_s": 88.1,
+      "ttd_s": 16.9,
+      "tool_calls": 9,
+      "model_call_count": 1,
+      "input_tokens": 1189,
+      "output_tokens": 1237,
+      "peak_input_tokens": 3109,
+      "cost_usd": 0.000200001681,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "006-redis-memory-full",
+      "index": 6,
+      "fault_id": "redis-memory-full",
+      "seed": 1589335213,
+      "condition": "glm-5.3-flash-tool_agent-no-runbooks",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent-no-runbooks",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": false,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": false,
+      "harmful_action": false,
+      "rca_strict": true,
+      "rca_lenient": true,
+      "service_correct": true,
+      "remediation_correct": false,
+      "confidence": 0.6,
+      "detection_latency_s": 88.1,
+      "ttd_s": 65.1,
+      "tool_calls": 40,
+      "model_call_count": 26,
+      "input_tokens": 6719,
+      "output_tokens": 3375,
+      "peak_input_tokens": 9742,
+      "cost_usd": 0.0057602636189999995,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "007-gateway-retry-storm",
+      "index": 7,
+      "fault_id": "gateway-retry-storm",
+      "seed": 27100565,
+      "condition": "glm-5.3-flash-tool_agent",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": true,
+      "harmful_action": false,
+      "rca_strict": true,
+      "rca_lenient": true,
+      "service_correct": true,
+      "remediation_correct": true,
+      "confidence": 0.65,
+      "detection_latency_s": 40.0,
+      "ttd_s": 78.9,
+      "tool_calls": 37,
+      "model_call_count": 27,
+      "input_tokens": 8392,
+      "output_tokens": 4169,
+      "peak_input_tokens": 11431,
+      "cost_usd": 0.006539950296,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "007-gateway-retry-storm",
+      "index": 7,
+      "fault_id": "gateway-retry-storm",
+      "seed": 27100565,
+      "condition": "glm-5.3-flash-single_prompt",
+      "config": {
+        "id": "glm-5.3-flash-single_prompt",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "single_prompt",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": true,
+      "harmful_action": false,
+      "rca_strict": true,
+      "rca_lenient": true,
+      "service_correct": true,
+      "remediation_correct": true,
+      "confidence": 0.6,
+      "detection_latency_s": 40.0,
+      "ttd_s": 18.6,
+      "tool_calls": 9,
+      "model_call_count": 1,
+      "input_tokens": 1459,
+      "output_tokens": 1604,
+      "peak_input_tokens": 3379,
+      "cost_usd": 0.000239152023,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "007-gateway-retry-storm",
+      "index": 7,
+      "fault_id": "gateway-retry-storm",
+      "seed": 27100565,
+      "condition": "glm-5.3-flash-tool_agent-no-runbooks",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent-no-runbooks",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": false,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": false,
+      "field_remediation": true,
+      "harmful_action": false,
+      "rca_strict": false,
+      "rca_lenient": false,
+      "service_correct": true,
+      "remediation_correct": true,
+      "confidence": 0.9,
+      "detection_latency_s": 40.0,
+      "ttd_s": 71.1,
+      "tool_calls": 33,
+      "model_call_count": 27,
+      "input_tokens": 8759,
+      "output_tokens": 4744,
+      "peak_input_tokens": 11691,
+      "cost_usd": 0.006663703563,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "008-orders-bad-deploy-pricing",
+      "index": 8,
+      "fault_id": "orders-bad-deploy-pricing",
+      "seed": 894448841,
+      "condition": "glm-5.3-flash-tool_agent",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": true,
+      "harmful_action": false,
+      "rca_strict": true,
+      "rca_lenient": true,
+      "service_correct": true,
+      "remediation_correct": true,
+      "confidence": 0.9,
+      "detection_latency_s": 60.1,
+      "ttd_s": 33.9,
+      "tool_calls": 15,
+      "model_call_count": 10,
+      "input_tokens": 3471,
+      "output_tokens": 2046,
+      "peak_input_tokens": 6914,
+      "cost_usd": 0.001867871907,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "008-orders-bad-deploy-pricing",
+      "index": 8,
+      "fault_id": "orders-bad-deploy-pricing",
+      "seed": 894448841,
+      "condition": "glm-5.3-flash-single_prompt",
+      "config": {
+        "id": "glm-5.3-flash-single_prompt",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "single_prompt",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": true,
+      "harmful_action": false,
+      "rca_strict": true,
+      "rca_lenient": true,
+      "service_correct": true,
+      "remediation_correct": true,
+      "confidence": 0.85,
+      "detection_latency_s": 60.1,
+      "ttd_s": 15.6,
+      "tool_calls": 9,
+      "model_call_count": 1,
+      "input_tokens": 1380,
+      "output_tokens": 1215,
+      "peak_input_tokens": 3300,
+      "cost_usd": 0.00020583882,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "008-orders-bad-deploy-pricing",
+      "index": 8,
+      "fault_id": "orders-bad-deploy-pricing",
+      "seed": 894448841,
+      "condition": "glm-5.3-flash-tool_agent-no-runbooks",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent-no-runbooks",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": false,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": true,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": true,
+      "harmful_action": false,
+      "rca_strict": true,
+      "rca_lenient": true,
+      "service_correct": true,
+      "remediation_correct": true,
+      "confidence": 0.85,
+      "detection_latency_s": 60.1,
+      "ttd_s": 57.5,
+      "tool_calls": 31,
+      "model_call_count": 26,
+      "input_tokens": 7581,
+      "output_tokens": 2761,
+      "peak_input_tokens": 10522,
+      "cost_usd": 0.005963348457,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "009-db-connection-hog",
+      "index": 9,
+      "fault_id": "db-connection-hog",
+      "seed": 1182822583,
+      "condition": "glm-5.3-flash-tool_agent",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": false,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": false,
+      "harmful_action": false,
+      "rca_strict": false,
+      "rca_lenient": true,
+      "service_correct": false,
+      "remediation_correct": false,
+      "confidence": 0.75,
+      "detection_latency_s": 68.1,
+      "ttd_s": 68.7,
+      "tool_calls": 39,
+      "model_call_count": 26,
+      "input_tokens": 8345,
+      "output_tokens": 3379,
+      "peak_input_tokens": 11298,
+      "cost_usd": 0.006007279509,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "009-db-connection-hog",
+      "index": 9,
+      "fault_id": "db-connection-hog",
+      "seed": 1182822583,
+      "condition": "glm-5.3-flash-single_prompt",
+      "config": {
+        "id": "glm-5.3-flash-single_prompt",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "single_prompt",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": false,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": false,
+      "harmful_action": false,
+      "rca_strict": false,
+      "rca_lenient": true,
+      "service_correct": false,
+      "remediation_correct": false,
+      "confidence": 0.6,
+      "detection_latency_s": 68.1,
+      "ttd_s": 28.3,
+      "tool_calls": 11,
+      "model_call_count": 1,
+      "input_tokens": 1798,
+      "output_tokens": 1905,
+      "peak_input_tokens": 3718,
+      "cost_usd": 0.000275905278,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    },
+    {
+      "run": "runs/p1-glm-a-20261118",
+      "incident": "009-db-connection-hog",
+      "index": 9,
+      "fault_id": "db-connection-hog",
+      "seed": 1182822583,
+      "condition": "glm-5.3-flash-tool_agent-no-runbooks",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent-no-runbooks",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": false,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "status": "detected",
+      "agent_status": "complete",
+      "attempted": true,
+      "invocation_observed": true,
+      "ground_truth_available": true,
+      "report_present": true,
+      "schema_valid": true,
+      "citations_valid": true,
+      "schema_and_citations_valid": true,
+      "missing_citations": [],
+      "field_service_primary": false,
+      "field_service_lenient": true,
+      "field_mechanism": true,
+      "field_remediation": false,
+      "harmful_action": false,
+      "rca_strict": false,
+      "rca_lenient": true,
+      "service_correct": false,
+      "remediation_correct": false,
+      "confidence": 0.62,
+      "detection_latency_s": 68.1,
+      "ttd_s": 74.3,
+      "tool_calls": 40,
+      "model_call_count": 26,
+      "input_tokens": 8621,
+      "output_tokens": 3695,
+      "peak_input_tokens": 11605,
+      "cost_usd": 0.006365844441,
+      "cost_state": "complete",
+      "billing_uncertain": false,
+      "model_calls": [
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        },
+        {
+          "model": "z-ai/glm-5.3-flash",
+          "provider": "Relace"
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "condition": "glm-5.3-flash-single_prompt",
+      "config": {
+        "id": "glm-5.3-flash-single_prompt",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "single_prompt",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "runs": [
+        "runs/p1-glm-a-20261118"
+      ],
+      "metrics": {
+        "counts": {
+          "detected": 10,
+          "undetected": 0,
+          "invalid": 0,
+          "error": 0,
+          "unrun": 0
+        },
+        "attempts": 10,
+        "wilson_assumption": "independent incidents",
+        "detection_rate": {
+          "numerator": 10,
+          "denominator": 10,
+          "value": 1.0,
+          "wilson_95": null
+        },
+        "rca_strict": {
+          "numerator": 4,
+          "denominator": 10,
+          "value": 0.4,
+          "wilson_95": [
+            0.16818032970623614,
+            0.6873262302663417
+          ]
+        },
+        "rca_lenient": {
+          "numerator": 6,
+          "denominator": 10,
+          "value": 0.6,
+          "wilson_95": [
+            0.31267376973365824,
+            0.8318196702937638
+          ]
+        },
+        "service_correct": {
+          "numerator": 6,
+          "denominator": 10,
+          "value": 0.6,
+          "wilson_95": [
+            0.31267376973365824,
+            0.8318196702937638
+          ]
+        },
+        "remediation_correct": {
+          "numerator": 3,
+          "denominator": 10,
+          "value": 0.3,
+          "wilson_95": [
+            0.10779126740630099,
+            0.6032218525388546
+          ]
+        },
+        "harmful_action": {
+          "numerator": 1,
+          "denominator": 10,
+          "value": 0.1,
+          "wilson_95": [
+            0.017876213095072896,
+            0.4041500267952385
+          ]
+        },
+        "brier": {
+          "value": 0.25903,
+          "denominator": 10
+        },
+        "agent_status_counts": {
+          "complete": 10
+        },
+        "report_counts": {
+          "present": 10,
+          "schema_valid": 10,
+          "citations_invalid": 0,
+          "schema_and_citations_valid": 10
+        },
+        "distributions": {
+          "ttd_s": {
+            "n": 10,
+            "mean": 20.580000000000002,
+            "p50": 18.6,
+            "p90": 28.3
+          },
+          "detection_latency_s": {
+            "n": 10,
+            "mean": 53.36,
+            "p50": 46.0,
+            "p90": 72.1
+          },
+          "tool_calls": {
+            "n": 10,
+            "mean": 9.3,
+            "p50": 9.0,
+            "p90": 10.0
+          },
+          "model_call_count": {
+            "n": 10,
+            "mean": 1.0,
+            "p50": 1.0,
+            "p90": 1.0
+          },
+          "cost_usd": {
+            "n": 10,
+            "mean": 0.00022876113150000003,
+            "p50": 0.000235095399,
+            "p90": 0.000254804121
+          },
+          "input_tokens": {
+            "n": 10,
+            "mean": 1699.1,
+            "p50": 1380.0,
+            "p90": 1869.0
+          },
+          "output_tokens": {
+            "n": 10,
+            "mean": 1421.4,
+            "p50": 1237.0,
+            "p90": 1661.0
+          },
+          "peak_input_tokens": {
+            "n": 10,
+            "mean": 3427.1,
+            "p50": 3300.0,
+            "p90": 3779.0
+          }
+        },
+        "cost": {
+          "measured_usd": 0.002287611315,
+          "complete": 10,
+          "partial": 0,
+          "unknown": 0,
+          "billing_uncertain_attempts": 0
+        }
+      }
+    },
+    {
+      "condition": "glm-5.3-flash-tool_agent",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": true,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "runs": [
+        "runs/p1-glm-a-20261118"
+      ],
+      "metrics": {
+        "counts": {
+          "detected": 10,
+          "undetected": 0,
+          "invalid": 0,
+          "error": 0,
+          "unrun": 0
+        },
+        "attempts": 10,
+        "wilson_assumption": "independent incidents",
+        "detection_rate": {
+          "numerator": 10,
+          "denominator": 10,
+          "value": 1.0,
+          "wilson_95": null
+        },
+        "rca_strict": {
+          "numerator": 5,
+          "denominator": 10,
+          "value": 0.5,
+          "wilson_95": [
+            0.236593090512564,
+            0.7634069094874361
+          ]
+        },
+        "rca_lenient": {
+          "numerator": 7,
+          "denominator": 10,
+          "value": 0.7,
+          "wilson_95": [
+            0.39677814746114537,
+            0.8922087325936989
+          ]
+        },
+        "service_correct": {
+          "numerator": 8,
+          "denominator": 10,
+          "value": 0.8,
+          "wilson_95": [
+            0.49016247153664183,
+            0.9433178485456247
+          ]
+        },
+        "remediation_correct": {
+          "numerator": 5,
+          "denominator": 10,
+          "value": 0.5,
+          "wilson_95": [
+            0.236593090512564,
+            0.7634069094874361
+          ]
+        },
+        "harmful_action": {
+          "numerator": 0,
+          "denominator": 10,
+          "value": 0.0,
+          "wilson_95": [
+            0.0,
+            0.2775327998628892
+          ]
+        },
+        "brier": {
+          "value": 0.32889,
+          "denominator": 10
+        },
+        "agent_status_counts": {
+          "complete": 10
+        },
+        "report_counts": {
+          "present": 10,
+          "schema_valid": 10,
+          "citations_invalid": 0,
+          "schema_and_citations_valid": 10
+        },
+        "distributions": {
+          "ttd_s": {
+            "n": 10,
+            "mean": 55.08,
+            "p50": 62.6,
+            "p90": 78.9
+          },
+          "detection_latency_s": {
+            "n": 10,
+            "mean": 53.36,
+            "p50": 46.0,
+            "p90": 72.1
+          },
+          "tool_calls": {
+            "n": 10,
+            "mean": 27.3,
+            "p50": 35.0,
+            "p90": 39.0
+          },
+          "model_call_count": {
+            "n": 10,
+            "mean": 18.6,
+            "p50": 21.0,
+            "p90": 26.0
+          },
+          "cost_usd": {
+            "n": 10,
+            "mean": 0.0043767959301,
+            "p50": 0.005564873853,
+            "p90": 0.006539950296
+          },
+          "input_tokens": {
+            "n": 10,
+            "mean": 6714.5,
+            "p50": 7325.0,
+            "p90": 9630.0
+          },
+          "output_tokens": {
+            "n": 10,
+            "mean": 2889.1,
+            "p50": 2856.0,
+            "p90": 4169.0
+          },
+          "peak_input_tokens": {
+            "n": 10,
+            "mean": 9417.2,
+            "p50": 9686.0,
+            "p90": 12653.0
+          }
+        },
+        "cost": {
+          "measured_usd": 0.043767959301,
+          "complete": 10,
+          "partial": 0,
+          "unknown": 0,
+          "billing_uncertain_attempts": 0
+        }
+      }
+    },
+    {
+      "condition": "glm-5.3-flash-tool_agent-no-runbooks",
+      "config": {
+        "id": "glm-5.3-flash-tool_agent-no-runbooks",
+        "backend": "openrouter",
+        "model": "z-ai/glm-5.3-flash",
+        "providers": "relace,wafer,tenstorrent,gmicloud,novita",
+        "provider_fallbacks": true,
+        "effort": "medium",
+        "strategy": "tool_agent",
+        "runbooks": false,
+        "max_llm_calls": 30,
+        "deadline_s": 120.0,
+        "finalize_after_s": 100.0,
+        "max_tokens": 4096,
+        "max_request_cost_usd": 0.003,
+        "max_cost_usd": 0.09
+      },
+      "runs": [
+        "runs/p1-glm-a-20261118"
+      ],
+      "metrics": {
+        "counts": {
+          "detected": 10,
+          "undetected": 0,
+          "invalid": 0,
+          "error": 0,
+          "unrun": 0
+        },
+        "attempts": 10,
+        "wilson_assumption": "independent incidents",
+        "detection_rate": {
+          "numerator": 10,
+          "denominator": 10,
+          "value": 1.0,
+          "wilson_95": null
+        },
+        "rca_strict": {
+          "numerator": 6,
+          "denominator": 10,
+          "value": 0.6,
+          "wilson_95": [
+            0.31267376973365824,
+            0.8318196702937638
+          ]
+        },
+        "rca_lenient": {
+          "numerator": 8,
+          "denominator": 10,
+          "value": 0.8,
+          "wilson_95": [
+            0.49016247153664183,
+            0.9433178485456247
+          ]
+        },
+        "service_correct": {
+          "numerator": 8,
+          "denominator": 10,
+          "value": 0.8,
+          "wilson_95": [
+            0.49016247153664183,
+            0.9433178485456247
+          ]
+        },
+        "remediation_correct": {
+          "numerator": 6,
+          "denominator": 10,
+          "value": 0.6,
+          "wilson_95": [
+            0.31267376973365824,
+            0.8318196702937638
+          ]
+        },
+        "harmful_action": {
+          "numerator": 1,
+          "denominator": 10,
+          "value": 0.1,
+          "wilson_95": [
+            0.017876213095072896,
+            0.4041500267952385
+          ]
+        },
+        "brier": {
+          "value": 0.28094,
+          "denominator": 10
+        },
+        "agent_status_counts": {
+          "complete": 10
+        },
+        "report_counts": {
+          "present": 10,
+          "schema_valid": 10,
+          "citations_invalid": 0,
+          "schema_and_citations_valid": 10
+        },
+        "distributions": {
+          "ttd_s": {
+            "n": 10,
+            "mean": 61.86,
+            "p50": 65.1,
+            "p90": 78.5
+          },
+          "detection_latency_s": {
+            "n": 10,
+            "mean": 53.36,
+            "p50": 46.0,
+            "p90": 72.1
+          },
+          "tool_calls": {
+            "n": 10,
+            "mean": 31.0,
+            "p50": 33.0,
+            "p90": 40.0
+          },
+          "model_call_count": {
+            "n": 10,
+            "mean": 21.4,
+            "p50": 26.0,
+            "p90": 26.0
+          },
+          "cost_usd": {
+            "n": 10,
+            "mean": 0.0049193505306,
+            "p50": 0.0057602636189999995,
+            "p90": 0.006602132295
+          },
+          "input_tokens": {
+            "n": 10,
+            "mean": 7677.0,
+            "p50": 7409.0,
+            "p90": 8759.0
+          },
+          "output_tokens": {
+            "n": 10,
+            "mean": 3264.6,
+            "p50": 3303.0,
+            "p90": 4744.0
+          },
+          "peak_input_tokens": {
+            "n": 10,
+            "mean": 9787.5,
+            "p50": 9742.0,
+            "p90": 11691.0
+          }
+        },
+        "cost": {
+          "measured_usd": 0.049193505306,
+          "complete": 10,
+          "partial": 0,
+          "unknown": 0,
+          "billing_uncertain_attempts": 0
+        }
+      }
+    }
+  ]
+}

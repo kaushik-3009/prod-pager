@@ -174,6 +174,10 @@ class OpenRouterModel:
             "provider": provider,
         }
 
+    def request_bytes(self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> int:
+        """Bytes of the JSON body `create` would POST (thinking blocks are not sent back)."""
+        return len(json.dumps(self.request_body(system, messages, tools), ensure_ascii=True).encode())
+
     def create(
         self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
     ) -> dict[str, Any]:

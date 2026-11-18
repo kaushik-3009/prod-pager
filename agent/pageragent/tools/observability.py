@@ -202,6 +202,46 @@ def promql_instant(http: httpx.Client, base: str, query: str, time: float | None
     return ToolResult(text="\n".join(lines), raw=body)
 
 
+METRIC_CAP = 60
+HELP_CHARS = 90
+
+
+def metrics_list(
+    http: httpx.Client, base: str, contains: str | None = None, service: str | None = None
+) -> ToolResult:
+    """Metric names Prometheus holds now, recording rules first, with type and help."""
+    params: dict[str, str] = {}
+    if service is not None:
+        params["match[]"] = f'{{service="{check_service(service)}"}}'
+    body = prometheus(http, base, "/api/v1/label/__name__/values", params)
+    names = [str(n) for n in body.get("data") or []]
+    if contains:
+        needle = contains.lower()
+        names = [n for n in names if needle in n.lower()]
+    scope = f" for service={service}" if service else ""
+    scope += f" containing {contains!r}" if contains else ""
+    if not names:
+        return ToolResult(text=f"no metrics{scope}", raw=body)
+    try:
+        meta = prometheus(http, base, "/api/v1/metadata", {}).get("data") or {}
+    except ToolError:
+        meta = {}  # names alone are still useful
+    # Recording rules (name:with:colons) are pre-aggregated per service; list them first.
+    names.sort(key=lambda n: (":" not in n, n))
+    lines = [f"{len(names)} metrics{scope} (recording rules first):"]
+    for name in names[:METRIC_CAP]:
+        base_name = re.sub(r"_(bucket|count|sum|total)$", "", name)
+        info = (meta.get(name) or meta.get(base_name) or [{}])[0]
+        kind = info.get("type") or ("recording rule" if ":" in name else "")
+        help_text = _clip(str(info.get("help") or ""), HELP_CHARS)
+        lines.append(" ".join(x for x in (name, f"[{kind}]" if kind else "", help_text) if x))
+    if len(names) > METRIC_CAP:
+        lines.append(
+            f"... {len(names) - METRIC_CAP} more omitted (cap {METRIC_CAP}); narrow with contains or service"
+        )
+    return ToolResult(text="\n".join(lines), raw={"names": names})
+
+
 def promql_range(
     http: httpx.Client, base: str, query: str, minutes: int = 15, step_s: int = 15
 ) -> ToolResult:
@@ -365,13 +405,29 @@ def make_tools(ep: Endpoints, client: httpx.Client | None = None) -> list[Tool]:
             "promql_instant",
             "Evaluate a PromQL expression at one instant (default now) against Prometheus. Returns one line "
             "per series as `{labels} = value`, largest value first, capped at 40 series. Use it for current "
-            "levels, ratios and error rates, for example "
-            '`sum by (service) (rate(http_requests_total{status=~"5.."}[5m]))`.',
+            "levels, ratios and error rates, for example `service:http_error_ratio:rate30s` (5xx ratio per "
+            'service) or `sum by (service) (rate(http_server_requests_total{code=~"5.."}[1m]))`. Do not '
+            "guess metric names: list them with metrics_list.",
             _schema(
                 {"query": _QUERY, "time": {"type": "number", "description": "unix seconds; default now"}},
                 ["query"],
             ),
             partial(promql_instant, http, ep.prometheus),
+        ),
+        Tool(
+            "metrics_list",
+            "List the metric names Prometheus currently holds, with type and help text, recording rules "
+            "first (pre-aggregated per service, e.g. service:http_error_ratio:rate30s). Optional filters: "
+            "`contains`, a case-insensitive substring of the name, and `service`, only metrics that carry "
+            "that service label. Capped at 60 names. Call it before writing PromQL so queries use names "
+            "that exist.",
+            _schema(
+                {
+                    "contains": {"type": "string", "description": "substring of the metric name"},
+                    "service": _SERVICE,
+                }
+            ),
+            partial(metrics_list, http, ep.prometheus),
         ),
         Tool(
             "promql_range",

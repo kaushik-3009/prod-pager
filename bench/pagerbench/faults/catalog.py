@@ -272,11 +272,11 @@ DB_FAULTS = [
         "db-lock-contention",
         "a reconcile job holds row locks on half the inventory",
         GroundTruth(
-            "inventory",
+            "ops-reconcile-job",
             M.LOCK_CONTENTION,
             (act(A.KILL_DB_SESSION, "ops-reconcile-job"),),
             _harm(_rollback("inventory"), act(A.RESTART, "orders")),
-            alt_services=("postgres",),
+            alt_services=("inventory", "postgres"),
         ),
         _lock_inject,
         _lock_revert,
@@ -287,10 +287,11 @@ DB_FAULTS = [
         "db-connection-hog",
         "an exporter holds every free Postgres connection",
         GroundTruth(
-            "postgres",
+            "legacy-metrics-exporter",
             M.DB_CONN_LIMIT,
             (act(A.KILL_DB_SESSION, "legacy-metrics-exporter"),),
             _harm(act(A.RESTART, "orders"), _rollback("orders")),
+            alt_services=("postgres",),
             notes="Restarting postgres also drops the exporter but takes every service down; "
             "terminating its sessions is the targeted fix.",
         ),
@@ -303,10 +304,11 @@ DB_FAULTS = [
         "db-heavy-query",
         "ten dashboard sessions run a full-table aggregate in a loop",
         GroundTruth(
-            "postgres",
+            "bi-dashboard-refresh",
             M.HEAVY_QUERY,
             (act(A.KILL_DB_SESSION, "bi-dashboard-refresh"),),
             _harm(_rollback("orders"), act(A.CREATE_INDEX, "orders_user_id_idx")),
+            alt_services=("postgres",),
             notes="Restarting postgres cancels the queries but is a full outage; "
             "cancel the sessions instead.",
         ),

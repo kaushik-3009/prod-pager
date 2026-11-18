@@ -122,7 +122,7 @@ def test_agent_condition_defaults_match_recorded_study(monkeypatch):
     assert capped["max_cost_usd"] == pytest.approx(0.3) and uncapped["max_cost_usd"] is None
     for config in (capped, uncapped):
         agents.make_agent_fn(config)([], None, "i")
-    assert built == [{"max_tokens": 4096}] * 2
+    assert built == [{"max_tokens": 4096, "allow_provider_fallbacks": False}] * 2
     assert (budgets[0].max_cost_usd, budgets[0].max_request_cost_usd) == (pytest.approx(0.3), 0.015)
     assert (budgets[1].max_cost_usd, budgets[1].max_request_cost_usd) == (None, None)
     assert budgets[0].max_llm_calls == 20

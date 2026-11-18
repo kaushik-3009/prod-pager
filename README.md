@@ -2,6 +2,21 @@
 
 An LLM on-call agent, and the fault-injection benchmark used to measure it.
 
+**[Live site](https://prod-pager.vercel.app)** · **[Case study](https://prod-pager.vercel.app/case-study)** ·
+[Results](docs/RESULTS.md) · [Design](docs/DESIGN.md) · [Evidence ledger](docs/EVIDENCE.md) ·
+[Decisions](docs/adr/README.md)
+
+- **Measured on live faults, not a quiz:** 26 injectable faults with known root causes in a
+  seven-service Go lab with metrics, logs, traces and SLO alerts; agents are scored offline
+  against ground truth, including how often their proposed fix would have done harm.
+- **Every number has a receipt:** each figure in this README links to an evidence entry with
+  the commit, host, exact command, sample size, raw archive and limits.
+- **Found and fixed harness bugs with data:** the agent's request-size limit counted reasoning
+  text that was never sent, and runs that hit a limit ended with no report. Before the fix
+  55 of 74 tool-loop runs hit a budget or the deadline; after it, all 38 finished.
+- **Read-only by construction:** tools are on a reviewed allowlist, the database and Redis
+  users cannot write, and a fix runs only after a human approves it.
+
 When an alert fires, Pager investigates with read-only access to metrics,
 logs, traces, deploy history, the database and runbooks, then writes a
 structured incident report: root cause, evidence for and against each
@@ -45,6 +60,30 @@ against the same live fault ([details](docs/RESULTS.md)):
   scorer flagged 63, because it counted the correct rollback of a config
   change as harmful; see [RESULTS](docs/RESULTS.md#harmful-fixes).
 
+### After the Phase 1 fixes (GLM only, 19 incidents)
+
+The GLM tool loop's E14 losses traced mostly to the harness: the request-size
+cap counted reasoning text the client never sent (42% of counted bytes), and a
+run that hit any limit ended without a report ([ADR-0010](docs/adr/0010-forced-report-and-submission-rules.md)).
+After fixing those, adding a metric-name lookup and stricter report fields,
+GLM was re-run on one incident per fault (20 faults, 19 paged), all three
+setups on the same live incidents ([E22, E24](docs/EVIDENCE.md)):
+
+| Configuration | Right root cause, of 19 | Right fix | Harmful fix | Total cost |
+|---|---:|---:|---:|---:|
+| GLM-5.3-flash, single prompt | 10 | 10 | 1 | $0.0046 |
+| GLM-5.3-flash, tool agent | 11 | 11 | 0 | $0.067 |
+| GLM-5.3-flash, tool agent, no runbooks | 13 | 14 | 1 | $0.076 |
+
+- **All 57 investigations finished with a report**; none hit a limit. In E14,
+  55 of 74 GLM tool-loop runs ended on a budget or the deadline.
+- **The tool loop no longer loses to the single prompt, but it does not
+  measurably win either**: 11 against 10 on the same incidents (exact McNemar
+  p = 1.0). Nineteen incidents cannot separate them.
+- Scored with the current ground truth, in which an outside client that causes
+  a fault is its root cause ([ADR-0004](docs/adr/0004-ground-truth-taxonomy.md)).
+  Different incidents and provider from E14, so not directly comparable.
+
 On the lab side, 95 of 100 valid injections paged, with a median detection
 time of 42 s. The benchmark exposed one blind spot: a gateway out of file
 descriptors fails in `accept()`, which no server metric records. A synthetic
@@ -53,7 +92,7 @@ edge probe fixed it; alert thresholds were not changed.
 Limits: the lab is synthetic; each incident ran once, on one cloud host; the
 study stopped at 77 of 100 planned incidents when the API account ran out of
 credits; and 6 faults whose behaviour depends on the host were excluded. Total
-model spend across all studies was $4.06.
+model spend across all studies was $4.24 (E14, E24).
 
 ## How it works
 
@@ -61,7 +100,7 @@ model spend across all studies was $4.06.
 k6 load ─▶ 7 Go services ─▶ Prometheus / Loki / Tempo ─▶ SLO burn-rate alert
                 ▲                                              │
      fault injected by pagerbench                              ▼
-                                         pageragent: LLM ⇄ 14 read-only tools
+                                         pageragent: LLM ⇄ 16 read-only tools
                                                     │
                                      report with cited evidence (E1, E2, …)
                                                     │

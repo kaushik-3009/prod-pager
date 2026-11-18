@@ -63,7 +63,9 @@ services:
   redis:
     image: redis:7.4-alpine
     mem_limit: 48m
-    command: ["redis-server", "--maxmemory", "32mb", "--maxmemory-policy", "noeviction", "--save", "", "--appendonly", "no"]
+    # pager_ro is the investigator's user: stream inspection only (agent/pageragent/tools/queue.py).
+    command: ["redis-server", "--maxmemory", "32mb", "--maxmemory-policy", "noeviction", "--save", "", "--appendonly", "no",
+              "--user", "pager_ro", "on", ">pager_ro", "~*", "resetchannels", "-@all", "+ping", "+xinfo", "+xpending", "+xrange"]
     ports: ["127.0.0.1:6379:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]

@@ -11,6 +11,9 @@
 | [0007](0007-agent-loop.md) | LangGraph loop, SQLite checkpoints, evidence ids, report as a tool |
 | [0008](0008-model-access-openrouter.md) | OpenRouter access, providers pinned per run |
 | [0009](0009-approval-gated-remediation.md) | Approval-gated remediation as a separate tool |
+| [0010](0010-forced-report-and-submission-rules.md) | A report on every limit; bare citations and one-token targets |
+| [0011](0011-queue-inspection.md) | Queue inspection, read-only at the client and the server |
+| [0012](0012-fix-must-match-diagnosis.md) | A proposed fix must act on the report's own root cause |
 
 Removed ideas: a shadow decision model (Liquid D1.1) that reviewed finished
 reports approved all 10 it saw, 6 of which failed strict scoring (E16). A

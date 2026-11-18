@@ -42,13 +42,16 @@ class Load:
 @pytest.fixture
 def lab(monkeypatch):
     """Fake stack: healthy gate, a page appears right after injection, faults are no-ops."""
-    state = {"injected": False, "reverted": 0}
+    state = {"injected": False, "reverted": 0, "tempo": 0}
     monkeypatch.setattr(runner, "time", Clock())
     monkeypatch.setattr(runner.stack, "reset", lambda **kw: None)
     monkeypatch.setattr(runner.stack, "Load", Load)
     monkeypatch.setattr(runner.stack, "health_gate", lambda: SimpleNamespace(ok=True, waited_s=30, reason=""))
     monkeypatch.setattr(runner.stack, "sink_alerts", lambda: [PAGE] if state["injected"] else [])
     monkeypatch.setattr(runner, "snapshot", lambda: {})
+    monkeypatch.setattr(
+        runner.stack, "backend_restarts", lambda: {"prometheus": 0, "loki": 0, "tempo": state["tempo"]}
+    )
     faults = {}
     for fid, real in runner.BY_ID.items():
         faults[fid] = SimpleNamespace(
@@ -219,3 +222,24 @@ def test_spend_cap_reserves_each_conditions_worst_case(lab, tmp_path):
     assert len(seen) == 1  # 0.03 spent + 0.03 reserved would exceed 0.05
     assert first["conditions"]["b"]["status"] == "unrun" and "spend cap" in first["conditions"]["b"]["error"]
     assert second["status"] == "unrun" and "spend cap" in second["error"]
+
+
+def test_backend_restart_during_an_incident_is_recorded(lab, tmp_path):
+    def agent(alerts, out, incident_id):
+        lab["tempo"] += 1  # Tempo dies while this condition investigates
+        return {"status": "complete", "usage": {"cost_usd": 0.0, "llm_calls": 1}}
+
+    spec = runner.plan(["flag-new-pricing"], 1, 41)[0]
+    conds = [runner.Condition({"id": "a", "model": "m"}, agent)]
+    res = runner.run_incident(
+        spec, tmp_path, hold_s=0, detect_timeout_s=60, conditions=conds, log=lambda _: None
+    )
+    assert res.backend_restarts == {"tempo": 1}
+    saved = json.loads((tmp_path / "incidents" / spec.name / "result.json").read_text())
+    assert saved["backend_restarts"] == {"tempo": 1}
+
+
+def test_no_backend_restart_records_nothing(lab, tmp_path):
+    spec = runner.plan(["flag-new-pricing"], 1, 41)[0]
+    res = runner.run_incident(spec, tmp_path, hold_s=0, detect_timeout_s=60, log=lambda _: None)
+    assert res.status == "detected" and res.backend_restarts == {}

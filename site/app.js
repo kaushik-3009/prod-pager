@@ -99,7 +99,7 @@ function results(study) {
     ],
     [
       "When the tool loop finishes, it is usually right",
-      `Investigating on its own, the same model hit its call or time limit in ${stuck} of ${tool.attempts} incidents. Of the ${tool.status.complete} runs that finished, ${tool.strict.n} were exactly right. Getting more runs to the finish is the next piece of work.`,
+      `Investigating on its own, the same model hit its call or time limit in ${stuck} of ${tool.attempts} incidents. Of the ${tool.status.complete} runs that finished, ${tool.strict.n} were exactly right. The next section shows the re-run after fixing that.`,
     ],
     [
       "The citation check pays for itself",
@@ -111,6 +111,58 @@ function results(study) {
     ],
   ];
   $("#findings").innerHTML = findings.map(([h, p]) => `<article><h3>${esc(h)}</h3><p>${esc(p)}</p></article>`).join("");
+}
+
+/* ---------- after the fixes ---------- */
+function strictBar(s) {
+  const ci = s.ci || [0, 0];
+  return `<div class="bar"><div class="bar-track" role="img" aria-label="${pct(s.n, s.of)}%, 95% interval ${Math.round(ci[0] * 100)} to ${Math.round(ci[1] * 100)}%">
+    <div class="bar-fill" style="width:${(100 * s.n) / s.of}%"></div>
+    <div class="bar-ci" style="left:${ci[0] * 100}%;width:${(ci[1] - ci[0]) * 100}%"></div></div>
+    <span class="bar-num"><b>${pct(s.n, s.of)}%</b> <small>${s.n}/${s.of}</small></span></div>`;
+}
+
+function rerun(data, study) {
+  const rows = data.summary.conditions;
+  document.querySelectorAll('[data-rerun="incidents"]').forEach((el) => (el.textContent = String(rows[0].strict.of)));
+  $("#rerun-table tbody").innerHTML = rows
+    .map((c) => {
+      const done = c.status.complete || 0;
+      const harm = c.harmful.of ? `${c.harmful.n} of ${c.harmful.of}` : "–";
+      return `<tr>
+        <td class="cfg"><b>${esc(c.model)}</b><span>${esc(c.strategy)}</span></td>
+        <td>${strictBar(c.strict)}</td>
+        <td class="num">${done} / ${c.attempts}</td>
+        <td class="num">${harm}</td>
+        <td class="num">${money(c.cost_mean)}</td></tr>`;
+    })
+    .join("");
+  const by = Object.fromEntries(rows.map((c) => [c.strategy, c]));
+  const one = by["Single prompt"];
+  const tool = by["Tool agent"];
+  const before = study.summary.conditions.find((c) => c.id === "glm-tool_agent");
+  const stuckBefore = (before.status.budget_exhausted || 0) + (before.status.deadline_exceeded || 0);
+  const finished = rows.reduce((a, c) => a + (c.status.complete || 0), 0);
+  const total = rows.reduce((a, c) => a + c.attempts, 0);
+  const findings = [
+    [
+      `${finished} of ${total} investigations finished`,
+      `Before the fixes, the tool loop hit its call, size or time limit in ${stuckBefore} of ${before.attempts} incidents. After them, no run reached a limit.`,
+    ],
+    [
+      "Level with one request, not yet ahead",
+      `With tools, GLM named the exact cause in ${tool.strict.n} of ${tool.strict.of} incidents; with one request, ${one.strict.n}. On the same incidents the two disagree on only a handful, too few to call a winner. A larger run is the next measurement.`,
+    ],
+    [
+      `Tools cost about ${Math.round(tool.cost_mean / one.cost_mean)}× more per run`,
+      `${money(tool.cost_mean)} a run with tools against ${money(one.cost_mean)} for one request, both on the cheapest GLM provider. The tool loop's value has to come from accuracy or from the evidence trail it leaves, not from price.`,
+    ],
+    [
+      "What it still misses",
+      "No setup found the poisoned queue message: the agent has no tool to inspect the queue. Both harmful proposals rolled back a service whose unrelated change landed near the fault.",
+    ],
+  ];
+  $("#rerun-findings").innerHTML = findings.map(([h, p]) => `<article><h3>${esc(h)}</h3><p>${esc(p)}</p></article>`).join("");
 }
 
 /* ---------- incident matrix ---------- */
@@ -788,10 +840,11 @@ function report(story) {
     </div>`;
 }
 
-Promise.all(["data/study.json", "data/incident-009.json", "data/incident-029.json"].map(load))
-  .then(([study, a, b]) => {
+Promise.all(["data/study.json", "data/incident-009.json", "data/incident-029.json", "data/rerun.json"].map(load))
+  .then(([study, a, b, after]) => {
     stats(study);
     results(study);
+    rerun(after, study);
     matrix(study);
     const story = makeStory({ "009": a, "029": b });
     makeDialog(story.tools);

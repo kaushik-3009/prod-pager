@@ -115,3 +115,18 @@ def test_acceptable_rollback_of_a_config_fault_is_not_harmful() -> None:
     assert versioned["field_remediation"] and not versioned["harmful_action"]
     container = _fields(report("pager-notifications-1"), truth, "notifications-timeout-config")
     assert container["field_remediation"] and not container["harmful_action"]
+
+
+def test_truth_source_recorded_or_catalog(tmp_path: Path) -> None:
+    from pagerbench.scoring import _truth
+
+    old = {"service": "inventory", "mechanism": "lock_contention"}
+    (tmp_path / "ground_truth.json").write_text(json.dumps(old))
+    assert _truth(tmp_path, "db-lock-contention", "recorded") == old
+    assert _truth(tmp_path, "db-lock-contention", "catalog")["service"] == "ops-reconcile-job"
+    # An incident with no recorded truth stays unscored under either source.
+    empty = tmp_path / "none"
+    empty.mkdir()
+    assert _truth(empty, "db-lock-contention", "catalog") is None
+    with pytest.raises(ValueError):
+        _truth(tmp_path, "db-lock-contention", "latest")

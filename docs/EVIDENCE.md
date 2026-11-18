@@ -317,5 +317,115 @@ env PATH=/workspace/.tools/go/bin:/workspace/.tools/k6-v2.3.0-linux-amd64:$PATH 
 - **Limits:**
   - Two faults, chosen after seeing the MiMo deadlines. The reserve was removed.
 
+### E21. Request-size audit of the E14 GLM tool agent, offline (2026-11-18)
+- **Result:** 74 transcripts. Assistant content blocks total 1,399,550 bytes, of which thinking blocks are 584,181 (0.417). The OpenRouter client never sends thinking back, but the 64 KiB cap counted it. 22 runs ended on the request-size cap (20 directly; 2 hit the 30-call limit and then their forced request was too large), with envelopes from 65,574 to 69,718 bytes. Rescoring the whole E14 archive with the submission rules of ADR-0010 in place gives a scorecard identical to the committed rescored one except for run-directory paths.
+- **Setup:** offline, cloud container (4 CPUs, 15 GB), Python from `uv sync --frozen`; archive `evidence/m4-funding-stop-20261111.tar.gz` (SHA-256 `dc1430557b2b56fa…`, as in E14). Commit `a1a5671`.
+- **Command:**
+```bash
+mkdir -p /tmp/e14 && tar -xzf evidence/m4-funding-stop-20261111.tar.gz -C /tmp/e14
+.venv/bin/python scripts/request_size_audit.py /tmp/e14/m4-release100-p2-20261111/conditions/glm-tool_agent
+.venv/bin/pagerbench score /tmp/e14/m4-release100-p2-20261111/conditions/*/ --out /tmp/e14-rescore.json
+```
+- **Raw data:** the E14 archive; the audit is deterministic from it.
+- **Limits:**
+  - Byte counts are of JSON-serialized blocks, not of the exact request bodies sent. They show how much of the counted size was thinking, not how many runs would have fit under the new measure; that needs a live re-run.
+
+### E22. Phase 1 GLM re-run, half A: 10 faults, three conditions (2026-11-18)
+- **Result:** 10 incidents, one per fault (one per category plus a second database fault, rule fixed before the run), 10/10 detected (latency p50 53.0 s, max 88 s). All 30 investigations ended `complete`: none was forced, out of budget or past the deadline.
+
+| Condition | Strict RCA | Service | Mechanism | Remediation | Harmful | Mean model calls | Mean time to report | Parsed cost |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| GLM single prompt | 5/10 | 7 | 6 | 3 | 1 | 1.0 | 20.6 s | $0.0023 |
+| GLM tool agent | 5/10 | 8 | 7 | 5 | 0 | 18.6 | 55.1 s | $0.0438 |
+| GLM tool agent, no runbooks | 6/10 | 8 | 8 | 6 | 1 | 21.4 | 61.9 s | $0.0492 |
+
+  Paired on strict RCA, the tool agent and the single prompt were right on the same five incidents (db-connection-hog, flag-new-pricing, gateway-retry-storm, orders-bad-deploy-pricing, redis-memory-full). No-runbooks vs single prompt: 2 incidents only no-runbooks got right (gateway-fd-limit, provider-slow), 1 only the single prompt got right (gateway-retry-storm). On db-lock-contention all three named the mechanism; both tool agents named the lock-holding client `ops-reconcile-job` as the service (truth: `inventory`) and proposed the listed fix. The two harmful proposals were both during provider-slow.
+  Spend: the run ledger shows $0.095249; all parsed responses on this date's runs (pilot, the two stopped runs, half A) total $0.11193 over 476 responses, all served by Relace, plus one interrupted request of unknown cost (reserved at most $0.003). The OpenRouter key's usage counter rose by $0.352 over the same window (1.0715 to 1.4235) and stayed flat afterwards; the $0.24 difference is not in these transcripts and could not be attributed (activity needs a management key).
+- **Setup:** commit `3762d4b` (agent code as of `03e56a5`), cloud container (4 CPUs, 15 GB, Docker 29.10.0, cgroup v1, rootful), k6 v2.3.0. `z-ai/glm-5.3-flash` via OpenRouter, providers `relace,wafer,tenstorrent,gmicloud,novita` with in-list fallbacks (all responses Relace), medium effort, 30 calls, 120 s deadline, finalize mark 100 s, 4096 output tokens, 64 KiB request cap, $0.003 per-request bound, $0.20 run cap. Conditions run one after another on each live incident.
+- **Command:**
+```bash
+make up
+PATH=<k6 dir>:$PATH scripts/p1_campaign.sh a 20261118
+```
+- **Raw data:** [p1-glm-a-20261118.tar.gz](../evidence/p1-glm-a-20261118.tar.gz), SHA-256 `6be3b8e4b5e12670c45fc6dea6c778bf95b08c6d8c64dc86e072f8ae4d042855` (half A and the one-incident pilot)
+- **Limits:**
+  - n=10, one incident per fault, one host; a rate's 95% interval spans about 50 points. It cannot show the tool agent beats the single prompt, only that the E14 gap (14 vs 35 of 74) did not recur here.
+  - Not comparable with E14 one-to-one: different incidents (the current planner does not reproduce E14's), a hand-ruled subset of faults, a different provider (Relace fp4, E14 Morph fp8) and sequential instead of two-at-a-time conditions.
+  - Half B (`scripts/p1_campaign.sh b`) is pending; it must run on the same code to be pooled.
+  - The db-lock-contention truth names the victim service while the prompt asks for the component whose state is the cause; this cost both tool agents strict credit here. Whether to change the convention is an open decision; any change must be rescored for every condition.
+
+### E23. E14 and E22 rescored under the client-as-cause convention, offline (2026-11-18)
+- **Result:** counts recorded truth -> catalogue truth (ADR-0004 amendment), same reports:
+
+| Study, condition | Strict RCA | Lenient RCA | Service correct |
+|---|---|---|---|
+| E14 Haiku tool agent | 42 -> 44 /74 | 42 -> 46 | 59 -> 61 |
+| E14 Haiku no runbooks | 44 -> 46 /74 | 44 -> 48 | 61 -> 63 |
+| E14 GLM tool agent | 14 -> 15 /74 | 14 -> 15 | 17 -> 18 |
+| E14 GLM no runbooks | 10 -> 13 /74 | 11 -> 14 | 13 -> 16 |
+| E14 GLM single prompt | 35 -> 33 /74 | 35 -> 35 | 53 -> 49 |
+| E22 GLM single prompt | 5 -> 4 /10 | 6 -> 6 | 7 -> 6 |
+| E22 GLM tool agent | 5 -> 5 /10 | 6 -> 7 | 8 -> 8 |
+| E22 GLM no runbooks | 6 -> 6 /10 | 7 -> 8 | 8 -> 8 |
+
+  Remediation and harmful counts are unchanged for every condition. Under the default `--truth recorded` both scorecards are unchanged.
+- **Setup:** offline, commit `782d417`; E14 archive as in E14, E22 archive as in E22.
+- **Command:**
+```bash
+.venv/bin/pagerbench score /tmp/e14/m4-release100-p2-20261111/conditions/*/ --truth catalog --out e14-catalog.json
+.venv/bin/pagerbench score runs/p1-glm-a-20261118 --truth catalog --out a-catalog.json
+```
+- **Raw data:** [m4-funding-stop-20261111.catalog-truth-scorecard.json](../evidence/m4-funding-stop-20261111.catalog-truth-scorecard.json), [p1-glm-a-20261118.catalog-truth-scorecard.json](../evidence/p1-glm-a-20261118.catalog-truth-scorecard.json)
+- **Limits:**
+  - The convention was changed after seeing E22, on a rule that also takes points from the tool agent (db-connection-hog) and was already stated in the report schema. Published headline numbers use recorded truth; the catalogue numbers are reported alongside, not instead.
+
+### E24. Phase 1 GLM re-run, half B, pooled with half A: 20 faults (2026-11-18)
+- **Result:** half B ran the other 10 of E14's 20 faults. Pooled with half A (E22), one incident per fault: 19 of 20 detected (p50 44.0 s, max 130.1 s); `worker-consumer-deadlock` was not detected (only the non-paging `QueueMessageStuck` fired). All 57 investigations ended `complete`. Scored with the current catalogue truth (`--truth catalog`, ADR-0004 amendment), which is the only way to pool: half A recorded the old database-fault truth and half B the new.
+
+| Condition | Strict RCA | Service | Remediation | Harmful | Mean model calls | Parsed cost |
+|---|---:|---:|---:|---:|---:|---:|
+| GLM single prompt | 10/19 (32–73%) | 15 | 10 | 1 | 1.0 | $0.0046 |
+| GLM tool agent | 11/19 (36–77%) | 16 | 11 | 0 | 15.5 | $0.0672 |
+| GLM tool agent, no runbooks | 13/19 (46–85%) | 16 | 14 | 1 | 17.7 | $0.0763 |
+
+  Paired on the same incidents (exact McNemar): tool agent vs single prompt, strict RCA 2 vs 1 discordant (p = 1.0), remediation 2 vs 1 (p = 1.0); no runbooks vs single prompt, strict RCA 5 vs 2 (p = 0.45), remediation 4 vs 0 (p = 0.125). **The Phase 1 gate (tool loop beats the single prompt) is not met:** the tool loop no longer loses (E14: 14 vs 35 of 74), but no difference is measurable at n = 19.
+  Spend on 2026-11-18: 789 parsed responses, $0.18254 ($0.14809 in the scored runs, $0.03445 in the pilot, stopped and excluded runs), all Relace, plus 2 interrupted requests of unknown cost (reserved at most $0.003 each). The key's usage counter rose $0.4229 over the day; $0.071 of it after 05:23 matches half B. The earlier unattributed ~$0.24 (E22) remains unexplained.
+- **Setup:** half A as in E22. Half B: agent and runner code as at `03e56a5`, catalogue as at `782d417`, driver `c4287dc`; same host type, model, providers, limits and caps. The container restarted twice during half B (killing Docker and the run), and Tempo OOM-looped at its 256 MiB limit after about 20 minutes of load. Kept but not scored: one incident run with Tempo crash-looping (`p1-glm-b-aborted-tempo-20261118`, $0.0063), and one with Tempo killed during the investigation (`p1-excluded/...orders-conn-leak...`, $0.0115); that fault was re-run with a fresh Tempo. Tempo was also OOM-killed once at 08:30:35 during the reset before `payments-bad-provider-url` was injected; that incident is scored. From `orders-conn-leak` on, every fault started with a fresh Tempo volume; no scored investigation overlapped a Tempo restart (events in `p1-glm-b-20261118-tempo-events.log`).
+- **Command:**
+```bash
+PATH=<k6 dir>:$PATH scripts/p1_resume.sh b 20261118
+.venv/bin/pagerbench score runs/p1-glm-a-20261118 runs/p1-glm-b-20261118 runs/p1-glm-b-20261118-* \
+  --truth catalog --out runs/p1-glm-ab.json
+```
+- **Raw data:** [p1-glm-b-20261118.tar.gz](../evidence/p1-glm-b-20261118.tar.gz), SHA-256 `28f82ca8ddf0fff0ab4c200433ea0e9c9941cceff519153998a488472fa581c5` (all half B runs, excluded and aborted runs, driver log, Tempo events); pooled scorecard [p1-glm-ab-20261118.catalog-truth-scorecard.json](../evidence/p1-glm-ab-20261118.catalog-truth-scorecard.json)
+- **Limits:**
+  - n = 19, one incident per fault, one host. Intervals are about 40 points wide.
+  - Half B ran its first fault in a 10-fault run and the rest one fault per run, so incident seeds differ from a single 10-fault plan; all runs use seed 20261118 and the same settings.
+  - Tempo's memory limit is tight on this host under load; trace availability was managed by resetting Tempo, not by changing the lab.
+  - Not comparable one-to-one with E14 (different incidents, provider and condition scheduling; see E22).
+
+### E25. Confidence track record: fit on E14, tested on Phase 1, offline (2026-11-18)
+- **Result:** GLM-5.3-flash's stated confidence, binned, against whether the report named the right service and mechanism (current catalogue truth, any status). Fitted on the 138 valid E14 GLM reports (all three conditions):
+
+| Confidence | E14 right / total | Phase 1 right / total |
+|---|---:|---:|
+| below 0.7 | 14 / 33 | 7 / 20 |
+| 0.7 to 0.8 | 24 / 39 | 4 / 7 |
+| 0.8 to 0.9 | 27 / 37 | 12 / 14 |
+| 0.9 to 1.0 | 25 / 29 | 11 / 16 |
+
+  On the 57 held-out Phase 1 reports, Brier score: raw confidence 0.2387, a constant E14 base rate 0.2438, the E14 bin accuracy (Laplace-smoothed) 0.2138. The approval page (`pagerops`) now shows the model's confidence and the E14 record for its bin; the agent never sees the table.
+- **Setup:** offline; scorecards `evidence/m4-funding-stop-20261111.catalog-truth-scorecard.json` (E23) and `evidence/p1-glm-ab-20261118.catalog-truth-scorecard.json` (E24).
+- **Command:**
+```bash
+.venv/bin/python scripts/calibration.py evidence/m4-funding-stop-20261111.catalog-truth-scorecard.json \
+  --condition-prefix glm- --test evidence/p1-glm-ab-20261118.catalog-truth-scorecard.json \
+  --test-prefix glm-5.3-flash --out evidence/calibration-glm-e14.json
+```
+- **Raw data:** [calibration-glm-e14.json](../evidence/calibration-glm-e14.json)
+- **Limits:**
+  - 57 test reports; the Brier gain (0.024) is not tested for significance. Bins are coarse and E14 used a different provider (Morph).
+  - Phase 1's 0.9+ bin was right less often than its 0.8 bin (11/16 vs 12/14); the record is a guide for the approver, not a calibrated probability.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

@@ -40,6 +40,16 @@ def _parser() -> argparse.ArgumentParser:
     g.add_argument("--backend", choices=agents.BACKENDS, default="anthropic")
     g.add_argument("--model", type=_csv, default=[None], help="comma-separated; default per backend")
     g.add_argument("--providers", help="OpenRouter provider order, comma-separated")
+    g.add_argument(
+        "--provider-fallbacks",
+        action="store_true",
+        help="let OpenRouter fall through the --providers list in order (never outside it)",
+    )
+    g.add_argument(
+        "--finalize-after",
+        type=float,
+        help="seconds into an investigation after which the agent must report (tool_agent only)",
+    )
     g.add_argument("--strategies", type=_csv, default=["tool_agent"], help="tool_agent,single_prompt")
     g.add_argument("--no-runbooks", action="store_true", help="add a tool_agent condition without runbooks")
     g.add_argument("--max-llm-calls", type=int, default=30, help="per investigation")
@@ -63,6 +73,12 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--out", type=Path, help="scorecard JSON path (default RUN_DIR/scorecard.json for one run)"
     )
+    p.add_argument(
+        "--truth",
+        choices=["recorded", "catalog"],
+        default="recorded",
+        help="ground truth from each incident's recorded file (default), or the current catalogue",
+    )
     p = sub.add_parser("compare", help="paired comparison of two conditions (scorecards or run dirs)")
     p.add_argument("a", type=Path)
     p.add_argument("b", type=Path)
@@ -81,10 +97,10 @@ def _list() -> None:
     print(f"\n{len(ALL)} faults, {len({f.truth.mechanism for f in ALL})} distinct mechanisms")
 
 
-def _score(run_dirs: list[Path], out: Path | None) -> None:
+def _score(run_dirs: list[Path], out: Path | None, truth: str = "recorded") -> None:
     from .scoring import markdown, score_runs
 
-    card = score_runs(run_dirs)
+    card = score_runs(run_dirs, truth)
     table = markdown(card)
     out = out or (run_dirs[0] / "scorecard.json" if len(run_dirs) == 1 else None)
     if out:
@@ -129,6 +145,8 @@ def _run(a: argparse.Namespace, ap: argparse.ArgumentParser) -> int:
                 strategies=a.strategies,
                 no_runbooks=a.no_runbooks,
                 providers=a.providers,
+                provider_fallbacks=a.provider_fallbacks,
+                finalize_after_s=a.finalize_after,
                 max_llm_calls=a.max_llm_calls,
                 deadline_s=a.deadline,
                 max_tokens=a.max_tokens,
@@ -162,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
     elif a.cmd == "run":
         return _run(a, ap)
     elif a.cmd == "score":
-        _score(a.run_dirs, a.out)
+        _score(a.run_dirs, a.out, a.truth)
     elif a.cmd == "compare":
         _compare(a, ap)
     elif a.cmd == "reset":
