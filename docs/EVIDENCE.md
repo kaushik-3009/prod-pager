@@ -369,7 +369,7 @@ PATH=<k6 dir>:$PATH scripts/p1_campaign.sh a 20261118
 | E22 GLM no runbooks | 6 -> 6 /10 | 7 -> 8 | 8 -> 8 |
 
   Remediation and harmful counts are unchanged for every condition. Under the default `--truth recorded` both scorecards are unchanged.
-- **Setup:** offline, commit that adds `--truth` (see `git log -- bench/pagerbench/scoring.py`); E14 archive as in E14, E22 archive as in E22.
+- **Setup:** offline, commit `782d417`; E14 archive as in E14, E22 archive as in E22.
 - **Command:**
 ```bash
 .venv/bin/pagerbench score /tmp/e14/m4-release100-p2-20261111/conditions/*/ --truth catalog --out e14-catalog.json
