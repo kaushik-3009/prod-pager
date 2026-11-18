@@ -36,6 +36,15 @@ CONDITIONS = [
 SHOWN = {c[0] for c in CONDITIONS}
 TEXT_LIMIT = 1800
 
+# The Phase 1 re-run (E22 + E24): both halves scored together with the current
+# catalogue truth, so one convention applies to every condition (ADR-0004).
+RERUN = ROOT / "evidence" / "p1-glm-ab-20261118.catalog-truth-scorecard.json"
+RERUN_CONDITIONS = [
+    ("glm-5.3-flash-single_prompt", "GLM-5.3-flash", "Single prompt"),
+    ("glm-5.3-flash-tool_agent", "GLM-5.3-flash", "Tool agent"),
+    ("glm-5.3-flash-tool_agent-no-runbooks", "GLM-5.3-flash", "Tool agent, no runbooks"),
+]
+
 
 def load(path: Path) -> dict[str, bytes]:
     """Read the files this script needs in one pass over the gzip stream."""
@@ -80,10 +89,10 @@ def outcome(row: dict[str, Any]) -> str:
     return "wrong"
 
 
-def summary(score: dict[str, Any]) -> dict[str, Any]:
+def summary(score: dict[str, Any], shown: list[tuple[str, str, str]] = CONDITIONS) -> dict[str, Any]:
     groups = {g["config"]["id"]: g["metrics"] for g in score["groups"]}
     conditions = []
-    for cid, model, strategy in CONDITIONS:
+    for cid, model, strategy in shown:
         m = groups[cid]
         rc = m["report_counts"]
         dist = m["distributions"]
@@ -104,7 +113,7 @@ def summary(score: dict[str, Any]) -> dict[str, Any]:
                 "ttd_p50": dist["ttd_s"]["p50"] if dist["ttd_s"]["n"] else None,
             }
         )
-    first = groups[CONDITIONS[0][0]]
+    first = groups[shown[0][0]]
     return {
         "counts": first["counts"],
         "detection_s": {k: first["distributions"]["detection_latency_s"][k] for k in ("p50", "p90", "n")},
@@ -239,6 +248,15 @@ def main() -> None:
     }
     examples = [story(tar, score, c, i) for c, i in STORIES]
     outputs = [("study.json", study)] + [(f"incident-{e['incident'][:3]}.json", e) for e in examples]
+    if RERUN.exists():
+        card = json.loads(RERUN.read_text())
+        rows = [r for r in card["incidents"] if r["config"] and r["config"]["id"] == RERUN_CONDITIONS[1][0]]
+        rerun = {
+            "source": {"scorecard": RERUN.name, "evidence": "E22, E24", "truth": card.get("truth_source")},
+            "summary": summary(card, RERUN_CONDITIONS),
+            "faults": sorted({r["fault_id"] for r in rows}),
+        }
+        outputs.append(("rerun.json", rerun))
     for name, data in outputs:
         (OUT / name).write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False) + "\n")
         print(f"wrote site/data/{name}: {(OUT / name).stat().st_size:,} bytes")
