@@ -23,17 +23,17 @@ ARCHIVE = ROOT / "evidence" / "m4-funding-stop-20261111.tar.gz"
 SCORECARD = ROOT / "evidence" / "m4-funding-stop-20261111.rescored-scorecard.json"
 RUN = "m4-release100-p2-20261111"
 # Two recorded investigations shown in full: one right, one wrong.
-STORIES = [("claude-tool_agent", "014-flag-new-pricing"), ("claude-tool_agent", "030-gateway-fd-limit")]
+STORIES = [("glm-tool_agent", "009-orders-bad-deploy-pricing"), ("glm-tool_agent", "029-db-lock-contention")]
 OUT = ROOT / "site" / "data"
 
+# Pager runs on GLM-5.3-flash only; E14's Haiku conditions stay in the archive
+# and in docs/EVIDENCE.md but are not shown on the site.
 CONDITIONS = [
-    ("claude-tool_agent", "Claude Haiku 5.5", "Tool agent"),
-    ("claude-no_runbooks", "Claude Haiku 5.5", "Tool agent, no runbooks"),
     ("glm-single_prompt", "GLM-5.3-flash", "Single prompt"),
     ("glm-tool_agent", "GLM-5.3-flash", "Tool agent"),
     ("glm-no_runbooks", "GLM-5.3-flash", "Tool agent, no runbooks"),
-    ("claude-single_prompt", "Claude Haiku 5.5", "Single prompt"),
 ]
+SHOWN = {c[0] for c in CONDITIONS}
 TEXT_LIMIT = 1800
 
 
@@ -115,7 +115,7 @@ def summary(score: dict[str, Any]) -> dict[str, Any]:
 def matrix(score: dict[str, Any], tar: dict[str, bytes]) -> list[dict[str, Any]]:
     rows: dict[str, dict[str, Any]] = {}
     for r in score["incidents"]:
-        if r["status"] != "detected":
+        if r["status"] != "detected" or r["config"]["id"] not in SHOWN:
             continue
         cid = r["config"]["id"]
         inc = rows.setdefault(

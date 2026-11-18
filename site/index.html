@@ -21,9 +21,9 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=11" />
-    <script src="theme.js?v=11"></script>
-    <script src="app.js?v=11" defer></script>
+    <link rel="stylesheet" href="styles.css?v=12" />
+    <script src="theme.js?v=12"></script>
+    <script src="app.js?v=12" defer></script>
   </head>
   <body>
     <header class="top">
@@ -66,11 +66,11 @@
             </div>
             <dl class="stats">
               <div>
-                <dt data-stat="best-strict-pct">57%</dt>
+                <dt data-stat="best-strict-pct">47%</dt>
                 <dd>of incidents diagnosed to the exact service and failure mechanism</dd>
               </div>
               <div>
-                <dt data-stat="best-cost">$0.016</dt>
+                <dt data-stat="best-cost">$0.0006</dt>
                 <dd>model cost per investigation</dd>
               </div>
               <div>
@@ -80,24 +80,24 @@
             </dl>
           </div>
 
-          <figure class="diff-card" aria-label="Incident 014 as Pager saw it: a flag change caused the failure, and Pager proposes reverting it">
+          <figure class="diff-card" aria-label="Incident 009 as Pager saw it: an orders deploy caused the failure, and Pager proposes rolling it back">
             <div class="dc-bar">
               <span class="dc-alert"><span class="dc-pulse" aria-hidden="true"></span>ErrorBudgetBurnFast</span>
-              <span class="dc-meta">orders · 16.9% failing</span>
+              <span class="dc-meta">orders · 33% failing</span>
             </div>
             <div class="dc-body">
               <div class="dl hunk" style="--d:1"><span class="g">@@</span><span>recent changes <span class="chip">E3</span></span></div>
-              <div class="dl ctx" style="--d:2"><span class="g"> </span><span>deploy notifications v1.0.0 → v1.1.0 <span class="dc-note">ruled out</span></span></div>
-              <div class="dl del" style="--d:3"><span class="g">−</span><span>flag new_pricing = false</span></div>
-              <div class="dl add" style="--d:4"><span class="g">+</span><span>flag new_pricing = true <span class="dc-note">pm-console</span></span></div>
-              <div class="dl hunk" style="--d:6"><span class="g">@@</span><span>root cause <span class="chip">E6</span><span class="chip">E21</span></span></div>
-              <div class="dl ctx" style="--d:7"><span class="g"> </span><span>orders / feature_flag · 324× “pricing failed”</span></div>
+              <div class="dl ctx" style="--d:2"><span class="g"> </span><span>deploy payments v1.0.0 → v1.0.1 <span class="dc-note">ruled out</span></span></div>
+              <div class="dl del" style="--d:3"><span class="g">−</span><span>orders v1.0.0</span></div>
+              <div class="dl add" style="--d:4"><span class="g">+</span><span>orders v1.4.0 <span class="dc-note">bulk discount refactor</span></span></div>
+              <div class="dl hunk" style="--d:6"><span class="g">@@</span><span>root cause <span class="chip">E8</span><span class="chip">E22</span></span></div>
+              <div class="dl ctx" style="--d:7"><span class="g"> </span><span>orders / code_regression · 643× “pricing failed”</span></div>
               <div class="dl hunk" style="--d:9"><span class="g">@@</span><span>proposed fix</span></div>
-              <div class="dl del" style="--d:10"><span class="g">−</span><span>flag new_pricing = true</span></div>
-              <div class="dl add" style="--d:11"><span class="g">+</span><span>flag new_pricing = false</span></div>
+              <div class="dl del" style="--d:10"><span class="g">−</span><span>orders v1.4.0</span></div>
+              <div class="dl add" style="--d:11"><span class="g">+</span><span>orders v1.0.0 <span class="dc-note">rollback</span></span></div>
             </div>
             <div class="dc-foot" style="--d:13">
-              <span>50 s · 21 tool calls · $0.016</span>
+              <span>90 s · 25 tool calls · $0.0062</span>
               <span class="dc-wait"><span class="dot-wait" aria-hidden="true"></span>Waiting for a human</span>
             </div>
           </figure>
@@ -129,7 +129,7 @@
             <article>
               <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4l2.5 2M10 3h4" /></svg></span>
               <h3>Bounded by design</h3>
-              <p>Hard limits on model calls, wall-clock time and spend per request. An investigation costs about <span data-stat="best-cost">$0.016</span> and stops when it reaches a limit.</p>
+              <p>Hard limits on model calls, wall-clock time and spend per request. An investigation costs about <span data-stat="best-cost">$0.0006</span> and stops when it reaches a limit.</p>
             </article>
           </div>
         </div>
@@ -141,12 +141,12 @@
             <p class="kicker">Demo</p>
             <h2>Watch Pager work an incident</h2>
             <p>
-              Two recorded investigations by Pager on Claude Haiku 5.5, told in
+              Two recorded investigations by Pager on GLM-5.3-flash, told in
               five steps. Every step links to the tool output behind it.
             </p>
             <div class="story-pick" role="group" aria-label="Choose an investigation">
-              <button class="seg" data-story="014" aria-pressed="true">Bad feature flag</button>
-              <button class="seg" data-story="030" aria-pressed="false">Gateway out of file descriptors</button>
+              <button class="seg" data-story="009" aria-pressed="true">Bad deploy</button>
+              <button class="seg" data-story="029" aria-pressed="false">Database lock</button>
             </div>
           </div>
 

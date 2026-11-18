@@ -7,12 +7,9 @@ const money = (v) => (v >= 0.01 ? `$${v.toFixed(3)}` : `$${v.toFixed(4)}`);
 const $ = (sel) => document.querySelector(sel);
 
 const SHORT = {
-  "claude-tool_agent": "Haiku · tools",
-  "claude-no_runbooks": "Haiku · tools, no runbooks",
-  "glm-single_prompt": "GLM · single prompt",
-  "glm-tool_agent": "GLM · tools",
-  "glm-no_runbooks": "GLM · tools, no runbooks",
-  "claude-single_prompt": "Haiku · single prompt",
+  "glm-single_prompt": "Single prompt",
+  "glm-tool_agent": "Tools",
+  "glm-no_runbooks": "Tools, no runbooks",
 };
 const STATUS = {
   complete: "report",
@@ -87,33 +84,30 @@ function results(study) {
     .join("");
 
   const by = Object.fromEntries(rows.map((c) => [c.id, c]));
-  const best = by["claude-tool_agent"];
-  const noRb = by["claude-no_runbooks"];
-  const glmTool = by["glm-tool_agent"];
-  const glmOne = by["glm-single_prompt"];
-  const haikuOne = by["claude-single_prompt"];
-  const glmStuck = (glmTool.status.budget_exhausted || 0) + (glmTool.status.deadline_exceeded || 0);
+  const one = by["glm-single_prompt"];
+  const tool = by["glm-tool_agent"];
+  const stuck = (tool.status.budget_exhausted || 0) + (tool.status.deadline_exceeded || 0);
   const harmN = rows.reduce((a, c) => a + c.harmful.n, 0);
   const harmOf = rows.reduce((a, c) => a + c.harmful.of, 0);
-  const ci = best.strict.ci.map((v) => Math.round(v * 100));
-  const perCorrect = best.cost_mean / (best.strict.n / best.strict.of);
+  const ci = one.strict.ci.map((v) => Math.round(v * 100));
+  const perCorrect = one.cost_mean / (one.strict.n / one.strict.of);
 
   const findings = [
     [
-      `${pct(best.strict.n, best.strict.of)}% exact diagnoses with Claude Haiku 5.5`,
-      `${best.strict.n} of ${best.strict.of} incidents (95% interval ${ci[0]}–${ci[1]}%) at about ${money(perCorrect)} per correct diagnosis. Without runbooks it got ${noRb.strict.n} of ${noRb.strict.of}, so the tools do the work, not the runbooks.`,
+      `${pct(one.strict.n, one.strict.of)}% exact diagnoses from a single request`,
+      `Given a bundle of evidence collected up front, GLM-5.3-flash named the exact service and mechanism in ${one.strict.n} of ${one.strict.of} incidents (95% interval ${ci[0]}–${ci[1]}%), at ${money(one.cost_mean)} a run, about ${money(perCorrect)} per correct diagnosis.`,
     ],
     [
-      "Small models do better with evidence handed to them",
-      `GLM-5.3-flash in the tool loop ran out of budget or time in ${glmStuck} of ${glmTool.attempts} incidents and got ${glmTool.strict.n} right. Given a fixed bundle of evidence collected up front and a single model request, the same model got ${glmOne.strict.n} right at ${money(glmOne.cost_mean)} a run.`,
+      "When the tool loop finishes, it is usually right",
+      `Investigating on its own, the same model hit its call or time limit in ${stuck} of ${tool.attempts} incidents. Of the ${tool.status.complete} runs that finished, ${tool.strict.n} were exactly right. Getting more runs to the finish is the next piece of work.`,
     ],
     [
       "The citation check pays for itself",
-      `Haiku's first report usually put sentences into fields meant for evidence ids, such as "E2: inventory 0% errors" instead of "E2". In the tool loop the validator sent the report back and Haiku corrected it. A single prompt has no second turn, so ${haikuOne.valid} of ${haikuOne.attempts} of those reports passed.`,
+      "In the first demo, the model's first report put sentences into fields meant for evidence ids, such as “E2: all dependencies healthy” instead of “E2”. The validator sent it back, and the next attempt passed.",
     ],
     [
       `${harmN} harmful fixes in ${harmOf} reports, none applied`,
-      "Six rolled back a decoy deploy, like inventory while the gateway was out of file descriptors (the second demo above). One restarted Redis when deleting the leaked keys would have done. This is why every fix waits for a person to approve it.",
+      "Three rolled back an unrelated deploy that landed near the fault. One restarted Redis when deleting the leaked keys would have done. This is why every fix waits for a person to approve it.",
     ],
   ];
   $("#findings").innerHTML = findings.map(([h, p]) => `<article><h3>${esc(h)}</h3><p>${esc(p)}</p></article>`).join("");
@@ -428,32 +422,32 @@ const ICON = {
 const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
 
 const STORIES = {
-  "014": {
+  "009": {
     beats: [
       { icon: "bell", tone: "bad", title: "The page fires", cites: ["E1"], at: 0,
-        text: "orders is burning its error budget: 16.9% of requests fail, and gateway, which calls it, follows." },
+        text: "orders is burning its error budget, and gateway, which calls it, follows." },
       { icon: "search", tone: "info", title: "Pager looks around", cites: ["E2", "E1"],
-        text: "Its first move checks alerts, service health and recent changes at once. Two services are unhealthy: orders, and gateway in front of it." },
-      { icon: "fork", tone: "warn", title: "Two suspects", cites: ["E3", "E6"],
-        text: "Two changes landed three seconds apart, just before the alert: a notifications deploy and the new_pricing feature flag." },
-      { icon: "check", tone: "good", title: "The evidence picks one", cites: ["E21", "E2"],
-        text: "notifications is healthy and not on the orders path. Orders logged “pricing failed” 324 times in five minutes." },
-      { icon: "doc", tone: "good", title: "A cited report", cites: ["E3", "E6", "E21"], end: true,
-        text: "Root cause: orders / feature_flag. Proposed fix: turn new_pricing off, which waits for a human. Scored correct against ground truth." },
+        text: "Its first move checks alerts, service health and recent changes at once. orders fails 33% of requests while everything it depends on is healthy." },
+      { icon: "fork", tone: "warn", title: "Two suspects", cites: ["E3"],
+        text: "Two deploys landed five seconds apart, just before the alert: orders v1.4.0, “Refactor bulk discount calculation”, and a payments toolchain upgrade." },
+      { icon: "check", tone: "good", title: "The evidence picks one", cites: ["E8", "E22"],
+        text: "A failing request dies inside orders in about 4 ms and never reaches payments. orders logged “pricing failed” 643 times, all in the last five minutes." },
+      { icon: "doc", tone: "good", title: "A cited report", cites: ["E3", "E8", "E22"], end: true,
+        text: "Its first report put sentences where evidence ids belong; the validator sent it back and it fixed them. Root cause: orders / code_regression. Proposed fix: roll orders back to v1.0.0, waiting for a human. Scored correct." },
     ],
   },
-  "030": {
+  "029": {
     beats: [
-      { icon: "bell", tone: "bad", title: "The page fires", cites: ["E2"], at: 0,
-        text: "The external probe for gateway starts failing. No server-side error alert fires." },
-      { icon: "search", tone: "info", title: "Everything looks healthy", cites: ["E1"],
-        text: "Every service reports 0% errors. Only gateway's edge probe is failing, so the problem sits at the front door." },
-      { icon: "eye", tone: "warn", title: "The answer, in plain sight", cites: ["E4"],
-        text: "gateway was restarted at 12:01:13 with an open-file limit of 24. That is the cause. Pager read this output and moved on." },
-      { icon: "fork", tone: "warn", title: "A convincing decoy", cites: ["E3", "E19"],
-        text: "An inventory deploy landed three seconds before the page, and a failing trace shows a 2-second inventory UPDATE. Pager follows it." },
-      { icon: "x", tone: "bad", title: "Wrong, and caught", cites: ["E3", "E19"], end: true,
-        text: "Pager blamed inventory and proposed rolling it back. Scored against ground truth: wrong service and a harmful fix, which is why fixes wait for a person." },
+      { icon: "bell", tone: "bad", title: "The page fires", cites: ["E1"], at: 0,
+        text: "orders is burning its error budget. gateway, orders and inventory all fail requests, with p99 latency near 2.5 seconds." },
+      { icon: "search", tone: "info", title: "Straight to the database", cites: ["E2", "E3"],
+        text: "The only recent change is a worker deploy, off the failing path. Postgres shows 7 queries waiting on locks held by one session: ops-reconcile-job, idle in a transaction for 85 s." },
+      { icon: "eye", tone: "info", title: "The trace agrees", cites: ["E6"],
+        text: "Each failing order waits 2 seconds on an inventory UPDATE, then times out. The lock, not new code, is the cause." },
+      { icon: "fork", tone: "warn", title: "Detours, then confirmation", cites: ["E7", "E18"],
+        text: "Several metric queries use names this lab does not export and come back empty. A second look at Postgres: 8 queries blocked, the job idle for 112 s." },
+      { icon: "x", tone: "bad", title: "Right idea, scored wrong", cites: ["E18"], end: true,
+        text: "Pager proposed killing that one session, which is the listed fix. But it named ops-reconcile-job as the failing service where ground truth says inventory, and wrote the fix target as “postgres pid 192224 (…)”, which the scorer reads as postgres. Both count as wrong." },
     ],
   },
 };
@@ -466,7 +460,7 @@ function makeStory(stories) {
   const narrow = window.matchMedia("(max-width: 900px)");
   const panelHome = panel.parentElement;
   const DWELL = 4200;
-  let key = "014";
+  let key = "009";
   let story;
   let beats;
   let tools;
@@ -593,7 +587,7 @@ function makeStory(stories) {
   });
 
   const replay = makeReplay(stories);
-  show("014");
+  show("009");
   pause();
   go(0);
   playBtn.textContent = "Play";
@@ -794,12 +788,12 @@ function report(story) {
     </div>`;
 }
 
-Promise.all(["data/study.json", "data/incident-014.json", "data/incident-030.json"].map(load))
+Promise.all(["data/study.json", "data/incident-009.json", "data/incident-029.json"].map(load))
   .then(([study, a, b]) => {
     stats(study);
     results(study);
     matrix(study);
-    const story = makeStory({ "014": a, "030": b });
+    const story = makeStory({ "009": a, "029": b });
     makeDialog(story.tools);
   })
   .catch((err) => {
