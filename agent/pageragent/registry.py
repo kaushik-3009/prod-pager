@@ -15,6 +15,7 @@ READ_ONLY_TOOLS = frozenset(
     {
         "promql_instant",
         "promql_range",
+        "metrics_list",
         "alerts_active",
         "logs_search",
         "traces_search",

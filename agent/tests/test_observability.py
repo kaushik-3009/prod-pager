@@ -342,3 +342,40 @@ def test_trace_get_rejects_invalid_id_without_request(bad: str) -> None:
     res: ToolResult = _tools(handler)["trace_get"](trace_id=bad)
     assert not res.ok
     assert seen == []
+
+
+def _metrics_handler(names: list[str], meta: dict[str, Any]) -> tuple[list[httpx.Request], Handler]:
+    seen: list[httpx.Request] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append(req)
+        if req.url.path.endswith("/metadata"):
+            return _reply({"status": "success", "data": meta})
+        return _reply({"status": "success", "data": names})
+
+    return seen, handler
+
+
+def test_metrics_list_puts_recording_rules_first_with_help() -> None:
+    names = ["http_server_requests_total", "go_goroutines", "service:http_error_ratio:rate30s"]
+    meta = {"http_server_requests": [{"type": "counter", "help": "Requests served"}]}
+    _, handler = _metrics_handler(names, meta)
+    res = _tools(handler)["metrics_list"]()
+    lines = res.text.splitlines()
+    assert res.ok and lines[0].startswith("3 metrics")
+    assert lines[1].startswith("service:http_error_ratio:rate30s [recording rule]")
+    assert "http_server_requests_total [counter] Requests served" in res.text
+
+
+def test_metrics_list_filters_by_substring_and_service() -> None:
+    seen, handler = _metrics_handler(["http_server_requests_total", "go_goroutines"], {})
+    res = _tools(handler)["metrics_list"](contains="HTTP", service="orders")
+    assert "go_goroutines" not in res.text and "http_server_requests_total" in res.text
+    assert seen[0].url.params["match[]"] == '{service="orders"}'
+
+
+def test_metrics_list_rejects_bad_service_and_reports_empty() -> None:
+    _, handler = _metrics_handler([], {})
+    tools = _tools(handler)
+    assert not tools["metrics_list"](service='x"}').ok
+    assert tools["metrics_list"](contains="nope").text == "no metrics containing 'nope'"
