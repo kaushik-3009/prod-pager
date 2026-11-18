@@ -12,6 +12,7 @@ not invoices.
 | Can a blind spot be fixed without tuning thresholds? | `gateway-fd-limit` went from 0/3 to 4/4 after adding a synthetic edge probe | 4 | E7, E8 |
 | How often does the best configuration name the right root cause? | 42 of 74 (57%, 95% CI 45–67%): Claude Haiku 5.5 as a tool agent | 74 | E14 |
 | Does a cheap model need the tool loop? | No. GLM-5.3-flash scored 35/74 with one prompt and 14/74 with tools | 74 | E14 |
+| After fixing the harness, does GLM's tool loop catch up? | It no longer loses: 11/19 with tools vs 10/19 with one prompt, all 57 runs finished; no measurable difference (p = 1.0) | 19 | E22, E24 |
 | How often is the proposed fix harmful? | 7 of 271 valid reports, 6 of them rollbacks of a decoy deploy | 271 | E14, rescored |
 | What did the study cost? | $3.73; $0.016 per Haiku tool-agent run, $0.0006 per GLM single prompt | 444 runs | E14 |
 
@@ -154,6 +155,36 @@ and `redis-memory-full`, payments during `gateway-retry-storm` and
 GLM tool-agent report during `redis-memory-full`, restarts Redis
 (`pager-redis-1`), which frees memory but drops all sessions and the queue;
 the listed fix deletes the leaked keys.
+
+## Phase 1: GLM after the harness fixes (E22, E24)
+
+ADR-0010 changed four things in the agent harness: the size cap measures the
+request actually sent, every limit ends in a forced report, citations and the
+fix target must be bare identifiers, and a `metrics_list` tool lists real metric
+names. GLM-5.3-flash (Relace) then investigated one incident per fault, all
+three setups on the same live incident, one after another.
+
+| Condition | Strict root cause | 95% CI | Right fix | Harmful | Mean calls | Cost |
+|---|---:|---|---:|---:|---:|---:|
+| Single prompt | 10/19 | 32–73% | 10 | 1 | 1.0 | $0.0046 |
+| Tool agent | 11/19 | 36–77% | 11 | 0 | 15.5 | $0.0672 |
+| Tool agent, no runbooks | 13/19 | 46–85% | 14 | 1 | 17.7 | $0.0763 |
+
+- All 57 runs ended `complete`. No run reached a limit, so the forced report
+  never fired. 14 of the 38 tool runs went past 25 model calls, where the
+  "calls left" note appears, and all of them then submitted. Which change did
+  the work (the note, the corrected size measure or the metric tool) is not
+  separated by this study.
+- Paired, the tool agent and the single prompt disagree on only 3 incidents
+  (2 against 1). No runbooks against the single prompt: 5 against 2 on root
+  cause, 4 against 0 on the fix (p = 0.45 and 0.125). The gate, "the tool
+  loop beats the single prompt", is not met.
+- Misses worth fixing, from the transcripts: no condition found the poison
+  message (the agent has no queue tool); the two harmful proposals were both
+  during `provider-slow`, both rolling back `notifications` after a decoy
+  log-level change; one fault (`worker-consumer-deadlock`) did not page.
+- Scored with the current ground truth (`--truth catalog`), required to pool
+  the two halves. Tempo needed a fresh volume per fault on this host (E24).
 
 ## Smaller studies
 

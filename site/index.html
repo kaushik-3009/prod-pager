@@ -39,6 +39,7 @@
           <a href="#features">Product</a>
           <a href="#example">Demo</a>
           <a href="#results">Benchmark</a>
+          <a href="#rerun" class="hide-sm">After the fixes</a>
           <a href="#how" class="hide-sm">Architecture</a>
           <button class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Toggle theme">
             <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
@@ -213,6 +214,38 @@
             </table>
           </div>
           <div class="findings" id="findings"></div>
+        </div>
+      </section>
+
+      <section id="rerun">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">After the fixes</p>
+            <h2>The tool loop now finishes every investigation</h2>
+            <p>
+              Most of the tool loop's losses above came from the harness, not
+              the model: the request-size limit counted reasoning text that was
+              never sent, and a run that hit a limit ended with no report. After
+              fixing both, GLM-5.3-flash was re-run on one incident per fault,
+              all three setups on the same live incidents
+              (<span data-rerun="incidents">19</span> paged).
+            </p>
+          </div>
+          <div class="table-card">
+            <table class="results" id="rerun-table">
+              <thead>
+                <tr>
+                  <th scope="col">Model and setup</th>
+                  <th scope="col" class="w-bar">Correct root cause</th>
+                  <th scope="col" class="num">Finished</th>
+                  <th scope="col" class="num">Harmful fix</th>
+                  <th scope="col" class="num">Cost / run</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="findings" id="rerun-findings"></div>
         </div>
       </section>
 

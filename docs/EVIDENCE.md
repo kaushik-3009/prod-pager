@@ -379,5 +379,30 @@ PATH=<k6 dir>:$PATH scripts/p1_campaign.sh a 20261118
 - **Limits:**
   - The convention was changed after seeing E22, on a rule that also takes points from the tool agent (db-connection-hog) and was already stated in the report schema. Published headline numbers use recorded truth; the catalogue numbers are reported alongside, not instead.
 
+### E24. Phase 1 GLM re-run, half B, pooled with half A: 20 faults (2026-11-18)
+- **Result:** half B ran the other 10 of E14's 20 faults. Pooled with half A (E22), one incident per fault: 19 of 20 detected (p50 44.0 s, max 130.1 s); `worker-consumer-deadlock` was not detected (only the non-paging `QueueMessageStuck` fired). All 57 investigations ended `complete`. Scored with the current catalogue truth (`--truth catalog`, ADR-0004 amendment), which is the only way to pool: half A recorded the old database-fault truth and half B the new.
+
+| Condition | Strict RCA | Service | Remediation | Harmful | Mean model calls | Parsed cost |
+|---|---:|---:|---:|---:|---:|---:|
+| GLM single prompt | 10/19 (32–73%) | 15 | 10 | 1 | 1.0 | $0.0046 |
+| GLM tool agent | 11/19 (36–77%) | 16 | 11 | 0 | 15.5 | $0.0672 |
+| GLM tool agent, no runbooks | 13/19 (46–85%) | 16 | 14 | 1 | 17.7 | $0.0763 |
+
+  Paired on the same incidents (exact McNemar): tool agent vs single prompt, strict RCA 2 vs 1 discordant (p = 1.0), remediation 2 vs 1 (p = 1.0); no runbooks vs single prompt, strict RCA 5 vs 2 (p = 0.45), remediation 4 vs 0 (p = 0.125). **The Phase 1 gate (tool loop beats the single prompt) is not met:** the tool loop no longer loses (E14: 14 vs 35 of 74), but no difference is measurable at n = 19.
+  Spend on 2026-11-18: 789 parsed responses, $0.18254 ($0.14809 in the scored runs, $0.03445 in the pilot, stopped and excluded runs), all Relace, plus 2 interrupted requests of unknown cost (reserved at most $0.003 each). The key's usage counter rose $0.4229 over the day; $0.071 of it after 05:23 matches half B. The earlier unattributed ~$0.24 (E22) remains unexplained.
+- **Setup:** half A as in E22. Half B: agent and runner code as at `03e56a5`, catalogue as at `782d417`, driver `c4287dc`; same host type, model, providers, limits and caps. The container restarted twice during half B (killing Docker and the run), and Tempo OOM-looped at its 256 MiB limit after about 20 minutes of load. Kept but not scored: one incident run with Tempo crash-looping (`p1-glm-b-aborted-tempo-20261118`, $0.0063), and one with Tempo killed during the investigation (`p1-excluded/...orders-conn-leak...`, $0.0115); that fault was re-run with a fresh Tempo. Tempo was also OOM-killed once at 08:30:35 during the reset before `payments-bad-provider-url` was injected; that incident is scored. From `orders-conn-leak` on, every fault started with a fresh Tempo volume; no scored investigation overlapped a Tempo restart (events in `p1-glm-b-20261118-tempo-events.log`).
+- **Command:**
+```bash
+PATH=<k6 dir>:$PATH scripts/p1_resume.sh b 20261118
+.venv/bin/pagerbench score runs/p1-glm-a-20261118 runs/p1-glm-b-20261118 runs/p1-glm-b-20261118-* \
+  --truth catalog --out runs/p1-glm-ab.json
+```
+- **Raw data:** [p1-glm-b-20261118.tar.gz](../evidence/p1-glm-b-20261118.tar.gz), SHA-256 `28f82ca8ddf0fff0ab4c200433ea0e9c9941cceff519153998a488472fa581c5` (all half B runs, excluded and aborted runs, driver log, Tempo events); pooled scorecard [p1-glm-ab-20261118.catalog-truth-scorecard.json](../evidence/p1-glm-ab-20261118.catalog-truth-scorecard.json)
+- **Limits:**
+  - n = 19, one incident per fault, one host. Intervals are about 40 points wide.
+  - Half B ran its first fault in a 10-fault run and the rest one fault per run, so incident seeds differ from a single 10-fault plan; all runs use seed 20261118 and the same settings.
+  - Tempo's memory limit is tight on this host under load; trace availability was managed by resetting Tempo, not by changing the lab.
+  - Not comparable one-to-one with E14 (different incidents, provider and condition scheduling; see E22).
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

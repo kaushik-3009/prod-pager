@@ -45,6 +45,30 @@ against the same live fault ([details](docs/RESULTS.md)):
   scorer flagged 63, because it counted the correct rollback of a config
   change as harmful; see [RESULTS](docs/RESULTS.md#harmful-fixes).
 
+### After the Phase 1 fixes (GLM only, 19 incidents)
+
+The GLM tool loop's E14 losses traced mostly to the harness: the request-size
+cap counted reasoning text the client never sent (42% of counted bytes), and a
+run that hit any limit ended without a report ([ADR-0010](docs/adr/0010-forced-report-and-submission-rules.md)).
+After fixing those, adding a metric-name lookup and stricter report fields,
+GLM was re-run on one incident per fault (20 faults, 19 paged), all three
+setups on the same live incidents ([E22, E24](docs/EVIDENCE.md)):
+
+| Configuration | Right root cause, of 19 | Right fix | Harmful fix | Total cost |
+|---|---:|---:|---:|---:|
+| GLM-5.3-flash, single prompt | 10 | 10 | 1 | $0.0046 |
+| GLM-5.3-flash, tool agent | 11 | 11 | 0 | $0.067 |
+| GLM-5.3-flash, tool agent, no runbooks | 13 | 14 | 1 | $0.076 |
+
+- **All 57 investigations finished with a report**; none hit a limit. In E14,
+  55 of 74 GLM tool-loop runs ended on a budget or the deadline.
+- **The tool loop no longer loses to the single prompt, but it does not
+  measurably win either**: 11 against 10 on the same incidents (exact McNemar
+  p = 1.0). Nineteen incidents cannot separate them.
+- Scored with the current ground truth, in which an outside client that causes
+  a fault is its root cause ([ADR-0004](docs/adr/0004-ground-truth-taxonomy.md)).
+  Different incidents and provider from E14, so not directly comparable.
+
 On the lab side, 95 of 100 valid injections paged, with a median detection
 time of 42 s. The benchmark exposed one blind spot: a gateway out of file
 descriptors fails in `accept()`, which no server metric records. A synthetic
