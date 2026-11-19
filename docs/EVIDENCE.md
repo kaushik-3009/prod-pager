@@ -477,5 +477,17 @@ pager investigate --config e2e.toml --alert alert.json --out reports
   - Synthetic data written for the test, one incident, one investigation; the seeded cause has no catalogue ground truth and the mechanism label is not scored.
   - Index mappings were dynamic (text plus keyword); explicit ECS mappings were not tested.
 
+### E29. Report delivery checked on the receiving servers (2026-11-19)
+- **Result:** the E28 report was delivered through `notify.deliver` to four targets from one config, and each server was then queried for what it stored. Mattermost 10.5.1 (Slack-format incoming webhook): HTTP 200, the post in Town Square has the headline, summary and proposed fix. ntfy 2.11.0: HTTP 200, the message has the title, default priority, the `rotating_light` tag and the report link as its click action. Mailpit 1.21.8 (SMTP): one message to both recipients with the full Markdown report. Gitea 1.22.6: HTTP 201, issue #1 holds every report section including the postmortem draft. Pager's Gitea token had only the `write:issue` scope; the same token creating a repository got HTTP 403. No token appears in the archive.
+- **Setup:** the four servers in Docker on the cloud container; Gitea admin and repository created with a separate setup token. Code as committed with this entry.
+- **Command:** (config in the archive; secrets from `MM_HOOK` and `GITEA_TOKEN`)
+```bash
+python -c 'from pageragent import notify; from pageragent.config import load; notify.deliver(load("m4.toml").notify, ...)'
+```
+- **Raw data:** [e29-notify-20261119.tar.gz](../evidence/e29-notify-20261119.tar.gz), SHA-256 `58a6349f20c9895d2bdc7e3e9919807bd3cf98d85bba36b7d671f9a2421e45de` (delivery results and each server's stored copy)
+- **Limits:**
+  - One delivery per target. Mailpit accepted plain SMTP: STARTTLS and login were exercised only by unit tests with a fake server.
+  - Slack itself, Microsoft Teams and Discord were not tested; Mattermost accepts Slack's incoming-webhook format.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

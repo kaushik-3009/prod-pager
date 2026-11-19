@@ -10,6 +10,8 @@ Kubernetes: pods, warning events, rollout history, describe, logs and Argo CD
 history through `kubectl` with a read-only role (E27, ADR-0014).
 More stores behind the same tools: Elasticsearch and OpenSearch logs, Jaeger and
 Zipkin traces, VictoriaMetrics metrics (E28). Lab tool definitions are frozen by a test.
+More outputs: ntfy push, email over SMTP, Gitea issues; Slack-format messages
+checked on Mattermost (E29).
 
 ## v0.3.0: benchmark and portfolio release (2026-11-18)
 

@@ -39,6 +39,21 @@ agent runs exactly as in the benchmark lab (`lab_config()`).
     [[notify]]
     type = "slack"                 # Slack-format incoming webhook (also Mattermost)
     url_env = "PAGER_SLACK_WEBHOOK"
+    [[notify]]
+    type = "ntfy"                  # push notification; url is server + topic
+    url_env = "PAGER_NTFY_TOPIC_URL"
+    [[notify]]
+    type = "email"
+    smtp_host = "smtp.example.com"
+    username = "pager"
+    password_env = "PAGER_SMTP_PASSWORD"
+    from = "pager@example.com"
+    to = ["oncall@example.com"]
+    [[notify]]
+    type = "gitea"                 # opens an issue with the full report
+    url = "https://git.example.com"
+    repo = "ops/incidents"
+    token_env = "PAGER_GITEA_TOKEN"
 """
 
 from __future__ import annotations
@@ -51,7 +66,9 @@ from pathlib import Path
 from typing import Any
 
 BACKENDS = ("openrouter", "anthropic", "openai")
-NOTIFY_TYPES = ("file", "webhook", "slack")
+NOTIFY_TYPES = ("file", "webhook", "slack", "ntfy", "email", "gitea")
+_REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+$")
 _NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 _LABEL = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")  # Prometheus/Loki label name; it is put into queries
 
@@ -155,6 +172,15 @@ class Notify:
     type: str
     url: str | None = None
     dir: str | None = None
+    token: str | None = None  # ntfy access token, Gitea API token
+    repo: str | None = None  # gitea: owner/name
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    starttls: bool = True
+    username: str | None = None
+    password: str | None = None
+    sender: str | None = None
+    recipients: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -236,6 +262,28 @@ def _elasticsearch(es: dict[str, Any], env: dict[str, str]) -> Elasticsearch:
         password=_secret(es, "password", w, env) if "password_env" in es or "password" in es else None,
         api_key=_secret(es, "api_key", w, env) if "api_key_env" in es or "api_key" in es else None,
         **fields,
+    )
+
+
+def _email(n: dict[str, Any], where: str, env: dict[str, str]) -> Notify:
+    host = _str(n, "smtp_host", where)
+    if not host or not re.match(r"^[A-Za-z0-9.-]+$", host):
+        raise ConfigError(f"{where}smtp_host must be a host name")
+    sender = _str(n, "from", where)
+    to = n.get("to", [])
+    if not sender or not _EMAIL.match(sender):
+        raise ConfigError(f"{where}from must be an email address")
+    if not isinstance(to, list) or not to or not all(isinstance(x, str) and _EMAIL.match(x) for x in to):
+        raise ConfigError(f"{where}to must be a non-empty list of email addresses")
+    return Notify(
+        "email",
+        smtp_host=host,
+        smtp_port=int(n.get("smtp_port", 587)),
+        starttls=bool(n.get("starttls", True)),
+        username=_str(n, "username", where),
+        password=_secret(n, "password", where, env) if "password_env" in n or "password" in n else None,
+        sender=sender,
+        recipients=tuple(to),
     )
 
 
@@ -342,8 +390,25 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
             raise ConfigError(f"{where}type must be one of {NOTIFY_TYPES}")
         if kind == "file":
             notify.append(Notify("file", dir=_str(n, "dir", where, "pager-reports")))
-        else:
-            notify.append(Notify(kind, url=_url(_secret(n, "url", where, env), f"{where}url")))
+        elif kind == "email":
+            notify.append(_email(n, where, env))
+        elif kind == "gitea":
+            repo = _str(n, "repo", where)
+            if not repo or not _REPO.match(repo):
+                raise ConfigError(f"{where}repo must be owner/name")
+            token = _secret(n, "token", where, env)
+            if not token:
+                raise ConfigError(f"{where}token_env is required (a Gitea access token)")
+            notify.append(
+                Notify("gitea", url=_url(_str(n, "url", where), f"{where}url"), repo=repo, token=token)
+            )
+        else:  # webhook, slack, ntfy: a URL that may itself be a secret
+            token = (
+                _secret(n, "token", where, env)
+                if kind == "ntfy" and ("token_env" in n or "token" in n)
+                else None
+            )
+            notify.append(Notify(kind, url=_url(_secret(n, "url", where, env), f"{where}url"), token=token))
 
     s = _table(raw, "server", "")
     server = Server(

@@ -52,8 +52,11 @@ until someone runs them with one.
 | Runtime | Kubernetes: pods, warning events, describe, logs; read-only role in `deploy/kubernetes` | Works (k3s, E27) |
 | Datastores | Postgres (read-only role), Redis streams (read-only ACL user) | Works (E26) |
 | Output | Markdown report file, JSON webhook | Works (E26) |
-| Output | Slack-format incoming webhook (Slack, Mattermost) | Works (format unit-tested); live Mattermost test planned |
-| Output | ntfy, email, Gitea/GitLab issues | Planned |
+| Output | Slack-format incoming webhook | Works on Mattermost 10.5 (E29); Slack itself untested |
+| Output | ntfy push notification (title, priority, click-through link, optional token) | Works (E29) |
+| Output | Email over SMTP (STARTTLS, login) | Works with Mailpit (E29); TLS and login unit-tested only |
+| Output | Gitea issue with the full report and postmortem draft | Works (E29) |
+| Output | GitLab issues | Planned |
 | Output | Microsoft Teams, Discord, PagerDuty notes, Jira, GitHub issues | Planned (needs an account to verify) |
 | Model | OpenRouter, Anthropic | Works |
 | Model | Any OpenAI-compatible API (Ollama, vLLM, OpenAI) | Works (request shape unit-tested); live local-model test planned |
@@ -69,6 +72,7 @@ until someone runs them with one.
 3. **More backends** (done): Elasticsearch and OpenSearch behind `logs_search`, Jaeger and
    Zipkin behind `traces_search` and `trace_get`, VictoriaMetrics through the Prometheus API.
    One store per kind; the model sees the same tools whichever is configured (E28).
-4. **Chat and tickets**: Mattermost live test, ntfy, email, Gitea issues.
+4. **Chat and tickets** (done): Mattermost, ntfy, email and Gitea issues, each checked on the
+   receiving server (E29).
 5. **Vendor adapters from documentation**: PagerDuty, Opsgenie, Datadog, Slack apps,
    Teams, Jira, GitHub.

@@ -85,6 +85,84 @@ def chat_text(incident_id: str, status: str, report: dict[str, Any] | None, link
     return "\n".join(lines)
 
 
+def _ntfy(
+    t: Notify,
+    client: httpx.Client,
+    incident_id: str,
+    status: str,
+    report: dict[str, Any] | None,
+    alerts: list[dict[str, Any]],
+    link: str | None,
+) -> dict[str, Any]:
+    headers = {
+        # HTTP headers are Latin-1; keep the title plain ASCII
+        "Title": headline(incident_id, status, report).encode("ascii", "replace").decode(),
+        "Priority": "high" if report is None or status != "complete" else "default",
+        "Tags": "rotating_light",
+    }
+    if link:
+        headers["Click"] = link
+    if t.token:
+        headers["Authorization"] = f"Bearer {t.token}"
+    text = chat_text(incident_id, status, report, link)
+    r = client.post(t.url or "", content=text.encode(), headers=headers)
+    return {"type": "ntfy", "ok": r.status_code < 300, "detail": f"HTTP {r.status_code}"}
+
+
+def _email(
+    t: Notify,
+    client: httpx.Client,
+    incident_id: str,
+    status: str,
+    report: dict[str, Any] | None,
+    alerts: list[dict[str, Any]],
+    link: str | None,
+) -> dict[str, Any]:
+    import smtplib
+    from email.message import EmailMessage
+
+    msg = EmailMessage()
+    msg["Subject"] = headline(incident_id, status, report)
+    msg["From"] = t.sender or ""
+    msg["To"] = ", ".join(t.recipients)
+    body = markdown(incident_id, status, report, alerts)
+    msg.set_content(body + (f"\nFull report: {link}\n" if link else ""))
+    with smtplib.SMTP(t.smtp_host or "", t.smtp_port, timeout=TIMEOUT_S) as smtp:
+        if t.starttls:
+            smtp.starttls()
+        if t.username:
+            smtp.login(t.username, t.password or "")
+        refused = smtp.send_message(msg)
+    sent = len(t.recipients) - len(refused)
+    return {"type": "email", "ok": sent > 0, "detail": f"sent to {sent} of {len(t.recipients)} recipients"}
+
+
+def _gitea(
+    t: Notify,
+    client: httpx.Client,
+    incident_id: str,
+    status: str,
+    report: dict[str, Any] | None,
+    alerts: list[dict[str, Any]],
+    link: str | None,
+) -> dict[str, Any]:
+    body = markdown(incident_id, status, report, alerts) + (f"\nFull report: {link}\n" if link else "")
+    r = client.post(
+        f"{t.url}/api/v1/repos/{t.repo}/issues",
+        json={"title": headline(incident_id, status, report), "body": body},
+        headers={"Authorization": f"token {t.token}"},
+    )
+    number = r.json().get("number") if r.status_code == 201 else None
+    return {
+        "type": "gitea",
+        "ok": r.status_code == 201,
+        "detail": f"HTTP {r.status_code}" + (f" issue #{number}" if number else ""),
+    }
+
+
+SENDERS = {"ntfy": _ntfy, "email": _email, "gitea": _gitea}
+
+
 def deliver(
     targets: tuple[Notify, ...],
     *,
@@ -106,6 +184,9 @@ def deliver(
                 path.write_text(markdown(incident_id, status, report, alerts))
                 results.append({"type": "file", "ok": True, "detail": str(path)})
                 continue
+            if t.type in SENDERS:
+                results.append(SENDERS[t.type](t, client, incident_id, status, report, alerts, link))
+                continue
             if t.type == "slack":
                 body: dict[str, Any] = {"text": chat_text(incident_id, status, report, link)}
             else:
@@ -119,6 +200,6 @@ def deliver(
                 }
             r = client.post(t.url or "", json=body)
             results.append({"type": t.type, "ok": r.status_code < 300, "detail": f"HTTP {r.status_code}"})
-        except (httpx.HTTPError, OSError) as e:
+        except (httpx.HTTPError, OSError, ValueError) as e:
             results.append({"type": t.type, "ok": False, "detail": type(e).__name__})
     return results
