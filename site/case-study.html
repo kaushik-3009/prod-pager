@@ -21,8 +21,8 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=13" />
-    <script src="theme.js?v=13"></script>
+    <link rel="stylesheet" href="styles.css?v=14" />
+    <script src="theme.js?v=14"></script>
   </head>
   <body>
     <header class="top">
@@ -52,7 +52,7 @@
         <p class="lede">
           Pager answers a production alert the way an on-call engineer would: it reads metrics, logs,
           traces, deploy history and the database, names a root cause, and proposes a fix that a person
-          approves. The interesting part is not the agent. It is the benchmark that says how often the
+          approves. Most of the work went into the benchmark around it, which measures how often the
           agent is right, how often its fix would hurt, and what that costs.
         </p>
 
@@ -60,7 +60,7 @@
           <div><dt>Role</dt><dd>Solo project: design, lab, agent, benchmark, evaluation; built with AI coding assistants</dd></div>
           <div><dt>Stack</dt><dd>Go services, Python agent (LangGraph), Prometheus, Loki, Tempo, Postgres, Redis, Docker Compose, k6</dd></div>
           <div><dt>Models</dt><dd>GLM-5.3-flash and Claude Haiku 5.5 through OpenRouter</dd></div>
-          <div><dt>Model spend</dt><dd>$4.24 across every study</dd></div>
+          <div><dt>Model spend</dt><dd>$4.25 across every study and demo</dd></div>
         </dl>
 
         <h2>The problem</h2>
@@ -152,6 +152,34 @@
           record next to the confidence.
         </p>
 
+        <h2>Making it usable on any stack</h2>
+        <p>
+          Version 0.4 runs Pager against anyone's systems from one config file, while the lab
+          keeps the exact prompt and tools the benchmark measured (a test freezes them).
+        </p>
+        <ul>
+          <li>
+            <b>A real alert, end to end.</b> A poison message was injected into the lab, Alertmanager's
+            own webhook body went to <code>pager serve</code>, and Pager, configured like any other
+            system, named the worker, the poison message and the dead-letter fix for $0.0016. One run.
+          </li>
+          <li>
+            <b>Kubernetes with a read-only role.</b> Six tools through <code>kubectl</code>, limited to
+            reading. <code>pager check</code> failed admin credentials and passed the read-only role
+            on a live k3s cluster, and one investigation found a bad rollout with that role alone.
+          </li>
+          <li>
+            <b>The same tools over other stores.</b> Elasticsearch, OpenSearch, Jaeger, Zipkin and
+            VictoriaMetrics were tested against the real servers. They exposed two bugs, a missed
+            match on hyphenated service names and a search that failed on mixed indices, both fixed.
+          </li>
+          <li>
+            <b>Reports where people look.</b> Mattermost, ntfy, email and Gitea were checked on the
+            receiving server. PagerDuty, Opsgenie, Datadog, Teams, Discord, GitHub and Jira follow
+            their published formats but have not been run against the live services.
+          </li>
+        </ul>
+
         <h2>Limits</h2>
         <ul>
           <li>The lab is synthetic, and each incident ran once on one host.</li>
@@ -163,9 +191,9 @@
         <h2>What I would do next</h2>
         <p>
           Run two incidents per fault on the current code to test the newest changes and get enough
-          incidents to tell the tool loop and the single prompt apart; then teach the agent to check that a
+          incidents to tell the tool loop and the single prompt apart; teach the agent to check that a
           recent change touches the failing path before blaming it, which is where most harmful fixes
-          come from.
+          come from; and run the documented vendor adapters against real accounts.
         </p>
 
         <p class="links">
