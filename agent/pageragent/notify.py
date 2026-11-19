@@ -160,7 +160,156 @@ def _gitea(
     }
 
 
-SENDERS = {"ntfy": _ntfy, "email": _email, "gitea": _gitea}
+def _status(kind: str, r: httpx.Response, ok: bool | None = None, extra: str = "") -> dict[str, Any]:
+    return {
+        "type": kind,
+        "ok": r.status_code < 300 if ok is None else ok,
+        "detail": f"HTTP {r.status_code}{extra}",
+    }
+
+
+def _teams(
+    t: Notify,
+    client: httpx.Client,
+    incident_id: str,
+    status: str,
+    report: dict[str, Any] | None,
+    alerts: list[dict[str, Any]],
+    link: str | None,
+) -> dict[str, Any]:
+    """Microsoft Teams Workflows webhook with an Adaptive Card (the replacement for Office 365 connectors)."""
+    text = chat_text(incident_id, status, report, None)
+    body: list[dict[str, Any]] = [
+        {
+            "type": "TextBlock",
+            "text": headline(incident_id, status, report),
+            "weight": "Bolder",
+            "wrap": True,
+        },
+        {"type": "TextBlock", "text": text.split("\n", 1)[1] if "\n" in text else "", "wrap": True},
+    ]
+    card: dict[str, Any] = {
+        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+        "type": "AdaptiveCard",
+        "version": "1.4",
+        "body": body,
+    }
+    if link:
+        card["actions"] = [{"type": "Action.OpenUrl", "title": "Full report", "url": link}]
+    payload = {
+        "type": "message",
+        "attachments": [{"contentType": "application/vnd.microsoft.card.adaptive", "content": card}],
+    }
+    return _status("teams", client.post(t.url or "", json=payload))
+
+
+def _discord(
+    t: Notify,
+    client: httpx.Client,
+    incident_id: str,
+    status: str,
+    report: dict[str, Any] | None,
+    alerts: list[dict[str, Any]],
+    link: str | None,
+) -> dict[str, Any]:
+    text = chat_text(incident_id, status, report, link)
+    if len(text) > 2000:  # Discord's message limit
+        text = text[:1990] + "\n..."
+    # no mentions: a report must never ping @everyone because a log line contained it
+    return _status(
+        "discord", client.post(t.url or "", json={"content": text, "allowed_mentions": {"parse": []}})
+    )
+
+
+def _github(
+    t: Notify,
+    client: httpx.Client,
+    incident_id: str,
+    status: str,
+    report: dict[str, Any] | None,
+    alerts: list[dict[str, Any]],
+    link: str | None,
+) -> dict[str, Any]:
+    body = markdown(incident_id, status, report, alerts) + (f"\nFull report: {link}\n" if link else "")
+    r = client.post(
+        f"{t.url}/repos/{t.repo}/issues",
+        json={"title": headline(incident_id, status, report), "body": body[:65000]},
+        headers={
+            "Authorization": f"Bearer {t.token}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+    )
+    number = r.json().get("number") if r.status_code == 201 else None
+    return _status("github", r, r.status_code == 201, f" issue #{number}" if number else "")
+
+
+def _jira(
+    t: Notify,
+    client: httpx.Client,
+    incident_id: str,
+    status: str,
+    report: dict[str, Any] | None,
+    alerts: list[dict[str, Any]],
+    link: str | None,
+) -> dict[str, Any]:
+    """Jira REST v2 (plain-text description); Jira Cloud and Data Center both accept it."""
+    fields = {
+        "project": {"key": t.project},
+        "summary": headline(incident_id, status, report)[:250],
+        "description": markdown(incident_id, status, report, alerts)[:30000]
+        + (f"\nFull report: {link}" if link else ""),
+        "issuetype": {"name": t.issue_type},
+    }
+    r = client.post(
+        f"{t.url}/rest/api/2/issue", json={"fields": fields}, auth=(t.sender or "", t.token or "")
+    )
+    key = r.json().get("key") if r.status_code == 201 else None
+    return _status("jira", r, r.status_code == 201, f" {key}" if key else "")
+
+
+def _pagerduty_note(
+    t: Notify,
+    client: httpx.Client,
+    incident_id: str,
+    status: str,
+    report: dict[str, Any] | None,
+    alerts: list[dict[str, Any]],
+    link: str | None,
+) -> dict[str, Any]:
+    """Attach the report summary to the PagerDuty incident that triggered this investigation."""
+    pd_id = next(
+        (a["labels"].get("pagerduty_incident") for a in alerts if a["labels"].get("pagerduty_incident")), None
+    )
+    if not pd_id or not str(pd_id).replace("-", "").isalnum():
+        return {
+            "type": "pagerduty_note",
+            "ok": False,
+            "detail": "skipped: the alert did not come from PagerDuty",
+        }
+    content = chat_text(incident_id, status, report, link)[:20000]
+    r = client.post(
+        f"{t.url}/incidents/{pd_id}/notes",
+        json={"note": {"content": content}},
+        headers={
+            "Authorization": f"Token token={t.token}",
+            "From": t.sender or "",
+            "Accept": "application/vnd.pagerduty+json;version=2",
+        },
+    )
+    return _status("pagerduty_note", r)
+
+
+SENDERS = {
+    "ntfy": _ntfy,
+    "email": _email,
+    "gitea": _gitea,
+    "teams": _teams,
+    "discord": _discord,
+    "github": _github,
+    "jira": _jira,
+    "pagerduty_note": _pagerduty_note,
+}
 
 
 def deliver(

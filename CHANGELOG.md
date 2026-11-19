@@ -12,6 +12,10 @@ More stores behind the same tools: Elasticsearch and OpenSearch logs, Jaeger and
 Zipkin traces, VictoriaMetrics metrics (E28). Lab tool definitions are frozen by a test.
 More outputs: ntfy push, email over SMTP, Gitea issues; Slack-format messages
 checked on Mattermost (E29).
+Vendor adapters built from documentation (untested against the live services):
+PagerDuty, Opsgenie and Datadog webhooks in; Teams, Discord, GitHub issues, Jira
+and PagerDuty notes out. `pager serve` can require a shared token, checks
+PagerDuty signatures, and refuses to listen beyond localhost without a token (ADR-0015).
 
 ## v0.3.0: benchmark and portfolio release (2026-11-18)
 

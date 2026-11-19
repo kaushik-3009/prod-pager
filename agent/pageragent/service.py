@@ -245,7 +245,19 @@ class Intake:
         return "queued"
 
 
-def make_handler(intake: Intake, reports_dir: Path) -> type[BaseHTTPRequestHandler]:
+def make_handler(
+    intake: Intake, reports_dir: Path, token: str | None = None, pagerduty_secret: str | None = None
+) -> type[BaseHTTPRequestHandler]:
+    import hmac
+
+    def authorized(headers: Any) -> bool:
+        if not token:
+            return True
+        given = (
+            headers.get("X-Pager-Token") or headers.get("Authorization", "").removeprefix("Bearer ").strip()
+        )
+        return hmac.compare_digest(given.encode(), token.encode())
+
     class Handler(BaseHTTPRequestHandler):
         server_version = "pager"
 
@@ -263,6 +275,8 @@ def make_handler(intake: Intake, reports_dir: Path) -> type[BaseHTTPRequestHandl
         def do_GET(self) -> None:
             if self.path == "/healthz":
                 return self._send(200, json.dumps({"ok": True, "queued": intake.items.qsize()}))
+            if self.path.startswith("/reports/") and not authorized(self.headers):
+                return self._send(401, json.dumps({"error": "missing or wrong token"}))
             if self.path.startswith("/reports/"):
                 name = self.path.removeprefix("/reports/")
                 if name.replace("-", "").isalnum():
@@ -272,13 +286,23 @@ def make_handler(intake: Intake, reports_dir: Path) -> type[BaseHTTPRequestHandl
             return self._send(404, json.dumps({"error": "not found"}))
 
         def do_POST(self) -> None:
-            if self.path not in ("/alerts", "/alerts/alertmanager", "/alerts/grafana"):
+            source = "alertmanager" if self.path == "/alerts" else self.path.removeprefix("/alerts/")
+            parser = alert_parse.PARSERS.get(source)
+            if parser is None:
                 return self._send(404, json.dumps({"error": "not found"}))
             size = int(self.headers.get("Content-Length") or 0)
             if size <= 0 or size > MAX_BODY_BYTES:
                 return self._send(413, json.dumps({"error": "body missing or too large"}))
+            raw = self.rfile.read(size)
+            if source == "pagerduty" and pagerduty_secret:
+                if not alert_parse.verify_pagerduty(
+                    raw, self.headers.get("X-PagerDuty-Signature"), pagerduty_secret
+                ):
+                    return self._send(401, json.dumps({"error": "bad PagerDuty signature"}))
+            elif not authorized(self.headers):
+                return self._send(401, json.dumps({"error": "missing or wrong token"}))
             try:
-                firing = alert_parse.from_webhook(json.loads(self.rfile.read(size)))
+                firing = parser(json.loads(raw))
             except (ValueError, alert_parse.AlertError) as e:
                 return self._send(400, json.dumps({"error": str(e)[:300]}))
             outcome = intake.offer(firing)
@@ -292,7 +316,10 @@ def serve(cfg: Config, model: ModelClient, log: Any = print, stop: threading.Eve
     reports_dir = Path(cfg.server.reports_dir)
     reports_dir.mkdir(parents=True, exist_ok=True)
     intake = Intake(cfg.server.cooldown_s)
-    httpd = ThreadingHTTPServer((cfg.server.host, cfg.server.port), make_handler(intake, reports_dir))
+    httpd = ThreadingHTTPServer(
+        (cfg.server.host, cfg.server.port),
+        make_handler(intake, reports_dir, cfg.server.token, cfg.server.pagerduty_secret),
+    )
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     log(f"pager listening on http://{cfg.server.host}:{cfg.server.port} (POST /alerts)")
     stop = stop or threading.Event()

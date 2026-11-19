@@ -35,7 +35,10 @@ until someone runs them with one.
 | Alert source | Prometheus Alertmanager webhook | Works (real webhook body, E26) |
 | Alert source | Grafana Alerting webhook | Works (payload shape, unit-tested) |
 | Alert source | Uptime Kuma, Zabbix | Planned |
-| Alert source | PagerDuty, Opsgenie, Datadog, incident.io | Planned (needs an account to verify) |
+| Alert source | PagerDuty v3 webhooks (`incident.triggered`, signature checked) | Built from docs; untested against the live service |
+| Alert source | Opsgenie alert webhooks (`Create`) | Built from docs; untested against the live service |
+| Alert source | Datadog webhooks with Pager's payload template (below) | Built from docs; untested against the live service |
+| Alert source | incident.io | Planned |
 | Metrics | Prometheus (E26) and VictoriaMetrics (E28) | Works |
 | Metrics | Thanos, Mimir (Prometheus-compatible query API) | Expected to work; not tested |
 | Logs | Loki | Works (E26) |
@@ -57,7 +60,11 @@ until someone runs them with one.
 | Output | Email over SMTP (STARTTLS, login) | Works with Mailpit (E29); TLS and login unit-tested only |
 | Output | Gitea issue with the full report and postmortem draft | Works (E29) |
 | Output | GitLab issues | Planned |
-| Output | Microsoft Teams, Discord, PagerDuty notes, Jira, GitHub issues | Planned (needs an account to verify) |
+| Output | Microsoft Teams (Workflows webhook, Adaptive Card) | Built from docs; untested against the live service |
+| Output | Discord webhook (mentions disabled) | Built from docs; untested against the live service |
+| Output | GitHub issues (also GitHub Enterprise via `url`) | Built from docs; untested against the live service |
+| Output | Jira issues (REST v2) | Built from docs; untested against the live service |
+| Output | PagerDuty note on the incident that triggered Pager | Built from docs; untested against the live service |
 | Model | OpenRouter, Anthropic | Works |
 | Model | Any OpenAI-compatible API (Ollama, vLLM, OpenAI) | Works (request shape unit-tested); live local-model test planned |
 
@@ -74,5 +81,41 @@ until someone runs them with one.
    One store per kind; the model sees the same tools whichever is configured (E28).
 4. **Chat and tickets** (done): Mattermost, ntfy, email and Gitea issues, each checked on the
    receiving server (E29).
-5. **Vendor adapters from documentation**: PagerDuty, Opsgenie, Datadog, Slack apps,
-   Teams, Jira, GitHub.
+5. **Vendor adapters from documentation** (done): PagerDuty, Opsgenie and Datadog in;
+   Teams, Discord, GitHub, Jira and PagerDuty notes out. Their tests use payloads written
+   from the vendors' documentation, so each stays "untested against the live service"
+   until someone runs it with an account.
+
+## Securing `pager serve`
+
+Webhooks can carry a shared token, from `server.token_env`:
+
+- Alertmanager: `http_config: {authorization: {credentials_file: ...}}` on the webhook
+  receiver sends `Authorization: Bearer <token>`.
+- Grafana: a webhook contact point with the Authorization header set to `Bearer <token>`.
+- Opsgenie and Datadog: a custom header `X-Pager-Token: <token>`.
+- PagerDuty: set `server.pagerduty_secret_env` to the webhook's signing secret; Pager checks
+  `X-PagerDuty-Signature` (HMAC-SHA256 of the body) instead of the token.
+
+`GET /reports/<id>` needs the same token when one is set. If `server.host` is anything other
+than localhost, Pager refuses to start without a token.
+
+## Datadog payload template
+
+Datadog lets you design the webhook body; Pager expects this one (Integrations → Webhooks):
+
+```json
+{
+  "id": "$ID",
+  "title": "$EVENT_TITLE",
+  "alert_transition": "$ALERT_TRANSITION",
+  "priority": "$PRIORITY",
+  "tags": "$TAGS",
+  "body": "$EVENT_MSG",
+  "link": "$LINK",
+  "date": "$DATE"
+}
+```
+
+Tags such as `service:payments` become alert labels; only `Triggered` and `Re-Triggered`
+transitions start an investigation.

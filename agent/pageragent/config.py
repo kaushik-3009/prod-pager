@@ -66,7 +66,20 @@ from pathlib import Path
 from typing import Any
 
 BACKENDS = ("openrouter", "anthropic", "openai")
-NOTIFY_TYPES = ("file", "webhook", "slack", "ntfy", "email", "gitea")
+NOTIFY_TYPES = (
+    "file",
+    "webhook",
+    "slack",
+    "ntfy",
+    "email",
+    "gitea",
+    "teams",
+    "discord",
+    "github",
+    "jira",
+    "pagerduty_note",
+)
+_PROJECT = re.compile(r"^[A-Z][A-Z0-9_]{0,19}$")
 _REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+$")
 _NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -181,6 +194,8 @@ class Notify:
     password: str | None = None
     sender: str | None = None
     recipients: tuple[str, ...] = ()
+    project: str | None = None  # jira project key
+    issue_type: str = "Task"
 
 
 @dataclass(frozen=True)
@@ -189,6 +204,8 @@ class Server:
     port: int = 8085
     reports_dir: str = "pager-reports"
     cooldown_s: float = 600.0  # the same alert group is investigated at most once per cooldown
+    token: str | None = None  # shared token webhooks must send (Authorization: Bearer or X-Pager-Token)
+    pagerduty_secret: str | None = None  # PagerDuty webhook signing secret
 
 
 @dataclass(frozen=True)
@@ -402,7 +419,48 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
             notify.append(
                 Notify("gitea", url=_url(_str(n, "url", where), f"{where}url"), repo=repo, token=token)
             )
-        else:  # webhook, slack, ntfy: a URL that may itself be a secret
+        elif kind == "github":
+            repo = _str(n, "repo", where)
+            if not repo or not _REPO.match(repo):
+                raise ConfigError(f"{where}repo must be owner/name")
+            token = _secret(n, "token", where, env)
+            if not token:
+                raise ConfigError(f"{where}token_env is required (a token that can create issues)")
+            base = _url(
+                _str(n, "url", where, "https://api.github.com"), f"{where}url"
+            )  # GitHub Enterprise: its API URL
+            notify.append(Notify("github", url=base, repo=repo, token=token))
+        elif kind == "jira":
+            project, email = _str(n, "project", where), _str(n, "email", where)
+            if not project or not _PROJECT.match(project):
+                raise ConfigError(f"{where}project must be a Jira project key such as OPS")
+            if not email or not _EMAIL.match(email):
+                raise ConfigError(f"{where}email must be the Jira account's email address")
+            token = _secret(n, "token", where, env)
+            if not token:
+                raise ConfigError(f"{where}token_env is required (a Jira API token)")
+            notify.append(
+                Notify(
+                    "jira",
+                    url=_url(_str(n, "url", where), f"{where}url"),
+                    project=project,
+                    sender=email,
+                    token=token,
+                    issue_type=_str(n, "issue_type", where, "Task") or "Task",
+                )
+            )
+        elif kind == "pagerduty_note":
+            email = _str(n, "from", where)
+            if not email or not _EMAIL.match(email):
+                raise ConfigError(
+                    f"{where}from must be the email of a PagerDuty user (sent as the From header)"
+                )
+            token = _secret(n, "token", where, env)
+            if not token:
+                raise ConfigError(f"{where}token_env is required (a PagerDuty REST API key)")
+            base = _url(_str(n, "url", where, "https://api.pagerduty.com"), f"{where}url")
+            notify.append(Notify("pagerduty_note", url=base, sender=email, token=token))
+        else:  # webhook, slack, ntfy, teams, discord: a URL that may itself be a secret
             token = (
                 _secret(n, "token", where, env)
                 if kind == "ntfy" and ("token_env" in n or "token" in n)
@@ -416,7 +474,15 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
         port=int(s.get("port", 8085)),
         reports_dir=_str(s, "reports_dir", "server.", "pager-reports") or "pager-reports",
         cooldown_s=float(s.get("cooldown_s", 600)),
+        token=_secret(s, "token", "server.", env) if "token_env" in s or "token" in s else None,
+        pagerduty_secret=_secret(s, "pagerduty_secret", "server.", env)
+        if "pagerduty_secret_env" in s or "pagerduty_secret" in s
+        else None,
     )
+    if server.host not in ("127.0.0.1", "localhost", "::1") and not server.token:
+        raise ConfigError(
+            "server.host is reachable from other machines; set server.token_env so webhooks must authenticate"
+        )
     lim = _table(raw, "limits", "")
     cost = lim.get("max_cost_usd")
     return Config(
