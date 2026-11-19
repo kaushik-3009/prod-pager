@@ -82,9 +82,9 @@ cause; never roll back a service whose change did not cause the incident.
 """
 
 _SOURCE_NAMES = {
-    "prometheus": "metrics (Prometheus)",
-    "loki": "logs (Loki)",
-    "tempo": "traces (Tempo)",
+    "prometheus": "metrics (Prometheus API)",
+    "logs": "logs",
+    "traces": "traces",
     "postgres": "database activity (Postgres)",
     "change_ledger": "the deploy and feature-flag ledger",
     "docker": "container state",
@@ -102,7 +102,16 @@ def system_prompt(cfg: Config | None = None) -> str:
     from .registry import NEEDS, available
 
     have = {NEEDS[t] for t in available(cfg)}
-    sources = [label for key, label in _SOURCE_NAMES.items() if key in have] or ["nothing yet"]
+    src = cfg.sources
+    stores = {
+        "logs": "Loki" if src.loki else "Elasticsearch/OpenSearch",
+        "traces": "Tempo" if src.tempo else "Jaeger" if src.jaeger_url else "Zipkin",
+    }
+    sources = [
+        f"{label} ({stores[key]})" if key in stores else label
+        for key, label in _SOURCE_NAMES.items()
+        if key in have
+    ] or ["nothing yet"]
     description = cfg.system.description.strip()
     if cfg.system.dependencies:
         graph = "; ".join(f"{s} -> {', '.join(d) or '(none)'}" for s, d in cfg.system.dependencies.items())

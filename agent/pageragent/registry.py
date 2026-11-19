@@ -62,9 +62,9 @@ NEEDS: dict[str, str] = {
     "promql_range": "prometheus",
     "alerts_active": "prometheus",
     "metrics_list": "prometheus",
-    "logs_search": "loki",
-    "traces_search": "tempo",
-    "trace_get": "tempo",
+    "logs_search": "logs",
+    "traces_search": "traces",
+    "trace_get": "traces",
     "db_activity": "postgres",
     "recent_changes": "change_ledger",
     "feature_flags": "change_ledger",
@@ -87,8 +87,8 @@ def available(cfg: Config) -> set[str]:
     s = cfg.sources
     have = {
         "prometheus": s.prometheus is not None,
-        "loki": s.loki is not None,
-        "tempo": s.tempo is not None,
+        "logs": s.loki is not None or s.elasticsearch is not None,
+        "traces": any(x is not None for x in (s.tempo, s.jaeger_url, s.zipkin_url)),
         "postgres": s.postgres_dsn is not None,
         "change_ledger": s.postgres_dsn is not None and s.change_ledger,
         "docker": s.compose_project is not None,
@@ -127,9 +127,36 @@ def build_tools_for(cfg: Config, *, runbooks: bool = True) -> list[Tool]:
     def pg_connect() -> object:
         return psycopg.connect(dsn or "", connect_timeout=3)
 
+    from functools import partial
+
+    from .tools import backends
+
     label = s.loki.service_label if s.loki else "service_name"
+    logs = None
+    if s.elasticsearch:
+        es = s.elasticsearch
+        fields = backends.ElasticFields(
+            es.index, es.time_field, es.message_field, es.service_field, es.level_field
+        )
+        logs = (
+            "Elasticsearch/OpenSearch",
+            partial(backends.es_logs_search, http, es.url, fields, es.headers()),
+        )
+    traces = None
+    if s.jaeger_url:
+        traces = (
+            "Jaeger",
+            partial(backends.jaeger_traces_search, http, s.jaeger_url),
+            partial(backends.jaeger_trace_get, http, s.jaeger_url),
+        )
+    elif s.zipkin_url:
+        traces = (
+            "Zipkin",
+            partial(backends.zipkin_traces_search, http, s.zipkin_url),
+            partial(backends.zipkin_trace_get, http, s.zipkin_url),
+        )
     tools = (
-        observability.make_tools(ep, http, loki_service_label=label)
+        observability.make_tools(ep, http, loki_service_label=label, logs=logs, traces=traces)
         + ops.make_tools(ep, pg_connect=pg_connect, http=http)
         + queue.make_tools(queue.connector(s.redis_url or ""))
     )

@@ -36,11 +36,13 @@ until someone runs them with one.
 | Alert source | Grafana Alerting webhook | Works (payload shape, unit-tested) |
 | Alert source | Uptime Kuma, Zabbix | Planned |
 | Alert source | PagerDuty, Opsgenie, Datadog, incident.io | Planned (needs an account to verify) |
-| Metrics | Prometheus and compatible APIs (Thanos, Mimir, VictoriaMetrics) | Works with Prometheus (E26); compatible APIs planned to test |
+| Metrics | Prometheus (E26) and VictoriaMetrics (E28) | Works |
+| Metrics | Thanos, Mimir (Prometheus-compatible query API) | Expected to work; not tested |
 | Logs | Loki | Works (E26) |
-| Logs | Elasticsearch, OpenSearch, VictoriaLogs | Planned |
+| Logs | Elasticsearch 8, OpenSearch 2 (configurable index and field names, basic or API-key auth) | Works (E28) |
+| Logs | VictoriaLogs | Planned |
 | Traces | Tempo | Works (E26) |
-| Traces | Jaeger, Zipkin | Planned |
+| Traces | Jaeger 2, Zipkin 3 | Works (E28) |
 | Gateway | Grafana data-source proxy | Planned |
 | Changes | Pager's deploy and flag ledger (Postgres) | Works (lab) |
 | Changes | Kubernetes rollout history (revisions, images, change-cause) | Works (k3s, E27) |
@@ -64,7 +66,9 @@ until someone runs them with one.
 2. **Kubernetes and deploy history** (done): six read-only tools through `kubectl`
    (get, logs and `auth can-i` only), a recommended read-only role, and `pager check`
    refusing credentials that can write. Tested on k3s (E27).
-3. **More backends**: Elasticsearch/OpenSearch logs, Jaeger/Zipkin traces, VictoriaMetrics.
+3. **More backends** (done): Elasticsearch and OpenSearch behind `logs_search`, Jaeger and
+   Zipkin behind `traces_search` and `trace_get`, VictoriaMetrics through the Prometheus API.
+   One store per kind; the model sees the same tools whichever is configured (E28).
 4. **Chat and tickets**: Mattermost live test, ntfy, email, Gitea issues.
 5. **Vendor adapters from documentation**: PagerDuty, Opsgenie, Datadog, Slack apps,
    Teams, Jira, GitHub.

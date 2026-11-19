@@ -461,5 +461,21 @@ pager investigate --config k3s.pager.toml --alert alert-api.json --out reports
   - The Argo CD Application's status was written by hand: no Argo CD controller ran, because pods here cannot reach a git server. It checks the read path, role and parsing, not Argo's behaviour.
   - Kubernetes OOM kills were enforced by the sandbox's cgroup v1 memory limits; other hosts may differ.
 
+### E28. Elasticsearch, OpenSearch, Jaeger, Zipkin and VictoriaMetrics behind the same tools (2026-11-19)
+- **Result:** one seeded incident (orders fails calling payments-api; payments-api's DB pool pinned at 50/50; a 3-span trace whose payments-api span errors after 2 s; request counters with 5xx rising) loaded into all five stores. `pager check` passed both configurations (A: VictoriaMetrics, Elasticsearch 8.15.3, Jaeger 2.1.0; B: OpenSearch 2.18.0, Zipkin 3.4.2). Through the unchanged tool names: VictoriaMetrics answered `metrics_list`, `promql_instant` and `promql_range` (pool change point found); Elasticsearch and OpenSearch returned the ERROR and WARN templates with trace ids, including the hyphenated service `payments-api` and a phrase match, and an empty result for an unknown service; Jaeger and Zipkin found the failing trace by service and error or by minimum duration, and `trace_get` rendered the span tree with the failing span and its message.
+  Two fixes came from this run: Elasticsearch exact matches now also try the `.keyword` copy that dynamic mappings add (a term query on analysed text misses `payments-api`), and sorting tolerates indices without the time field (`unmapped_type`), which otherwise fail the whole search.
+  One investigation on configuration A from a hand-written `HighErrorRate service=orders` alert: status `complete`, 10 model calls, 16 tool calls across all three stores, root cause `payments-api` / `conn_pool_exhaustion`, matching the seeded cause. Proposed fix `restart payments-api`. Cost $0.00132853644 (Relace).
+- **Setup:** the five servers in Docker on the cloud container with memory limits, data loaded by `seed.py` (in the archive). Code as committed with this entry. Test-only: the Elasticsearch node's disk watermark check was disabled, because the session's disk allowance makes the volume look over 90% full.
+- **Command:**
+```bash
+python3 seed.py
+pager check --config a.toml; pager check --config b.toml
+pager investigate --config e2e.toml --alert alert.json --out reports
+```
+- **Raw data:** [e28-backends-20261119.tar.gz](../evidence/e28-backends-20261119.tar.gz), SHA-256 `ee964fc48a0bc423a98b62d13a413d788697c3f086aeed3596e0fdd2f1fdcacc` (tool outputs, check results, configs, seed script, report and transcript)
+- **Limits:**
+  - Synthetic data written for the test, one incident, one investigation; the seeded cause has no catalogue ground truth and the mechanism label is not scored.
+  - Index mappings were dynamic (text plus keyword); explicit ECS mappings were not tested.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

@@ -14,10 +14,10 @@ agent runs exactly as in the benchmark lab (`lab_config()`).
     [sources.prometheus]           # any Prometheus-compatible API
     url = "http://prometheus:9090"
     service_label = "service"
-    [sources.loki]
-    url = "http://loki:3100"
-    service_label = "service_name"
-    [sources.tempo]
+    [sources.loki]                 # or [sources.elasticsearch] (also OpenSearch):
+    url = "http://loki:3100"       #   url, index, time_field, message_field,
+    service_label = "service_name" #   service_field, level_field, username + password_env or api_key_env
+    [sources.tempo]                # or [sources.jaeger] / [sources.zipkin], url only
     url = "http://tempo:3200"
     [sources.postgres]             # use a read-only role
     dsn_env = "PAGER_PG_DSN"
@@ -78,6 +78,29 @@ class Tempo:
 
 
 @dataclass(frozen=True)
+class Elasticsearch:  # also OpenSearch: same _search API
+    url: str
+    index: str = "logs-*"
+    time_field: str = "@timestamp"
+    message_field: str = "message"
+    service_field: str = "service.name"
+    level_field: str = "log.level"
+    username: str | None = None
+    password: str | None = None
+    api_key: str | None = None
+
+    def headers(self) -> dict[str, str]:
+        import base64
+
+        if self.api_key:
+            return {"Authorization": f"ApiKey {self.api_key}"}
+        if self.username:
+            token = base64.b64encode(f"{self.username}:{self.password or ''}".encode()).decode()
+            return {"Authorization": f"Basic {token}"}
+        return {}
+
+
+@dataclass(frozen=True)
 class Kubernetes:
     kubeconfig: str | None = None  # default: kubectl's own (KUBECONFIG or ~/.kube/config)
     context: str | None = None
@@ -97,6 +120,9 @@ class Sources:
     prometheus: Prometheus | None = None
     loki: Loki | None = None
     tempo: Tempo | None = None
+    jaeger_url: str | None = None
+    zipkin_url: str | None = None
+    elasticsearch: Elasticsearch | None = None
     postgres_dsn: str | None = None
     redis_url: str | None = None
     compose_project: str | None = None
@@ -183,6 +209,36 @@ def _url(value: str | None, where: str) -> str:
     return value.rstrip("/")
 
 
+_FIELD = re.compile(r"^[A-Za-z_@][A-Za-z0-9_.@-]*$")
+_INDEX = re.compile(r"^[a-z0-9*][a-z0-9*._,-]*$")
+
+
+def _elasticsearch(es: dict[str, Any], env: dict[str, str]) -> Elasticsearch:
+    w = "sources.elasticsearch."
+    fields = {}
+    for key, default in (
+        ("time_field", "@timestamp"),
+        ("message_field", "message"),
+        ("service_field", "service.name"),
+        ("level_field", "log.level"),
+    ):
+        value = _str(es, key, w, default) or default
+        if not _FIELD.match(value):
+            raise ConfigError(f"{w}{key} must be a field name, got {value!r}")
+        fields[key] = value
+    index = _str(es, "index", w, "logs-*") or "logs-*"
+    if not _INDEX.match(index):
+        raise ConfigError(f"{w}index must be an index name or pattern, got {index!r}")
+    return Elasticsearch(
+        url=_url(_str(es, "url", w), f"{w}url"),
+        index=index,
+        username=_str(es, "username", w),
+        password=_secret(es, "password", w, env) if "password_env" in es or "password" in es else None,
+        api_key=_secret(es, "api_key", w, env) if "api_key_env" in es or "api_key" in es else None,
+        **fields,
+    )
+
+
 def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
     env = dict(os.environ) if env is None else env
     known = {"system", "sources", "model", "notify", "server", "limits"}
@@ -203,6 +259,9 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
     prom = _table(src, "prometheus", "sources.")
     loki = _table(src, "loki", "sources.")
     tempo = _table(src, "tempo", "sources.")
+    jaeger = _table(src, "jaeger", "sources.")
+    zipkin = _table(src, "zipkin", "sources.")
+    es = _table(src, "elasticsearch", "sources.")
     pg = _table(src, "postgres", "sources.")
     rd = _table(src, "redis", "sources.")
     k8s = _table(src, "kubernetes", "sources.")
@@ -220,6 +279,9 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
         if loki
         else None,
         tempo=Tempo(_url(_str(tempo, "url", "sources.tempo."), "sources.tempo.url")) if tempo else None,
+        jaeger_url=_url(_str(jaeger, "url", "sources.jaeger."), "sources.jaeger.url") if jaeger else None,
+        zipkin_url=_url(_str(zipkin, "url", "sources.zipkin."), "sources.zipkin.url") if zipkin else None,
+        elasticsearch=_elasticsearch(es, env) if es else None,
         postgres_dsn=_secret(pg, "dsn", "sources.postgres.", env) if pg else None,
         redis_url=_secret(rd, "url", "sources.redis.", env) if rd else None,
         compose_project=_str(_table(src, "docker", "sources."), "compose_project", "sources.docker."),
@@ -239,6 +301,10 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
     ):
         if lab and not _LABEL.match(lab):
             raise ConfigError(f"{where} must be a label name, got {lab!r}")
+    if sum(x is not None for x in (sources.tempo, sources.jaeger_url, sources.zipkin_url)) > 1:
+        raise ConfigError("configure one trace store: sources.tempo, sources.jaeger or sources.zipkin")
+    if sources.loki is not None and sources.elasticsearch is not None:
+        raise ConfigError("configure one log store: sources.loki or sources.elasticsearch")
     if pg and not sources.postgres_dsn:
         raise ConfigError("sources.postgres needs dsn_env (or dsn)")
     if rd and not sources.redis_url:

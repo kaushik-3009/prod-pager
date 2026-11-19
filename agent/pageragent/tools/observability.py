@@ -400,10 +400,25 @@ _SERVICE = {"type": "string", "pattern": "^[a-z0-9-]+$"}
 
 
 def make_tools(
-    ep: Endpoints, client: httpx.Client | None = None, *, loki_service_label: str = "service_name"
+    ep: Endpoints,
+    client: httpx.Client | None = None,
+    *,
+    loki_service_label: str = "service_name",
+    logs: tuple[str, Any] | None = None,
+    traces: tuple[str, Any, Any] | None = None,
 ) -> list[Tool]:
-    """Read-only Prometheus, Loki and Tempo tools bound to the given endpoints."""
+    """Read-only Prometheus, log and trace tools bound to the given endpoints.
+
+    `logs` = (store name, search fn) and `traces` = (store name, search fn, get fn) swap in
+    another backend behind the same tool names; by default Loki and Tempo, as in the lab.
+    """
     http = client if client is not None else httpx.Client(timeout=HTTP_TIMEOUT_S)
+    log_store, log_fn = logs or ("Loki", partial(logs_search, http, ep.loki, stream_label=loki_service_label))
+    trace_store, search_fn, get_fn = traces or (
+        "Tempo",
+        partial(traces_search, http, ep.tempo),
+        partial(trace_get, http, ep.tempo),
+    )
     return [
         Tool(
             "promql_instant",
@@ -458,7 +473,8 @@ def make_tools(
         ),
         Tool(
             "logs_search",
-            "Search Loki logs for one service over the last `minutes` (1 to 60), newest first, up to `limit` "
+            f"Search {log_store} logs for one service over the last `minutes` (1 to 60), newest first, "
+            "up to `limit` "
             "lines (max 2000). Optional filters: `level` (DEBUG, INFO, WARN or ERROR) and `contains`, a "
             "literal substring. Output is a template summary of the matched lines followed by up to 5 recent "
             "raw lines, each with its trace_id when present. Use it to find error messages and the trace ids "
@@ -473,11 +489,12 @@ def make_tools(
                 },
                 ["service"],
             ),
-            partial(logs_search, http, ep.loki, stream_label=loki_service_label),
+            log_fn,
         ),
         Tool(
             "traces_search",
-            "Search Tempo for traces over the last `minutes` (1 to 60), optionally filtered by service, "
+            f"Search {trace_store} for traces over the last `minutes` (1 to 60), "
+            "optionally filtered by service, "
             "minimum duration in milliseconds, or error status. Returns one line per trace with its root "
             "service, root span name and duration. Use it to find slow or failing requests, then open one "
             "with trace_get.",
@@ -490,15 +507,16 @@ def make_tools(
                     "limit": {"type": "integer", "minimum": 1, "maximum": TRACE_LIMIT_MAX, "default": 10},
                 }
             ),
-            partial(traces_search, http, ep.tempo),
+            search_fn,
         ),
         Tool(
             "trace_get",
-            "Fetch one Tempo trace by its hex trace id (16 to 32 characters). Returns the span tree indented "
+            f"Fetch one {trace_store} trace by its hex trace id (16 to 32 characters). "
+            "Returns the span tree indented "
             "by call depth with children in start order, service, span name, duration, status and error "
             "message, capped at 60 spans, followed by the 5 spans with the most self-time. Use it to see "
             "where time or errors sit inside a request.",
             _schema({"trace_id": {"type": "string", "pattern": "^[0-9a-f]{16,32}$"}}, ["trace_id"]),
-            partial(trace_get, http, ep.tempo),
+            get_fn,
         ),
     ]

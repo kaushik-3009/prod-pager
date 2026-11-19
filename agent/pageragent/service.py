@@ -77,6 +77,12 @@ def check(cfg: Config) -> list[tuple[str, bool, str]]:
         out.append(("loki", *_get(f"{s.loki.url}/ready")))
     if s.tempo:
         out.append(("tempo", *_get(f"{s.tempo.url}/ready")))
+    if s.jaeger_url:
+        out.append(("jaeger", *_get(f"{s.jaeger_url}/api/services")))
+    if s.zipkin_url:
+        out.append(("zipkin", *_get(f"{s.zipkin_url}/health")))
+    if s.elasticsearch:
+        out.append(("elasticsearch", *_check_elasticsearch(s.elasticsearch.url, s.elasticsearch.headers())))
     if s.postgres_dsn:
         out.append(("postgres", *_check_postgres(s.postgres_dsn)))
     if s.redis_url:
@@ -106,6 +112,21 @@ def _check_postgres(dsn: str) -> tuple[bool, str]:
     if superuser or createrole or createdb:
         return False, f"connected as {user}, which has admin rights; use a read-only role"
     return True, f"connected as {user} (no admin rights; check its table grants are read-only)"
+
+
+def _check_elasticsearch(url: str, headers: dict[str, str]) -> tuple[bool, str]:
+    try:
+        r = httpx.get(url, headers=headers, timeout=5)
+    except httpx.HTTPError as e:
+        return False, f"unreachable ({type(e).__name__})"
+    if r.status_code != 200:
+        return False, f"HTTP {r.status_code}"
+    v = (
+        (r.json().get("version") or {})
+        if r.headers.get("content-type", "").startswith("application/json")
+        else {}
+    )
+    return True, f"{v.get('distribution', 'elasticsearch')} {v.get('number', '?')}"
 
 
 def _check_kubernetes(base: list[str]) -> tuple[bool, str]:

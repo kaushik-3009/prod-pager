@@ -51,3 +51,17 @@ def test_registry_rejects_a_tool_not_on_the_allowlist(monkeypatch: pytest.Monkey
 
 def test_agent_db_role_is_read_only() -> None:
     assert ops.AGENT_DSN.startswith("postgresql://pager_ro:")
+
+
+def test_lab_tool_definitions_are_frozen() -> None:
+    """Benchmark runs fingerprint the tools the model sees; integration work must not change them.
+
+    If a lab tool is changed on purpose, regenerate fixtures/lab-tool-defs.json and say so in
+    EVIDENCE.md, because results before and after are no longer comparable.
+    """
+    import json
+    from pathlib import Path
+
+    snapshot = Path(__file__).parent / "fixtures" / "lab-tool-defs.json"
+    current = [[t.name, t.description, t.input_schema] for t in registry.build_tools(Endpoints())]
+    assert current == json.loads(snapshot.read_text())
