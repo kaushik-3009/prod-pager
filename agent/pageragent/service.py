@@ -81,6 +81,8 @@ def check(cfg: Config) -> list[tuple[str, bool, str]]:
         out.append(("postgres", *_check_postgres(s.postgres_dsn)))
     if s.redis_url:
         out.append(("redis", *_check_redis(s.redis_url)))
+    if s.kubernetes:
+        out.append(("kubernetes", *_check_kubernetes(s.kubernetes.base())))
     if s.runbooks_dir:
         n = len(list(Path(s.runbooks_dir).glob("*.md"))) if Path(s.runbooks_dir).is_dir() else 0
         out.append(("runbooks", n > 0, f"{n} runbooks in {s.runbooks_dir}"))
@@ -104,6 +106,31 @@ def _check_postgres(dsn: str) -> tuple[bool, str]:
     if superuser or createrole or createdb:
         return False, f"connected as {user}, which has admin rights; use a read-only role"
     return True, f"connected as {user} (no admin rights; check its table grants are read-only)"
+
+
+def _check_kubernetes(base: list[str]) -> tuple[bool, str]:
+    """Can read pods and logs; cannot create, update, delete or read Secrets."""
+    import subprocess
+
+    def can(*args: str) -> str:
+        try:
+            p = subprocess.run([*base, "auth", "can-i", *args], capture_output=True, text=True, timeout=15)
+        except FileNotFoundError:
+            return "kubectl not found on PATH"
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return f"error {type(e).__name__}"
+        return (p.stdout or p.stderr).strip().splitlines()[0] if (p.stdout or p.stderr).strip() else "?"
+
+    if (reads := can("list", "pods", "--all-namespaces")) != "yes":
+        return False, f"cannot list pods ({reads})"
+    writes = [
+        v
+        for v in ("create pods", "delete pods", "patch deployments", "get secrets")
+        if can(*v.split()) == "yes"
+    ]
+    if writes:
+        return False, f"credentials can {', '.join(writes)}; use the read-only role (deploy/kubernetes)"
+    return True, "can read pods; cannot write or read Secrets"
 
 
 def _check_redis(url: str) -> tuple[bool, str]:

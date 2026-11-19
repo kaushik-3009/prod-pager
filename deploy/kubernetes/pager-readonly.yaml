@@ -1,0 +1,43 @@
+# Read-only access for Pager: get/list/watch on what an investigation needs, and
+# nothing else. No Secrets, no ConfigMaps, no exec, no writes. `pager check`
+# verifies this from the credentials it is given.
+#
+#   kubectl apply -f deploy/kubernetes/pager-readonly.yaml
+#   kubectl -n pager create token pager --duration=24h   # or a long-lived token Secret
+apiVersion: v1
+kind: Namespace
+metadata: {name: pager}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: pager, namespace: pager}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: pager-readonly}
+rules:
+- apiGroups: [""]
+  resources: [pods, pods/log, events, services, nodes, namespaces]
+  verbs: [get, list, watch]
+- apiGroups: [apps]
+  resources: [deployments, replicasets, statefulsets, daemonsets]
+  verbs: [get, list, watch]
+- apiGroups: [batch]
+  resources: [jobs, cronjobs]
+  verbs: [get, list, watch]
+- apiGroups: [autoscaling]
+  resources: [horizontalpodautoscalers]
+  verbs: [get, list, watch]
+- apiGroups: [events.k8s.io]
+  resources: [events]
+  verbs: [get, list, watch]
+- apiGroups: [argoproj.io]
+  resources: [applications]
+  verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: pager-readonly}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: pager-readonly}
+subjects:
+- {kind: ServiceAccount, name: pager, namespace: pager}

@@ -10,13 +10,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .tools import observability, ops, queue
+from .tools import kube, observability, ops, queue
 from .tools.base import Endpoints, Tool
 
 if TYPE_CHECKING:
     from .config import Config
 
-READ_ONLY_TOOLS = frozenset(
+LAB_TOOLS = frozenset(
     {
         "promql_instant",
         "promql_range",
@@ -36,6 +36,11 @@ READ_ONLY_TOOLS = frozenset(
         "queue_inspect",
     }
 )
+# Reviewed read-only tools for systems other than the lab: kubectl get/logs/auth can-i only.
+KUBERNETES_TOOLS = frozenset(
+    {"k8s_pods", "k8s_events", "k8s_rollouts", "k8s_describe", "k8s_logs", "argocd_apps"}
+)
+READ_ONLY_TOOLS = LAB_TOOLS | KUBERNETES_TOOLS
 
 
 def build_tools(ep: Endpoints | None = None, *, runbooks: bool = True) -> list[Tool]:
@@ -69,6 +74,12 @@ NEEDS: dict[str, str] = {
     "runbook_search": "runbooks",
     "runbook_read": "runbooks",
     "queue_inspect": "redis",
+    "k8s_pods": "kubernetes",
+    "k8s_events": "kubernetes",
+    "k8s_rollouts": "kubernetes",
+    "k8s_describe": "kubernetes",
+    "k8s_logs": "kubernetes",
+    "argocd_apps": "argocd",
 }
 
 
@@ -84,6 +95,8 @@ def available(cfg: Config) -> set[str]:
         "runbooks": s.runbooks_dir is not None,
         "redis": s.redis_url is not None,
         "lab": cfg.lab,
+        "kubernetes": s.kubernetes is not None,
+        "argocd": s.kubernetes is not None and s.kubernetes.argocd_namespace is not None,
     }
     return {name for name, need in NEEDS.items() if have[need]}
 
@@ -120,6 +133,9 @@ def build_tools_for(cfg: Config, *, runbooks: bool = True) -> list[Tool]:
         + ops.make_tools(ep, pg_connect=pg_connect, http=http)
         + queue.make_tools(queue.connector(s.redis_url or ""))
     )
+    if s.kubernetes:
+        kubectl = kube.guarded(s.kubernetes.base())
+        tools += kube.make_tools(kubectl, argocd_namespace=s.kubernetes.argocd_namespace)
     names = [t.name for t in tools]
     if unreviewed := set(names) - READ_ONLY_TOOLS:
         raise RuntimeError(f"tools not on the read-only allowlist: {sorted(unreviewed)}")

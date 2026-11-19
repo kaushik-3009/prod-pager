@@ -444,5 +444,22 @@ pager serve --config examples/lab.pager.toml &
   - n = 1, one fault chosen to exercise the new queue tool. It shows the wiring works on a real webhook; it says nothing about accuracy across faults.
   - Alertmanager did not call `pager serve` directly: its body was replayed from the lab's sink, because the lab's routing was left unchanged.
 
+### E27. Kubernetes tools on a live k3s cluster, read-only role, one investigation (2026-11-19)
+- **Result:** four faults deployed to namespace `shop` (a memory hog over its 32 MiB limit, a container exiting with code 3, a missing image tag, and a deployment `api` rolled from `nginx:1.27-alpine` to a missing tag with a 40 s progress deadline), plus a Secret referenced by `api`. All six tools returned the faults as summaries: `k8s_pods` showed `OOMKilled code 137`, `CrashLoopBackOff` and `ImagePullBackOff`, problems first; `k8s_rollouts` showed `api` revision 2 with its image and change-cause and `ProgressDeadlineExceeded`; `k8s_describe` listed `DB_PASSWORD` as from a Secret without its value; `k8s_logs --previous` returned the crashed container's `fatal: DATABASE_URL is not set`. The Secret's value appeared in no tool output. `pager check` failed admin credentials ("can create pods, delete pods, patch deployments, get secrets") and passed the read-only role; every tool worked under that role. `argocd_apps` read an Argo CD Application (real CRD from Argo CD v3.1.8, read through the role) with sync, degraded health and two deploys, newest first.
+  One investigation with only the Kubernetes tools and the read-only role: a hand-written `KubeDeploymentReplicasMismatch` alert for `shop/api` gave status `complete` after 3 model calls and 3 tool calls (pods, events, rollouts): root cause `api`, the revision-2 image that cannot be pulled; fix `rollback api` to revision 1. Cost $0.000415612692 (Relace). This fault has no catalogue ground truth, so the mechanism label (`config_regression`) is not scored.
+- **Setup:** k3s v1.34.1+k3s1 on the cloud container, using the host Docker (29.10.0) as runtime; kubectl v1.34.1; images from Docker Hub. Code as committed with this entry. Test-only workarounds outside Pager: Docker's default runtime was a wrapper (`runc-clamp`, in the archive) that raises negative `oomScoreAdj` to 0, because the sandbox forbids the -998 kubelet sets on pod sandboxes; k3s was started without the outbound proxy variables so its API server reaches the kubelet directly. kind v0.30.0 could not start (nested containers are refused here).
+- **Command:** (cluster setup in the archive: `faults.yaml`, `app.yaml`, `k3s.pager.toml`)
+```bash
+kubectl apply -f deploy/kubernetes/pager-readonly.yaml
+kubectl -n pager create token pager --duration=2h   # kubeconfig built from it
+pager check --config k3s.pager.toml
+pager investigate --config k3s.pager.toml --alert alert-api.json --out reports
+```
+- **Raw data:** [e27-kubernetes-20261119.tar.gz](../evidence/e27-kubernetes-20261119.tar.gz), SHA-256 `a63356bf7753ea8db8fff29ddc9ee3fcb8506ba439999dd2ebbd8a6b7740bdd4` (tool outputs, check results, report and transcript, manifests, config, the runtime wrapper; no credentials)
+- **Limits:**
+  - One single-node cluster and one investigation; the alert was written by hand in Alertmanager's format (no Prometheus in the cluster).
+  - The Argo CD Application's status was written by hand: no Argo CD controller ran, because pods here cannot reach a git server. It checks the read path, role and parsing, not Argo's behaviour.
+  - Kubernetes OOM kills were enforced by the sandbox's cgroup v1 memory limits; other hosts may differ.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

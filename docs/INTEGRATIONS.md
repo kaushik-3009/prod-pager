@@ -43,9 +43,11 @@ until someone runs them with one.
 | Traces | Jaeger, Zipkin | Planned |
 | Gateway | Grafana data-source proxy | Planned |
 | Changes | Pager's deploy and flag ledger (Postgres) | Works (lab) |
-| Changes | Kubernetes rollouts, Argo CD, Gitea/GitLab, GitHub | Planned |
+| Changes | Kubernetes rollout history (revisions, images, change-cause) | Works (k3s, E27) |
+| Changes | Argo CD sync history (read from Application objects) | Works for reading (real CRD and role, E27); not yet run against a live Argo CD controller |
+| Changes | Gitea/GitLab, GitHub | Planned |
 | Runtime | Docker Compose | Works |
-| Runtime | Kubernetes | Planned |
+| Runtime | Kubernetes: pods, warning events, describe, logs; read-only role in `deploy/kubernetes` | Works (k3s, E27) |
 | Datastores | Postgres (read-only role), Redis streams (read-only ACL user) | Works (E26) |
 | Output | Markdown report file, JSON webhook | Works (E26) |
 | Output | Slack-format incoming webhook (Slack, Mattermost) | Works (format unit-tested); live Mattermost test planned |
@@ -59,8 +61,9 @@ until someone runs them with one.
 1. **Foundation** (done): `pager.toml`, tools chosen from configured sources, a prompt built
    from the config, `pager check | investigate | serve`, Alertmanager and Grafana in,
    file, webhook and Slack-format out, OpenAI-compatible models.
-2. **Kubernetes and deploy history**: read-only pod, event and rollout tools with a
-   recommended read-only role; Argo CD. Tested on kind.
+2. **Kubernetes and deploy history** (done): six read-only tools through `kubectl`
+   (get, logs and `auth can-i` only), a recommended read-only role, and `pager check`
+   refusing credentials that can write. Tested on k3s (E27).
 3. **More backends**: Elasticsearch/OpenSearch logs, Jaeger/Zipkin traces, VictoriaMetrics.
 4. **Chat and tickets**: Mattermost live test, ntfy, email, Gitea issues.
 5. **Vendor adapters from documentation**: PagerDuty, Opsgenie, Datadog, Slack apps,

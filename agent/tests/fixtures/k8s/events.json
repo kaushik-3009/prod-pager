@@ -1,0 +1,2108 @@
+{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "action": "Binding",
+            "apiVersion": "v1",
+            "eventTime": "2026-11-19T04:01:53.193916Z",
+            "firstTimestamp": null,
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "api-7f8b468b6f-6d7nc",
+                "namespace": "shop",
+                "resourceVersion": "554",
+                "uid": "66729d55-0b8e-45ae-ae0e-c6acac9c1ac4"
+            },
+            "kind": "Event",
+            "lastTimestamp": null,
+            "message": "Successfully assigned shop/api-7f8b468b6f-6d7nc to vm",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:53Z",
+                "name": "api-7f8b468b6f-6d7nc.18e95663d11cafe7",
+                "namespace": "shop",
+                "resourceVersion": "561",
+                "uid": "2470c4fc-c841-4690-ae2f-81d86c110a6e"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "default-scheduler-vm",
+            "source": {},
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 4,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:53Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-7f8b468b6f-6d7nc",
+                "namespace": "shop",
+                "resourceVersion": "559",
+                "uid": "66729d55-0b8e-45ae-ae0e-c6acac9c1ac4"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:22Z",
+            "message": "Pulling image \"nginx:9.99-does-not-exist\"",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:53Z",
+                "name": "api-7f8b468b6f-6d7nc.18e95663f0b1849e",
+                "namespace": "shop",
+                "resourceVersion": "686",
+                "uid": "92183f64-cbff-4de1-ba09-175e49e7533c"
+            },
+            "reason": "Pulling",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 4,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:54Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-7f8b468b6f-6d7nc",
+                "namespace": "shop",
+                "resourceVersion": "559",
+                "uid": "66729d55-0b8e-45ae-ae0e-c6acac9c1ac4"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:23Z",
+            "message": "Failed to pull image \"nginx:9.99-does-not-exist\": Error response from daemon: failed to resolve reference \"docker.io/library/nginx:9.99-does-not-exist\": docker.io/library/nginx:9.99-does-not-exist: not found",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:54Z",
+                "name": "api-7f8b468b6f-6d7nc.18e9566403c81889",
+                "namespace": "shop",
+                "resourceVersion": "692",
+                "uid": "a44f4151-ff42-49dc-bff9-5d09e1775b1e"
+            },
+            "reason": "Failed",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 4,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:54Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-7f8b468b6f-6d7nc",
+                "namespace": "shop",
+                "resourceVersion": "559",
+                "uid": "66729d55-0b8e-45ae-ae0e-c6acac9c1ac4"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:23Z",
+            "message": "Error: ErrImagePull",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:54Z",
+                "name": "api-7f8b468b6f-6d7nc.18e9566403c8c910",
+                "namespace": "shop",
+                "resourceVersion": "693",
+                "uid": "6a015686-5516-4443-96c6-40eff722aad6"
+            },
+            "reason": "Failed",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 5,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:54Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-7f8b468b6f-6d7nc",
+                "namespace": "shop",
+                "resourceVersion": "559",
+                "uid": "66729d55-0b8e-45ae-ae0e-c6acac9c1ac4"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:09Z",
+            "message": "Back-off pulling image \"nginx:9.99-does-not-exist\"",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:54Z",
+                "name": "api-7f8b468b6f-6d7nc.18e9566411d49605",
+                "namespace": "shop",
+                "resourceVersion": "676",
+                "uid": "2daf8f36-4287-49bb-8eb5-412ad39c4c0b"
+            },
+            "reason": "BackOff",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 5,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:54Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-7f8b468b6f-6d7nc",
+                "namespace": "shop",
+                "resourceVersion": "559",
+                "uid": "66729d55-0b8e-45ae-ae0e-c6acac9c1ac4"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:09Z",
+            "message": "Error: ImagePullBackOff",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:54Z",
+                "name": "api-7f8b468b6f-6d7nc.18e9566411d4fd5e",
+                "namespace": "shop",
+                "resourceVersion": "677",
+                "uid": "c371b2dc-97c6-4d21-ab6c-5af718f8ac69"
+            },
+            "reason": "Failed",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 3,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:03:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-7f8b468b6f-6d7nc",
+                "namespace": "shop",
+                "resourceVersion": "665",
+                "uid": "66729d55-0b8e-45ae-ae0e-c6acac9c1ac4"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:28Z",
+            "message": "Pulling image \"nginx:9.99-does-not-exist\"",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:03:48Z",
+                "name": "api-7f8b468b6f-6d7nc.18e9567ea2c31b47",
+                "namespace": "shop",
+                "resourceVersion": "815",
+                "uid": "98a2e013-1e7b-45cb-a998-dfdc4ecb911d"
+            },
+            "reason": "Pulling",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 3,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:03:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-7f8b468b6f-6d7nc",
+                "namespace": "shop",
+                "resourceVersion": "665",
+                "uid": "66729d55-0b8e-45ae-ae0e-c6acac9c1ac4"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:28Z",
+            "message": "Failed to pull image \"nginx:9.99-does-not-exist\": Error response from daemon: failed to resolve reference \"docker.io/library/nginx:9.99-does-not-exist\": docker.io/library/nginx:9.99-does-not-exist: not found",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:03:48Z",
+                "name": "api-7f8b468b6f-6d7nc.18e9567ec13661e1",
+                "namespace": "shop",
+                "resourceVersion": "816",
+                "uid": "ba179663-4058-48f7-8d9c-319cc9ebf683"
+            },
+            "reason": "Failed",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 3,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:03:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-7f8b468b6f-6d7nc",
+                "namespace": "shop",
+                "resourceVersion": "665",
+                "uid": "66729d55-0b8e-45ae-ae0e-c6acac9c1ac4"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:28Z",
+            "message": "Error: ErrImagePull",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:03:48Z",
+                "name": "api-7f8b468b6f-6d7nc.18e9567ec137070e",
+                "namespace": "shop",
+                "resourceVersion": "817",
+                "uid": "64486390-85a1-4f10-a104-7cfa6af52af0"
+            },
+            "reason": "Failed",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 3,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:04:13Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-7f8b468b6f-6d7nc",
+                "namespace": "shop",
+                "resourceVersion": "665",
+                "uid": "66729d55-0b8e-45ae-ae0e-c6acac9c1ac4"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:52Z",
+            "message": "Back-off pulling image \"nginx:9.99-does-not-exist\"",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:04:13Z",
+                "name": "api-7f8b468b6f-6d7nc.18e956846567b8cc",
+                "namespace": "shop",
+                "resourceVersion": "850",
+                "uid": "6c3b90a2-a1c6-4a9f-8f01-9d98f07c2632"
+            },
+            "reason": "BackOff",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 3,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:04:13Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-7f8b468b6f-6d7nc",
+                "namespace": "shop",
+                "resourceVersion": "665",
+                "uid": "66729d55-0b8e-45ae-ae0e-c6acac9c1ac4"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:52Z",
+            "message": "Error: ImagePullBackOff",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:04:13Z",
+                "name": "api-7f8b468b6f-6d7nc.18e95684656815dc",
+                "namespace": "shop",
+                "resourceVersion": "851",
+                "uid": "84d1f024-fa78-4bc2-9ddd-8d56f36751ca"
+            },
+            "reason": "Failed",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:53Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "api-7f8b468b6f",
+                "namespace": "shop",
+                "resourceVersion": "552",
+                "uid": "1062538e-8d44-4ef9-9a1a-cb58252398c2"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:53Z",
+            "message": "Created pod: api-7f8b468b6f-6d7nc",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:53Z",
+                "name": "api-7f8b468b6f.18e95663cfb4807f",
+                "namespace": "shop",
+                "resourceVersion": "557",
+                "uid": "5228324e-7f8d-4c76-b0f2-2e40b59c8e56"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "action": "Binding",
+            "apiVersion": "v1",
+            "eventTime": "2026-11-19T04:01:47.461509Z",
+            "firstTimestamp": null,
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "api-866595b57b-gfxc8",
+                "namespace": "shop",
+                "resourceVersion": "497",
+                "uid": "0b18a680-d8b5-408c-af20-8855e35b0329"
+            },
+            "kind": "Event",
+            "lastTimestamp": null,
+            "message": "Successfully assigned shop/api-866595b57b-gfxc8 to vm",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "name": "api-866595b57b-gfxc8.18e956627b6f14d8",
+                "namespace": "shop",
+                "resourceVersion": "507",
+                "uid": "20266e4e-799c-434a-bf44-a9054f5559ec"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "default-scheduler-vm",
+            "source": {},
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-866595b57b-gfxc8",
+                "namespace": "shop",
+                "resourceVersion": "505",
+                "uid": "0b18a680-d8b5-408c-af20-8855e35b0329"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:48Z",
+            "message": "Pulling image \"nginx:1.27-alpine\"",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:48Z",
+                "name": "api-866595b57b-gfxc8.18e956629f8def4f",
+                "namespace": "shop",
+                "resourceVersion": "516",
+                "uid": "ed4d0bac-37e7-477a-a2ad-38850e9292b1"
+            },
+            "reason": "Pulling",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:51Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-866595b57b-gfxc8",
+                "namespace": "shop",
+                "resourceVersion": "505",
+                "uid": "0b18a680-d8b5-408c-af20-8855e35b0329"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:51Z",
+            "message": "Successfully pulled image \"nginx:1.27-alpine\" in 3.718s (3.718s including waiting). Image size: 73574743 bytes.",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:51Z",
+                "name": "api-866595b57b-gfxc8.18e956637d2d7c40",
+                "namespace": "shop",
+                "resourceVersion": "535",
+                "uid": "ef689cb7-8a97-4264-bd0d-e6145f289e60"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:51Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-866595b57b-gfxc8",
+                "namespace": "shop",
+                "resourceVersion": "505",
+                "uid": "0b18a680-d8b5-408c-af20-8855e35b0329"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:51Z",
+            "message": "Created container: web",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:51Z",
+                "name": "api-866595b57b-gfxc8.18e95663857feaa1",
+                "namespace": "shop",
+                "resourceVersion": "539",
+                "uid": "6b1fc489-a53e-477b-9024-ca26221705fe"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:52Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-866595b57b-gfxc8",
+                "namespace": "shop",
+                "resourceVersion": "505",
+                "uid": "0b18a680-d8b5-408c-af20-8855e35b0329"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:52Z",
+            "message": "Started container web",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:52Z",
+                "name": "api-866595b57b-gfxc8.18e956638b318e84",
+                "namespace": "shop",
+                "resourceVersion": "542",
+                "uid": "30cd002e-37dc-473c-8f8f-5532fe43caf9"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "action": "Binding",
+            "apiVersion": "v1",
+            "eventTime": "2026-11-19T04:01:47.436925Z",
+            "firstTimestamp": null,
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "api-866595b57b-vgvj9",
+                "namespace": "shop",
+                "resourceVersion": "492",
+                "uid": "0cee4627-092f-428e-b482-c51c3dfa13d4"
+            },
+            "kind": "Event",
+            "lastTimestamp": null,
+            "message": "Successfully assigned shop/api-866595b57b-vgvj9 to vm",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "name": "api-866595b57b-vgvj9.18e9566279f7f03b",
+                "namespace": "shop",
+                "resourceVersion": "498",
+                "uid": "be6b3da1-2d70-4b87-856a-514d68166b17"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "default-scheduler-vm",
+            "source": {},
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-866595b57b-vgvj9",
+                "namespace": "shop",
+                "resourceVersion": "494",
+                "uid": "0cee4627-092f-428e-b482-c51c3dfa13d4"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:48Z",
+            "message": "Pulling image \"nginx:1.27-alpine\"",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:48Z",
+                "name": "api-866595b57b-vgvj9.18e95662a0c5e8ca",
+                "namespace": "shop",
+                "resourceVersion": "518",
+                "uid": "fa8a01c2-bbb7-4674-91ff-9c950796462e"
+            },
+            "reason": "Pulling",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:50Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-866595b57b-vgvj9",
+                "namespace": "shop",
+                "resourceVersion": "494",
+                "uid": "0cee4627-092f-428e-b482-c51c3dfa13d4"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:50Z",
+            "message": "Successfully pulled image \"nginx:1.27-alpine\" in 2.831s (2.831s including waiting). Image size: 73574743 bytes.",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:50Z",
+                "name": "api-866595b57b-vgvj9.18e95663498cc2fb",
+                "namespace": "shop",
+                "resourceVersion": "528",
+                "uid": "760f622f-5580-4d16-a997-f60d9cacfcbc"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:50Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-866595b57b-vgvj9",
+                "namespace": "shop",
+                "resourceVersion": "494",
+                "uid": "0cee4627-092f-428e-b482-c51c3dfa13d4"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:50Z",
+            "message": "Created container: web",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:50Z",
+                "name": "api-866595b57b-vgvj9.18e956634e131d44",
+                "namespace": "shop",
+                "resourceVersion": "529",
+                "uid": "237a969c-82a1-4d02-8924-27b761fccb55"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:51Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{web}",
+                "kind": "Pod",
+                "name": "api-866595b57b-vgvj9",
+                "namespace": "shop",
+                "resourceVersion": "494",
+                "uid": "0cee4627-092f-428e-b482-c51c3dfa13d4"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:51Z",
+            "message": "Started container web",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:51Z",
+                "name": "api-866595b57b-vgvj9.18e956635428dc7b",
+                "namespace": "shop",
+                "resourceVersion": "530",
+                "uid": "5db2a866-a334-492f-bd13-35076ac5eece"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:47Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "api-866595b57b",
+                "namespace": "shop",
+                "resourceVersion": "490",
+                "uid": "f7f7aa71-2bd4-42aa-b4db-4521dfa4f130"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:47Z",
+            "message": "Created pod: api-866595b57b-vgvj9",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "name": "api-866595b57b.18e95662794cfb81",
+                "namespace": "shop",
+                "resourceVersion": "500",
+                "uid": "513821b6-8410-431f-84f8-cc0217700158"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:47Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "api-866595b57b",
+                "namespace": "shop",
+                "resourceVersion": "490",
+                "uid": "f7f7aa71-2bd4-42aa-b4db-4521dfa4f130"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:47Z",
+            "message": "Created pod: api-866595b57b-gfxc8",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "name": "api-866595b57b.18e956627a04b957",
+                "namespace": "shop",
+                "resourceVersion": "504",
+                "uid": "0ca4442c-9488-4eb7-80b0-0ad47e6a852f"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:47Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "api",
+                "namespace": "shop",
+                "resourceVersion": "485",
+                "uid": "caa996e4-55f0-4be8-8ed9-6562a8347edb"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:47Z",
+            "message": "Scaled up replica set api-866595b57b from 0 to 2",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "name": "api.18e95662793176c0",
+                "namespace": "shop",
+                "resourceVersion": "496",
+                "uid": "dde79fe1-726f-460a-a413-84935bc8d494"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:53Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "api",
+                "namespace": "shop",
+                "resourceVersion": "551",
+                "uid": "caa996e4-55f0-4be8-8ed9-6562a8347edb"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:53Z",
+            "message": "Scaled up replica set api-7f8b468b6f from 0 to 1",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:53Z",
+                "name": "api.18e95663cde323f2",
+                "namespace": "shop",
+                "resourceVersion": "555",
+                "uid": "880d9515-5cd3-4e67-9e5f-c3fd1e9f9f3f"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "action": "Binding",
+            "apiVersion": "v1",
+            "eventTime": "2026-11-19T04:01:47.403087Z",
+            "firstTimestamp": null,
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "badimage-78cd649c54-9rsp8",
+                "namespace": "shop",
+                "resourceVersion": "482",
+                "uid": "64d944b5-03a8-4443-9bc1-b3a3bb088d94"
+            },
+            "kind": "Event",
+            "lastTimestamp": null,
+            "message": "Successfully assigned shop/badimage-78cd649c54-9rsp8 to vm",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "name": "badimage-78cd649c54-9rsp8.18e9566277f3a7a0",
+                "namespace": "shop",
+                "resourceVersion": "486",
+                "uid": "d1751602-5149-41d1-859b-e841acef17fc"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "default-scheduler-vm",
+            "source": {},
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 4,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "badimage-78cd649c54-9rsp8",
+                "namespace": "shop",
+                "resourceVersion": "484",
+                "uid": "64d944b5-03a8-4443-9bc1-b3a3bb088d94"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:12Z",
+            "message": "Pulling image \"alpine:no-such-tag-xyz\"",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:48Z",
+                "name": "badimage-78cd649c54-9rsp8.18e956629ef108b9",
+                "namespace": "shop",
+                "resourceVersion": "680",
+                "uid": "303d9939-d135-4fc1-9c61-feaa49246f31"
+            },
+            "reason": "Pulling",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 4,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "badimage-78cd649c54-9rsp8",
+                "namespace": "shop",
+                "resourceVersion": "484",
+                "uid": "64d944b5-03a8-4443-9bc1-b3a3bb088d94"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:13Z",
+            "message": "Failed to pull image \"alpine:no-such-tag-xyz\": Error response from daemon: failed to resolve reference \"docker.io/library/alpine:no-such-tag-xyz\": docker.io/library/alpine:no-such-tag-xyz: not found",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:48Z",
+                "name": "badimage-78cd649c54-9rsp8.18e95662c8d7ff5d",
+                "namespace": "shop",
+                "resourceVersion": "681",
+                "uid": "0b5af54f-a2b7-4e1f-ab38-d72f2fd41ed9"
+            },
+            "reason": "Failed",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 4,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "badimage-78cd649c54-9rsp8",
+                "namespace": "shop",
+                "resourceVersion": "484",
+                "uid": "64d944b5-03a8-4443-9bc1-b3a3bb088d94"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:13Z",
+            "message": "Error: ErrImagePull",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:48Z",
+                "name": "badimage-78cd649c54-9rsp8.18e95662c8d8a5ac",
+                "namespace": "shop",
+                "resourceVersion": "682",
+                "uid": "4c2eab72-c62e-46da-893e-1b8b2d909483"
+            },
+            "reason": "Failed",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 5,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:49Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "badimage-78cd649c54-9rsp8",
+                "namespace": "shop",
+                "resourceVersion": "484",
+                "uid": "64d944b5-03a8-4443-9bc1-b3a3bb088d94"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:27Z",
+            "message": "Back-off pulling image \"alpine:no-such-tag-xyz\"",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:49Z",
+                "name": "badimage-78cd649c54-9rsp8.18e95662f83bca02",
+                "namespace": "shop",
+                "resourceVersion": "701",
+                "uid": "d4f5888c-65a3-424e-91c1-4818713d157d"
+            },
+            "reason": "BackOff",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 5,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:49Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "badimage-78cd649c54-9rsp8",
+                "namespace": "shop",
+                "resourceVersion": "484",
+                "uid": "64d944b5-03a8-4443-9bc1-b3a3bb088d94"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:27Z",
+            "message": "Error: ImagePullBackOff",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:49Z",
+                "name": "badimage-78cd649c54-9rsp8.18e95662f83c3b1b",
+                "namespace": "shop",
+                "resourceVersion": "703",
+                "uid": "21da7f2a-642d-4271-a716-b3a4b5ac4ea3"
+            },
+            "reason": "Failed",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 3,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:03:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "badimage-78cd649c54-9rsp8",
+                "namespace": "shop",
+                "resourceVersion": "702",
+                "uid": "64d944b5-03a8-4443-9bc1-b3a3bb088d94"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:31Z",
+            "message": "Pulling image \"alpine:no-such-tag-xyz\"",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:03:48Z",
+                "name": "badimage-78cd649c54-9rsp8.18e9567ea2c1d0e2",
+                "namespace": "shop",
+                "resourceVersion": "820",
+                "uid": "2d8d139b-9d05-4431-8081-673d3d35cf67"
+            },
+            "reason": "Pulling",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 3,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:03:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "badimage-78cd649c54-9rsp8",
+                "namespace": "shop",
+                "resourceVersion": "702",
+                "uid": "64d944b5-03a8-4443-9bc1-b3a3bb088d94"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:31Z",
+            "message": "Failed to pull image \"alpine:no-such-tag-xyz\": Error response from daemon: failed to resolve reference \"docker.io/library/alpine:no-such-tag-xyz\": docker.io/library/alpine:no-such-tag-xyz: not found",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:03:48Z",
+                "name": "badimage-78cd649c54-9rsp8.18e9567ec45fdaeb",
+                "namespace": "shop",
+                "resourceVersion": "824",
+                "uid": "0b266554-3f49-4803-8676-60c19ce4f593"
+            },
+            "reason": "Failed",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 3,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:03:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "badimage-78cd649c54-9rsp8",
+                "namespace": "shop",
+                "resourceVersion": "702",
+                "uid": "64d944b5-03a8-4443-9bc1-b3a3bb088d94"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:31Z",
+            "message": "Error: ErrImagePull",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:03:48Z",
+                "name": "badimage-78cd649c54-9rsp8.18e9567ec4604e1f",
+                "namespace": "shop",
+                "resourceVersion": "825",
+                "uid": "1352c5dc-aa0a-41fc-b3f1-d66e5a4cadd8"
+            },
+            "reason": "Failed",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 2,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:04:19Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "badimage-78cd649c54-9rsp8",
+                "namespace": "shop",
+                "resourceVersion": "702",
+                "uid": "64d944b5-03a8-4443-9bc1-b3a3bb088d94"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:46Z",
+            "message": "Back-off pulling image \"alpine:no-such-tag-xyz\"",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:04:19Z",
+                "name": "badimage-78cd649c54-9rsp8.18e95685cb392550",
+                "namespace": "shop",
+                "resourceVersion": "845",
+                "uid": "75f990e2-3088-4099-9b45-89106b12fe3b"
+            },
+            "reason": "BackOff",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 2,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:04:19Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "badimage-78cd649c54-9rsp8",
+                "namespace": "shop",
+                "resourceVersion": "702",
+                "uid": "64d944b5-03a8-4443-9bc1-b3a3bb088d94"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:46Z",
+            "message": "Error: ImagePullBackOff",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:04:19Z",
+                "name": "badimage-78cd649c54-9rsp8.18e95685cb3962ee",
+                "namespace": "shop",
+                "resourceVersion": "847",
+                "uid": "3a503ef2-1e7c-4dfc-b0f7-a68e5cdc81ee"
+            },
+            "reason": "Failed",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:47Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "badimage-78cd649c54",
+                "namespace": "shop",
+                "resourceVersion": "479",
+                "uid": "9ac14e68-8596-421d-9397-4a51f0a7e6b2"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:47Z",
+            "message": "Created pod: badimage-78cd649c54-9rsp8",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "name": "badimage-78cd649c54.18e9566277cc9865",
+                "namespace": "shop",
+                "resourceVersion": "487",
+                "uid": "8fdb90ed-04ee-405d-bdce-f797bb0be709"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:47Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "badimage",
+                "namespace": "shop",
+                "resourceVersion": "474",
+                "uid": "57764b2f-d2c3-48a8-9521-9144c9d22889"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:47Z",
+            "message": "Scaled up replica set badimage-78cd649c54 from 0 to 1",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "name": "badimage.18e9566276f403b3",
+                "namespace": "shop",
+                "resourceVersion": "481",
+                "uid": "1935ecc9-f66e-4488-8aed-e1a00935ae9f"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "action": "Binding",
+            "apiVersion": "v1",
+            "eventTime": "2026-11-19T04:01:47.384626Z",
+            "firstTimestamp": null,
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "crashy-6849b48b9b-hc25v",
+                "namespace": "shop",
+                "resourceVersion": "472",
+                "uid": "44cd0a16-e927-4516-8a18-4d1771575200"
+            },
+            "kind": "Event",
+            "lastTimestamp": null,
+            "message": "Successfully assigned shop/crashy-6849b48b9b-hc25v to vm",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "name": "crashy-6849b48b9b-hc25v.18e9566276d9ee20",
+                "namespace": "shop",
+                "resourceVersion": "483",
+                "uid": "fa5f1fee-8f91-442f-af8b-4eae5757582d"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "default-scheduler-vm",
+            "source": {},
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "crashy-6849b48b9b-hc25v",
+                "namespace": "shop",
+                "resourceVersion": "476",
+                "uid": "44cd0a16-e927-4516-8a18-4d1771575200"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:48Z",
+            "message": "Pulling image \"alpine:3.20\"",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:48Z",
+                "name": "crashy-6849b48b9b-hc25v.18e95662a01ff516",
+                "namespace": "shop",
+                "resourceVersion": "517",
+                "uid": "15a28b66-901a-4855-87b9-3808d68fa60a"
+            },
+            "reason": "Pulling",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:51Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "crashy-6849b48b9b-hc25v",
+                "namespace": "shop",
+                "resourceVersion": "476",
+                "uid": "44cd0a16-e927-4516-8a18-4d1771575200"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:51Z",
+            "message": "Successfully pulled image \"alpine:3.20\" in 3.814s (3.814s including waiting). Image size: 12102484 bytes.",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:51Z",
+                "name": "crashy-6849b48b9b-hc25v.18e9566383829a44",
+                "namespace": "shop",
+                "resourceVersion": "538",
+                "uid": "590f88ce-e178-4898-bd63-4a11dff47d44"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 5,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:51Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "crashy-6849b48b9b-hc25v",
+                "namespace": "shop",
+                "resourceVersion": "476",
+                "uid": "44cd0a16-e927-4516-8a18-4d1771575200"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:22Z",
+            "message": "Created container: app",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:51Z",
+                "name": "crashy-6849b48b9b-hc25v.18e9566388f52db7",
+                "namespace": "shop",
+                "resourceVersion": "688",
+                "uid": "b956a9fd-a29c-4933-a331-f8852ae4efdf"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 5,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:52Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "crashy-6849b48b9b-hc25v",
+                "namespace": "shop",
+                "resourceVersion": "476",
+                "uid": "44cd0a16-e927-4516-8a18-4d1771575200"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:22Z",
+            "message": "Started container app",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:52Z",
+                "name": "crashy-6849b48b9b-hc25v.18e956638f4fefdf",
+                "namespace": "shop",
+                "resourceVersion": "689",
+                "uid": "3f212f36-4b3f-4289-838a-7f8aae1e0f21"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 4,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:53Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "crashy-6849b48b9b-hc25v",
+                "namespace": "shop",
+                "resourceVersion": "476",
+                "uid": "44cd0a16-e927-4516-8a18-4d1771575200"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:22Z",
+            "message": "Container image \"alpine:3.20\" already present on machine",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:53Z",
+                "name": "crashy-6849b48b9b-hc25v.18e95663cb1aea28",
+                "namespace": "shop",
+                "resourceVersion": "687",
+                "uid": "afc609e1-86a5-4634-91a6-69546a76b6df"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 8,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:54Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "crashy-6849b48b9b-hc25v",
+                "namespace": "shop",
+                "resourceVersion": "476",
+                "uid": "44cd0a16-e927-4516-8a18-4d1771575200"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:22Z",
+            "message": "Back-off restarting failed container app in pod crashy-6849b48b9b-hc25v_shop(44cd0a16-e927-4516-8a18-4d1771575200)",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:54Z",
+                "name": "crashy-6849b48b9b-hc25v.18e9566417d12bc7",
+                "namespace": "shop",
+                "resourceVersion": "690",
+                "uid": "9e568093-bbe9-4dc9-a8ed-c6087991e91b"
+            },
+            "reason": "BackOff",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 3,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:03:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "crashy-6849b48b9b-hc25v",
+                "namespace": "shop",
+                "resourceVersion": "691",
+                "uid": "44cd0a16-e927-4516-8a18-4d1771575200"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:31Z",
+            "message": "Container image \"alpine:3.20\" already present on machine",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:03:48Z",
+                "name": "crashy-6849b48b9b-hc25v.18e9567ea4c68491",
+                "namespace": "shop",
+                "resourceVersion": "821",
+                "uid": "1451a6b5-2c1e-477e-b37a-bd3a4be77230"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 3,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:03:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "crashy-6849b48b9b-hc25v",
+                "namespace": "shop",
+                "resourceVersion": "691",
+                "uid": "44cd0a16-e927-4516-8a18-4d1771575200"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:31Z",
+            "message": "Created container: app",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:03:48Z",
+                "name": "crashy-6849b48b9b-hc25v.18e9567eab4acc0b",
+                "namespace": "shop",
+                "resourceVersion": "822",
+                "uid": "48a0673c-fc80-4e50-913b-e3c0abb0cf91"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 3,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:03:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "crashy-6849b48b9b-hc25v",
+                "namespace": "shop",
+                "resourceVersion": "691",
+                "uid": "44cd0a16-e927-4516-8a18-4d1771575200"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:31Z",
+            "message": "Started container app",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:03:48Z",
+                "name": "crashy-6849b48b9b-hc25v.18e9567eb149fb0b",
+                "namespace": "shop",
+                "resourceVersion": "823",
+                "uid": "d2695eb7-79cd-4552-9722-3d857d4dedaf"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 5,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:03:49Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{app}",
+                "kind": "Pod",
+                "name": "crashy-6849b48b9b-hc25v",
+                "namespace": "shop",
+                "resourceVersion": "691",
+                "uid": "44cd0a16-e927-4516-8a18-4d1771575200"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:42Z",
+            "message": "Back-off restarting failed container app in pod crashy-6849b48b9b-hc25v_shop(44cd0a16-e927-4516-8a18-4d1771575200)",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:03:49Z",
+                "name": "crashy-6849b48b9b-hc25v.18e9567ed14499b2",
+                "namespace": "shop",
+                "resourceVersion": "839",
+                "uid": "6bcf2b4a-3882-4a39-8900-5fc846e8878f"
+            },
+            "reason": "BackOff",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:47Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "crashy-6849b48b9b",
+                "namespace": "shop",
+                "resourceVersion": "468",
+                "uid": "0828be7e-2516-4889-9e44-d5d74c2353a1"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:47Z",
+            "message": "Created pod: crashy-6849b48b9b-hc25v",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "name": "crashy-6849b48b9b.18e95662764b76a5",
+                "namespace": "shop",
+                "resourceVersion": "477",
+                "uid": "f681dc1f-2d3f-4798-8a62-47fd566d9c27"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:47Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "crashy",
+                "namespace": "shop",
+                "resourceVersion": "462",
+                "uid": "6c6c2136-bc40-4c8c-a3d4-5d11067d40e7"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:47Z",
+            "message": "Scaled up replica set crashy-6849b48b9b from 0 to 1",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "name": "crashy.18e9566275c30a83",
+                "namespace": "shop",
+                "resourceVersion": "469",
+                "uid": "f36933b1-cefe-4894-8af2-f558593d4c1f"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "action": "Binding",
+            "apiVersion": "v1",
+            "eventTime": "2026-11-19T04:01:47.351906Z",
+            "firstTimestamp": null,
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "oom-8dff994cd-wvb8k",
+                "namespace": "shop",
+                "resourceVersion": "461",
+                "uid": "e20036c5-8369-4498-bfc0-d7189088e87a"
+            },
+            "kind": "Event",
+            "lastTimestamp": null,
+            "message": "Successfully assigned shop/oom-8dff994cd-wvb8k to vm",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "name": "oom-8dff994cd-wvb8k.18e9566274e6ad88",
+                "namespace": "shop",
+                "resourceVersion": "467",
+                "uid": "ad88db31-ddfe-4457-901b-143f7d564353"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "default-scheduler-vm",
+            "source": {},
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:47Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{worker}",
+                "kind": "Pod",
+                "name": "oom-8dff994cd-wvb8k",
+                "namespace": "shop",
+                "resourceVersion": "465",
+                "uid": "e20036c5-8369-4498-bfc0-d7189088e87a"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:47Z",
+            "message": "Pulling image \"alpine:3.20\"",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "name": "oom-8dff994cd-wvb8k.18e9566297b0c5c2",
+                "namespace": "shop",
+                "resourceVersion": "514",
+                "uid": "8894550a-051f-4eb2-8900-7254ba281782"
+            },
+            "reason": "Pulling",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:50Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{worker}",
+                "kind": "Pod",
+                "name": "oom-8dff994cd-wvb8k",
+                "namespace": "shop",
+                "resourceVersion": "465",
+                "uid": "e20036c5-8369-4498-bfc0-d7189088e87a"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:50Z",
+            "message": "Successfully pulled image \"alpine:3.20\" in 2.621s (2.621s including waiting). Image size: 12102484 bytes.",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:50Z",
+                "name": "oom-8dff994cd-wvb8k.18e9566333f4521b",
+                "namespace": "shop",
+                "resourceVersion": "524",
+                "uid": "ce33893e-3eeb-48ef-a8e1-366a7b9965e4"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 5,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:50Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{worker}",
+                "kind": "Pod",
+                "name": "oom-8dff994cd-wvb8k",
+                "namespace": "shop",
+                "resourceVersion": "465",
+                "uid": "e20036c5-8369-4498-bfc0-d7189088e87a"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:24Z",
+            "message": "Created container: worker",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:50Z",
+                "name": "oom-8dff994cd-wvb8k.18e956633eb16c3f",
+                "namespace": "shop",
+                "resourceVersion": "695",
+                "uid": "4ade4da6-ebd5-4d94-b678-1f647dcb9679"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 5,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:50Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{worker}",
+                "kind": "Pod",
+                "name": "oom-8dff994cd-wvb8k",
+                "namespace": "shop",
+                "resourceVersion": "465",
+                "uid": "e20036c5-8369-4498-bfc0-d7189088e87a"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:24Z",
+            "message": "Started container worker",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:50Z",
+                "name": "oom-8dff994cd-wvb8k.18e95663447f0686",
+                "namespace": "shop",
+                "resourceVersion": "696",
+                "uid": "901e03c6-d4ea-4be4-acaf-c65e1649f1f6"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 4,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:51Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{worker}",
+                "kind": "Pod",
+                "name": "oom-8dff994cd-wvb8k",
+                "namespace": "shop",
+                "resourceVersion": "465",
+                "uid": "e20036c5-8369-4498-bfc0-d7189088e87a"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:24Z",
+            "message": "Container image \"alpine:3.20\" already present on machine",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:51Z",
+                "name": "oom-8dff994cd-wvb8k.18e95663833bd374",
+                "namespace": "shop",
+                "resourceVersion": "694",
+                "uid": "6cd08cd6-1c99-40c8-9312-2c0f19fb9c07"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 9,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:53Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{worker}",
+                "kind": "Pod",
+                "name": "oom-8dff994cd-wvb8k",
+                "namespace": "shop",
+                "resourceVersion": "465",
+                "uid": "e20036c5-8369-4498-bfc0-d7189088e87a"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:03:24Z",
+            "message": "Back-off restarting failed container worker in pod oom-8dff994cd-wvb8k_shop(e20036c5-8369-4498-bfc0-d7189088e87a)",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:53Z",
+                "name": "oom-8dff994cd-wvb8k.18e95663d27be5f3",
+                "namespace": "shop",
+                "resourceVersion": "697",
+                "uid": "30e4e219-a733-43f1-8079-33a04716c6bb"
+            },
+            "reason": "BackOff",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 3,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:03:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{worker}",
+                "kind": "Pod",
+                "name": "oom-8dff994cd-wvb8k",
+                "namespace": "shop",
+                "resourceVersion": "698",
+                "uid": "e20036c5-8369-4498-bfc0-d7189088e87a"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:32Z",
+            "message": "Container image \"alpine:3.20\" already present on machine",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:03:48Z",
+                "name": "oom-8dff994cd-wvb8k.18e9567ea4c65b19",
+                "namespace": "shop",
+                "resourceVersion": "828",
+                "uid": "55194af5-703e-46b2-b9e5-0e7a582531cf"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 3,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:03:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{worker}",
+                "kind": "Pod",
+                "name": "oom-8dff994cd-wvb8k",
+                "namespace": "shop",
+                "resourceVersion": "698",
+                "uid": "e20036c5-8369-4498-bfc0-d7189088e87a"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:32Z",
+            "message": "Created container: worker",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:03:48Z",
+                "name": "oom-8dff994cd-wvb8k.18e9567eab31a9d0",
+                "namespace": "shop",
+                "resourceVersion": "829",
+                "uid": "1a942a48-c988-47c8-a0b9-3cd6f5f0a7c3"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 3,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:03:48Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{worker}",
+                "kind": "Pod",
+                "name": "oom-8dff994cd-wvb8k",
+                "namespace": "shop",
+                "resourceVersion": "698",
+                "uid": "e20036c5-8369-4498-bfc0-d7189088e87a"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:32Z",
+            "message": "Started container worker",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:03:48Z",
+                "name": "oom-8dff994cd-wvb8k.18e9567eb10c1197",
+                "namespace": "shop",
+                "resourceVersion": "830",
+                "uid": "55456d3c-2ab9-42d3-a6fb-717774643dc0"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 5,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:03:49Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{worker}",
+                "kind": "Pod",
+                "name": "oom-8dff994cd-wvb8k",
+                "namespace": "shop",
+                "resourceVersion": "698",
+                "uid": "e20036c5-8369-4498-bfc0-d7189088e87a"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:04:45Z",
+            "message": "Back-off restarting failed container worker in pod oom-8dff994cd-wvb8k_shop(e20036c5-8369-4498-bfc0-d7189088e87a)",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:03:49Z",
+                "name": "oom-8dff994cd-wvb8k.18e9567ed6f52d7e",
+                "namespace": "shop",
+                "resourceVersion": "841",
+                "uid": "477f8c9f-fee3-4d2f-a047-3eafd9b5737b"
+            },
+            "reason": "BackOff",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm",
+            "source": {
+                "component": "kubelet",
+                "host": "vm"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:47Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "oom-8dff994cd",
+                "namespace": "shop",
+                "resourceVersion": "458",
+                "uid": "72b66067-5307-4ea1-a826-cd8d05f08a00"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:47Z",
+            "message": "Created pod: oom-8dff994cd-wvb8k",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "name": "oom-8dff994cd.18e956627483fc2d",
+                "namespace": "shop",
+                "resourceVersion": "463",
+                "uid": "7ba58169-4978-494b-b02c-4c702cb46362"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-11-19T04:01:47Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "oom",
+                "namespace": "shop",
+                "resourceVersion": "457",
+                "uid": "cda15af9-1876-4543-8d3e-a9a1a082aee7"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-11-19T04:01:47Z",
+            "message": "Scaled up replica set oom-8dff994cd from 0 to 1",
+            "metadata": {
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "name": "oom.18e9566274087412",
+                "namespace": "shop",
+                "resourceVersion": "460",
+                "uid": "7c49c81c-77c8-409a-bb6b-514f5dee0641"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}

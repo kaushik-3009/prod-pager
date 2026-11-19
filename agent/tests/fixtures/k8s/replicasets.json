@@ -1,0 +1,432 @@
+{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "apps/v1",
+            "kind": "ReplicaSet",
+            "metadata": {
+                "annotations": {
+                    "deployment.kubernetes.io/desired-replicas": "2",
+                    "deployment.kubernetes.io/max-replicas": "3",
+                    "deployment.kubernetes.io/revision": "2",
+                    "kubernetes.io/change-cause": "v2 bump nginx"
+                },
+                "creationTimestamp": "2026-11-19T04:01:53Z",
+                "generation": 1,
+                "labels": {
+                    "app": "api",
+                    "pod-template-hash": "7f8b468b6f"
+                },
+                "name": "api-7f8b468b6f",
+                "namespace": "shop",
+                "ownerReferences": [
+                    {
+                        "apiVersion": "apps/v1",
+                        "blockOwnerDeletion": true,
+                        "controller": true,
+                        "kind": "Deployment",
+                        "name": "api",
+                        "uid": "caa996e4-55f0-4be8-8ed9-6562a8347edb"
+                    }
+                ],
+                "resourceVersion": "565",
+                "uid": "1062538e-8d44-4ef9-9a1a-cb58252398c2"
+            },
+            "spec": {
+                "replicas": 1,
+                "selector": {
+                    "matchLabels": {
+                        "app": "api",
+                        "pod-template-hash": "7f8b468b6f"
+                    }
+                },
+                "template": {
+                    "metadata": {
+                        "labels": {
+                            "app": "api",
+                            "pod-template-hash": "7f8b468b6f"
+                        }
+                    },
+                    "spec": {
+                        "containers": [
+                            {
+                                "env": [
+                                    {
+                                        "name": "MODE",
+                                        "value": "production"
+                                    },
+                                    {
+                                        "name": "DB_PASSWORD",
+                                        "valueFrom": {
+                                            "secretKeyRef": {
+                                                "key": "password",
+                                                "name": "db"
+                                            }
+                                        }
+                                    }
+                                ],
+                                "image": "nginx:9.99-does-not-exist",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "web",
+                                "readinessProbe": {
+                                    "failureThreshold": 3,
+                                    "httpGet": {
+                                        "path": "/",
+                                        "port": 80,
+                                        "scheme": "HTTP"
+                                    },
+                                    "periodSeconds": 5,
+                                    "successThreshold": 1,
+                                    "timeoutSeconds": 1
+                                },
+                                "resources": {},
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File"
+                            }
+                        ],
+                        "dnsPolicy": "ClusterFirst",
+                        "restartPolicy": "Always",
+                        "schedulerName": "default-scheduler",
+                        "securityContext": {},
+                        "terminationGracePeriodSeconds": 30
+                    }
+                }
+            },
+            "status": {
+                "fullyLabeledReplicas": 1,
+                "observedGeneration": 1,
+                "replicas": 1
+            }
+        },
+        {
+            "apiVersion": "apps/v1",
+            "kind": "ReplicaSet",
+            "metadata": {
+                "annotations": {
+                    "deployment.kubernetes.io/desired-replicas": "2",
+                    "deployment.kubernetes.io/max-replicas": "3",
+                    "deployment.kubernetes.io/revision": "1",
+                    "kubernetes.io/change-cause": "v1 initial"
+                },
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "generation": 1,
+                "labels": {
+                    "app": "api",
+                    "pod-template-hash": "866595b57b"
+                },
+                "name": "api-866595b57b",
+                "namespace": "shop",
+                "ownerReferences": [
+                    {
+                        "apiVersion": "apps/v1",
+                        "blockOwnerDeletion": true,
+                        "controller": true,
+                        "kind": "Deployment",
+                        "name": "api",
+                        "uid": "caa996e4-55f0-4be8-8ed9-6562a8347edb"
+                    }
+                ],
+                "resourceVersion": "770",
+                "uid": "f7f7aa71-2bd4-42aa-b4db-4521dfa4f130"
+            },
+            "spec": {
+                "replicas": 2,
+                "selector": {
+                    "matchLabels": {
+                        "app": "api",
+                        "pod-template-hash": "866595b57b"
+                    }
+                },
+                "template": {
+                    "metadata": {
+                        "labels": {
+                            "app": "api",
+                            "pod-template-hash": "866595b57b"
+                        }
+                    },
+                    "spec": {
+                        "containers": [
+                            {
+                                "env": [
+                                    {
+                                        "name": "MODE",
+                                        "value": "production"
+                                    },
+                                    {
+                                        "name": "DB_PASSWORD",
+                                        "valueFrom": {
+                                            "secretKeyRef": {
+                                                "key": "password",
+                                                "name": "db"
+                                            }
+                                        }
+                                    }
+                                ],
+                                "image": "nginx:1.27-alpine",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "web",
+                                "readinessProbe": {
+                                    "failureThreshold": 3,
+                                    "httpGet": {
+                                        "path": "/",
+                                        "port": 80,
+                                        "scheme": "HTTP"
+                                    },
+                                    "periodSeconds": 5,
+                                    "successThreshold": 1,
+                                    "timeoutSeconds": 1
+                                },
+                                "resources": {},
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File"
+                            }
+                        ],
+                        "dnsPolicy": "ClusterFirst",
+                        "restartPolicy": "Always",
+                        "schedulerName": "default-scheduler",
+                        "securityContext": {},
+                        "terminationGracePeriodSeconds": 30
+                    }
+                }
+            },
+            "status": {
+                "availableReplicas": 2,
+                "fullyLabeledReplicas": 2,
+                "observedGeneration": 1,
+                "readyReplicas": 2,
+                "replicas": 2
+            }
+        },
+        {
+            "apiVersion": "apps/v1",
+            "kind": "ReplicaSet",
+            "metadata": {
+                "annotations": {
+                    "deployment.kubernetes.io/desired-replicas": "1",
+                    "deployment.kubernetes.io/max-replicas": "2",
+                    "deployment.kubernetes.io/revision": "1"
+                },
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "generation": 1,
+                "labels": {
+                    "app": "badimage",
+                    "pod-template-hash": "78cd649c54"
+                },
+                "name": "badimage-78cd649c54",
+                "namespace": "shop",
+                "ownerReferences": [
+                    {
+                        "apiVersion": "apps/v1",
+                        "blockOwnerDeletion": true,
+                        "controller": true,
+                        "kind": "Deployment",
+                        "name": "badimage",
+                        "uid": "57764b2f-d2c3-48a8-9521-9144c9d22889"
+                    }
+                ],
+                "resourceVersion": "503",
+                "uid": "9ac14e68-8596-421d-9397-4a51f0a7e6b2"
+            },
+            "spec": {
+                "replicas": 1,
+                "selector": {
+                    "matchLabels": {
+                        "app": "badimage",
+                        "pod-template-hash": "78cd649c54"
+                    }
+                },
+                "template": {
+                    "metadata": {
+                        "labels": {
+                            "app": "badimage",
+                            "pod-template-hash": "78cd649c54"
+                        }
+                    },
+                    "spec": {
+                        "containers": [
+                            {
+                                "image": "alpine:no-such-tag-xyz",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "app",
+                                "resources": {},
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File"
+                            }
+                        ],
+                        "dnsPolicy": "ClusterFirst",
+                        "restartPolicy": "Always",
+                        "schedulerName": "default-scheduler",
+                        "securityContext": {},
+                        "terminationGracePeriodSeconds": 30
+                    }
+                }
+            },
+            "status": {
+                "fullyLabeledReplicas": 1,
+                "observedGeneration": 1,
+                "replicas": 1
+            }
+        },
+        {
+            "apiVersion": "apps/v1",
+            "kind": "ReplicaSet",
+            "metadata": {
+                "annotations": {
+                    "deployment.kubernetes.io/desired-replicas": "1",
+                    "deployment.kubernetes.io/max-replicas": "2",
+                    "deployment.kubernetes.io/revision": "1"
+                },
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "generation": 1,
+                "labels": {
+                    "app": "crashy",
+                    "pod-template-hash": "6849b48b9b"
+                },
+                "name": "crashy-6849b48b9b",
+                "namespace": "shop",
+                "ownerReferences": [
+                    {
+                        "apiVersion": "apps/v1",
+                        "blockOwnerDeletion": true,
+                        "controller": true,
+                        "kind": "Deployment",
+                        "name": "crashy",
+                        "uid": "6c6c2136-bc40-4c8c-a3d4-5d11067d40e7"
+                    }
+                ],
+                "resourceVersion": "493",
+                "uid": "0828be7e-2516-4889-9e44-d5d74c2353a1"
+            },
+            "spec": {
+                "replicas": 1,
+                "selector": {
+                    "matchLabels": {
+                        "app": "crashy",
+                        "pod-template-hash": "6849b48b9b"
+                    }
+                },
+                "template": {
+                    "metadata": {
+                        "labels": {
+                            "app": "crashy",
+                            "pod-template-hash": "6849b48b9b"
+                        }
+                    },
+                    "spec": {
+                        "containers": [
+                            {
+                                "command": [
+                                    "sh",
+                                    "-c",
+                                    "echo starting; echo 'fatal: DATABASE_URL is not set' \u003e\u00262; exit 3"
+                                ],
+                                "image": "alpine:3.20",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "app",
+                                "resources": {},
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File"
+                            }
+                        ],
+                        "dnsPolicy": "ClusterFirst",
+                        "restartPolicy": "Always",
+                        "schedulerName": "default-scheduler",
+                        "securityContext": {},
+                        "terminationGracePeriodSeconds": 30
+                    }
+                }
+            },
+            "status": {
+                "fullyLabeledReplicas": 1,
+                "observedGeneration": 1,
+                "replicas": 1
+            }
+        },
+        {
+            "apiVersion": "apps/v1",
+            "kind": "ReplicaSet",
+            "metadata": {
+                "annotations": {
+                    "deployment.kubernetes.io/desired-replicas": "1",
+                    "deployment.kubernetes.io/max-replicas": "2",
+                    "deployment.kubernetes.io/revision": "1"
+                },
+                "creationTimestamp": "2026-11-19T04:01:47Z",
+                "generation": 1,
+                "labels": {
+                    "app": "oom",
+                    "pod-template-hash": "8dff994cd"
+                },
+                "name": "oom-8dff994cd",
+                "namespace": "shop",
+                "ownerReferences": [
+                    {
+                        "apiVersion": "apps/v1",
+                        "blockOwnerDeletion": true,
+                        "controller": true,
+                        "kind": "Deployment",
+                        "name": "oom",
+                        "uid": "cda15af9-1876-4543-8d3e-a9a1a082aee7"
+                    }
+                ],
+                "resourceVersion": "639",
+                "uid": "72b66067-5307-4ea1-a826-cd8d05f08a00"
+            },
+            "spec": {
+                "replicas": 1,
+                "selector": {
+                    "matchLabels": {
+                        "app": "oom",
+                        "pod-template-hash": "8dff994cd"
+                    }
+                },
+                "template": {
+                    "metadata": {
+                        "labels": {
+                            "app": "oom",
+                            "pod-template-hash": "8dff994cd"
+                        }
+                    },
+                    "spec": {
+                        "containers": [
+                            {
+                                "command": [
+                                    "sh",
+                                    "-c",
+                                    "echo loading cache; tail /dev/zero"
+                                ],
+                                "image": "alpine:3.20",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "worker",
+                                "resources": {
+                                    "limits": {
+                                        "memory": "32Mi"
+                                    },
+                                    "requests": {
+                                        "memory": "16Mi"
+                                    }
+                                },
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File"
+                            }
+                        ],
+                        "dnsPolicy": "ClusterFirst",
+                        "restartPolicy": "Always",
+                        "schedulerName": "default-scheduler",
+                        "securityContext": {},
+                        "terminationGracePeriodSeconds": 30
+                    }
+                }
+            },
+            "status": {
+                "fullyLabeledReplicas": 1,
+                "observedGeneration": 1,
+                "replicas": 1
+            }
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}

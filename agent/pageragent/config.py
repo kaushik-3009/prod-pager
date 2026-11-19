@@ -25,6 +25,9 @@ agent runs exactly as in the benchmark lab (`lab_config()`).
     url_env = "PAGER_REDIS_URL"
     [sources.docker]
     compose_project = "shop"
+    [sources.kubernetes]           # through kubectl; use a read-only role
+    context = "prod"
+    argocd_namespace = "argocd"    # optional: read Argo CD sync history
     [sources.runbooks]
     dir = "runbooks"
 
@@ -75,6 +78,21 @@ class Tempo:
 
 
 @dataclass(frozen=True)
+class Kubernetes:
+    kubeconfig: str | None = None  # default: kubectl's own (KUBECONFIG or ~/.kube/config)
+    context: str | None = None
+    argocd_namespace: str | None = None  # set to read Argo CD Applications
+
+    def base(self) -> list[str]:
+        argv = ["kubectl"]
+        if self.kubeconfig:
+            argv += ["--kubeconfig", self.kubeconfig]
+        if self.context:
+            argv += ["--context", self.context]
+        return argv
+
+
+@dataclass(frozen=True)
 class Sources:
     prometheus: Prometheus | None = None
     loki: Loki | None = None
@@ -84,6 +102,7 @@ class Sources:
     compose_project: str | None = None
     runbooks_dir: str | None = None
     change_ledger: bool = False  # the lab's deploy/flag tables in Postgres (recent_changes, feature_flags)
+    kubernetes: Kubernetes | None = None
 
 
 @dataclass(frozen=True)
@@ -186,6 +205,7 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
     tempo = _table(src, "tempo", "sources.")
     pg = _table(src, "postgres", "sources.")
     rd = _table(src, "redis", "sources.")
+    k8s = _table(src, "kubernetes", "sources.")
     sources = Sources(
         prometheus=Prometheus(
             _url(_str(prom, "url", "sources.prometheus."), "sources.prometheus.url"),
@@ -205,6 +225,13 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
         compose_project=_str(_table(src, "docker", "sources."), "compose_project", "sources.docker."),
         runbooks_dir=_str(_table(src, "runbooks", "sources."), "dir", "sources.runbooks."),
         change_ledger=bool(pg.get("change_ledger", False)),
+        kubernetes=Kubernetes(
+            kubeconfig=_str(k8s, "kubeconfig", "sources.kubernetes."),
+            context=_str(k8s, "context", "sources.kubernetes."),
+            argocd_namespace=_str(k8s, "argocd_namespace", "sources.kubernetes."),
+        )
+        if "kubernetes" in src
+        else None,
     )
     for where, lab in (
         ("sources.prometheus.service_label", sources.prometheus and sources.prometheus.service_label),

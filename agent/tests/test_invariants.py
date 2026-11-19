@@ -36,9 +36,9 @@ def test_agent_never_imports_bench() -> None:
 
 def test_registry_offers_exactly_the_read_only_allowlist() -> None:
     """I1: the registry offers only reviewed read-only tools, and refuses anything else."""
-    assert {t.name for t in registry.build_tools(Endpoints())} == registry.READ_ONLY_TOOLS
+    assert {t.name for t in registry.build_tools(Endpoints())} == registry.LAB_TOOLS
     without = {t.name for t in registry.build_tools(Endpoints(), runbooks=False)}
-    assert without == {n for n in registry.READ_ONLY_TOOLS if not n.startswith("runbook_")}
+    assert without == {n for n in registry.LAB_TOOLS if not n.startswith("runbook_")}
 
 
 def test_registry_rejects_a_tool_not_on_the_allowlist(monkeypatch: pytest.MonkeyPatch) -> None:

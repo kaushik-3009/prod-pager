@@ -89,6 +89,8 @@ _SOURCE_NAMES = {
     "change_ledger": "the deploy and feature-flag ledger",
     "docker": "container state",
     "redis": "Redis streams",
+    "kubernetes": "Kubernetes (pods, events, rollouts, logs)",
+    "argocd": "Argo CD deploy history",
     "runbooks": "runbooks",
 }
 
