@@ -120,19 +120,16 @@ model spend across all studies was $4.25 (E14, E24, E26–E28).
 
 ## How it works
 
-```mermaid
-flowchart LR
-    k6["k6 load"] --> sut["7 Go services<br/>behind a gateway"]
-    bench["pagerbench<br/>fault + decoy changes"] -. injects .-> sut
-    sut --> obs[("Prometheus · Loki · Tempo")]
-    obs --> alert{{"SLO burn-rate alert"}}
-    alert --> agent["pageragent<br/>LLM ⇄ 16 read-only tools"]
-    agent -- reads --> obs
-    agent -- reads --> data[("Postgres · Redis<br/>deploy and flag ledger<br/>runbooks")]
-    agent --> report["Report with cited evidence<br/>E1, E2, …"]
-    report --> score["Scored offline<br/>against ground truth"]
-    report --> ops["pagerops<br/>human-approved rollback"]
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/arch-flow-dark.png">
+    <img alt="Fault injected (26 faults plus decoys), SLO burn-rate alert, Pager investigates with 16 read-only tools, cited report with citations checked, then scored against ground truth and sent for human approval before any rollback" src="docs/img/arch-flow-light.png" width="900">
+  </picture>
+</p>
+
+In the lab, k6 drives load through seven Go services on Postgres and Redis,
+observed by Prometheus, Loki and Tempo; `pagerbench` injects the fault,
+`pageragent` investigates, and `pagerops` runs a rollback only after approval.
 
 Each incident: reset the lab, start load, pass a health gate, inject a fault
 (plus decoy changes), wait for the page, run every agent configuration against
@@ -189,15 +186,12 @@ make typecheck
 
 ## Run Pager on your own system
 
-```mermaid
-flowchart LR
-    src["Alertmanager · Grafana<br/>PagerDuty · Opsgenie · Datadog"] --> people(["On-call people"])
-    src -- webhook --> pager["pager serve"]
-    pager -- read-only --> sys[("Metrics: Prometheus, VictoriaMetrics<br/>Logs: Loki, Elasticsearch, OpenSearch<br/>Traces: Tempo, Jaeger, Zipkin<br/>Kubernetes, Argo CD, Postgres, Redis")]
-    pager <--> model["Any OpenAI-compatible model<br/>hosted or local"]
-    pager -- cited report --> out["Slack · Mattermost · Teams · Discord · ntfy · email<br/>GitHub · Gitea · Jira issues · PagerDuty notes"]
-    out --> people
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/arch-stack-dark.png">
+    <img alt="Alerts in from Alertmanager, Grafana, PagerDuty, Opsgenie or Datadog go to pager serve, which reads metrics, logs, traces, Kubernetes, Argo CD, Postgres and Redis without writing, and posts reports to chat, ntfy, email, issue trackers or PagerDuty. Dashed items are built from vendor documentation and not yet run against the live service." src="docs/img/arch-stack-light.png" width="900">
+  </picture>
+</p>
 
 Point Pager at your own Prometheus, Loki, Tempo, Postgres or Redis with one
 config file, then send it your alerts ([integrations](docs/INTEGRATIONS.md)):
