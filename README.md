@@ -1,10 +1,34 @@
-# Pager
+<h1 align="center">Pager</h1>
 
-An LLM on-call agent, and the fault-injection benchmark used to measure it.
+<p align="center">
+  <b>An LLM on-call agent that shows its work, and the fault-injection benchmark used to measure it.</b>
+</p>
 
-**[Live site](https://prod-pager.vercel.app)** · **[Case study](https://prod-pager.vercel.app/case-study)** ·
-[Results](docs/RESULTS.md) · [Design](docs/DESIGN.md) · [Evidence ledger](docs/EVIDENCE.md) ·
-[Decisions](docs/adr/README.md)
+<p align="center">
+  <img alt="Version 0.4.0" src="https://img.shields.io/badge/version-0.4.0-e8571e">
+  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2f6f4f">
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3a6ea5">
+  <img alt="Go lab" src="https://img.shields.io/badge/lab-Go-00add8">
+  <img alt="Read-only tools" src="https://img.shields.io/badge/tools-read--only-555">
+</p>
+
+<p align="center">
+  <a href="https://prod-pager.vercel.app"><b>Live site</b></a> ·
+  <a href="https://prod-pager.vercel.app/case-study"><b>Case study</b></a> ·
+  <a href="docs/RESULTS.md">Results</a> ·
+  <a href="docs/DESIGN.md">Design</a> ·
+  <a href="docs/EVIDENCE.md">Evidence ledger</a> ·
+  <a href="docs/adr/README.md">Decisions</a>
+</p>
+
+<p align="center">
+  <a href="https://prod-pager.vercel.app">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/img/hero-dark.png">
+      <img alt="Pager's project page: an alert, the recent deploys it checked, the root cause with evidence ids, and a proposed rollback waiting for a human" src="docs/img/hero-light.png" width="900">
+    </picture>
+  </a>
+</p>
 
 - **Measured on live faults, not a quiz:** 26 injectable faults with known root causes in a
   seven-service Go lab with metrics, logs, traces and SLO alerts; agents are scored offline
@@ -96,16 +120,18 @@ model spend across all studies was $4.25 (E14, E24, E26–E28).
 
 ## How it works
 
-```
-k6 load ─▶ 7 Go services ─▶ Prometheus / Loki / Tempo ─▶ SLO burn-rate alert
-                ▲                                              │
-     fault injected by pagerbench                              ▼
-                                         pageragent: LLM ⇄ 16 read-only tools
-                                                    │
-                                     report with cited evidence (E1, E2, …)
-                                                    │
-                          scored offline against ground truth; optional
-                          human-approved rollback via pagerops
+```mermaid
+flowchart LR
+    k6["k6 load"] --> sut["7 Go services<br/>behind a gateway"]
+    bench["pagerbench<br/>fault + decoy changes"] -. injects .-> sut
+    sut --> obs[("Prometheus · Loki · Tempo")]
+    obs --> alert{{"SLO burn-rate alert"}}
+    alert --> agent["pageragent<br/>LLM ⇄ 16 read-only tools"]
+    agent -- reads --> obs
+    agent -- reads --> data[("Postgres · Redis<br/>deploy and flag ledger<br/>runbooks")]
+    agent --> report["Report with cited evidence<br/>E1, E2, …"]
+    report --> score["Scored offline<br/>against ground truth"]
+    report --> ops["pagerops<br/>human-approved rollback"]
 ```
 
 Each incident: reset the lab, start load, pass a health gate, inject a fault
@@ -113,6 +139,15 @@ Each incident: reset the lab, start load, pass a health gate, inject a fault
 the same live fault, revert. Ground truth is written only after the
 investigations finish. See [DESIGN.md](docs/DESIGN.md), and
 [EXAMPLE.md](docs/EXAMPLE.md) for one investigation from alert to score.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/demo-dark.png">
+    <img alt="A recorded investigation in five steps: the page fires, Pager looks around, two suspect deploys, the evidence picks one, and a cited report. The evidence panel shows the two deploys it compared." src="docs/img/demo-light.png" width="900">
+  </picture>
+  <br/>
+  <sub>A recorded investigation on GLM-5.3-flash, replayed on the <a href="https://prod-pager.vercel.app/#example">live site</a>.</sub>
+</p>
 
 ## Quickstart
 
@@ -153,6 +188,16 @@ make typecheck
 ```
 
 ## Run Pager on your own system
+
+```mermaid
+flowchart LR
+    src["Alertmanager · Grafana<br/>PagerDuty · Opsgenie · Datadog"] --> people(["On-call people"])
+    src -- webhook --> pager["pager serve"]
+    pager -- read-only --> sys[("Metrics: Prometheus, VictoriaMetrics<br/>Logs: Loki, Elasticsearch, OpenSearch<br/>Traces: Tempo, Jaeger, Zipkin<br/>Kubernetes, Argo CD, Postgres, Redis")]
+    pager <--> model["Any OpenAI-compatible model<br/>hosted or local"]
+    pager -- cited report --> out["Slack · Mattermost · Teams · Discord · ntfy · email<br/>GitHub · Gitea · Jira issues · PagerDuty notes"]
+    out --> people
+```
 
 Point Pager at your own Prometheus, Loki, Tempo, Postgres or Redis with one
 config file, then send it your alerts ([integrations](docs/INTEGRATIONS.md)):
