@@ -479,7 +479,7 @@ pager investigate --config e2e.toml --alert alert.json --out reports
 
 ### E29. Report delivery checked on the receiving servers (2026-11-19)
 - **Result:** the E28 report was delivered through `notify.deliver` to four targets from one config, and each server was then queried for what it stored. Mattermost 10.5.1 (Slack-format incoming webhook): HTTP 200, the post in Town Square has the headline, summary and proposed fix. ntfy 2.11.0: HTTP 200, the message has the title, default priority, the `rotating_light` tag and the report link as its click action. Mailpit 1.21.8 (SMTP): one message to both recipients with the full Markdown report. Gitea 1.22.6: HTTP 201, issue #1 holds every report section including the postmortem draft. Pager's Gitea token had only the `write:issue` scope; the same token creating a repository got HTTP 403. No token appears in the archive.
-- **Setup:** the four servers in Docker on the cloud container; Gitea admin and repository created with a separate setup token. Code as committed with this entry.
+- **Setup:** the four servers in Docker on the cloud container; Gitea admin and repository created with a separate setup token. Code as committed in `0d84bf1`.
 - **Command:** (config in the archive; secrets from `MM_HOOK` and `GITEA_TOKEN`)
 ```bash
 python -c 'from pageragent import notify; from pageragent.config import load; notify.deliver(load("m4.toml").notify, ...)'
