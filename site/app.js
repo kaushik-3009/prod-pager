@@ -102,7 +102,7 @@ function results(study) {
       `Investigating on its own, the same model hit its call or time limit in ${stuck} of ${tool.attempts} incidents. Of the ${tool.status.complete} runs that finished, ${tool.strict.n} were exactly right. The next section shows the re-run after fixing that.`,
     ],
     [
-      "The citation check pays for itself",
+      "The citation check catches malformed reports",
       "In the first demo, the model's first report put sentences into fields meant for evidence ids, such as “E2: all dependencies healthy” instead of “E2”. The validator sent it back, and the next attempt passed.",
     ],
     [
@@ -125,6 +125,8 @@ function strictBar(s) {
 function rerun(data, study) {
   const rows = data.summary.conditions;
   document.querySelectorAll('[data-rerun="incidents"]').forEach((el) => (el.textContent = String(rows[0].strict.of)));
+  const toolRow = rows.find((c) => c.strategy === "Tool agent");
+  if (toolRow) document.querySelectorAll('[data-rerun="tool-cost"]').forEach((el) => (el.textContent = money(toolRow.cost_mean)));
   $("#rerun-table tbody").innerHTML = rows
     .map((c) => {
       const done = c.status.complete || 0;

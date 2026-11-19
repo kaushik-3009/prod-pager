@@ -11,7 +11,7 @@
     <meta property="og:title" content="Pager · the on-call agent that shows its work" />
     <meta
       property="og:description"
-      content="Read-only investigation, cited root-cause reports, human-approved fixes. Benchmarked on 74 live incidents."
+      content="Read-only investigation of your metrics, logs, traces and Kubernetes; cited root-cause reports; human-approved fixes. Benchmarked on 74 live incidents."
     />
     <meta name="theme-color" content="#f6f4ef" />
     <link rel="icon" href="favicon.svg" />
@@ -21,9 +21,9 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=13" />
-    <script src="theme.js?v=13"></script>
-    <script src="app.js?v=13" defer></script>
+    <link rel="stylesheet" href="styles.css?v=14" />
+    <script src="theme.js?v=14"></script>
+    <script src="app.js?v=14" defer></script>
   </head>
   <body>
     <header class="top">
@@ -41,6 +41,7 @@
           <a href="#results">Benchmark</a>
           <a href="#rerun" class="hide-sm">After the fixes</a>
           <a href="#how" class="hide-sm">Architecture</a>
+          <a href="#stack" class="hide-sm">Your stack</a>
           <a href="/case-study" class="hide-sm">Case study</a>
           <button class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Toggle theme">
             <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
@@ -58,9 +59,9 @@
             <h1>The on-call agent that <em>shows its work.</em></h1>
             <p class="lede">
               Pager picks up the alert, investigates with read-only access to
-              your metrics, logs, traces, deploys and database, and hands you a
-              root-cause report where every claim links to the evidence behind
-              it. Nothing changes until you approve the fix.
+              your metrics, logs, traces, Kubernetes, deploys and database, and
+              hands you a root-cause report where every claim links to the
+              evidence behind it. Nothing changes until you approve the fix.
             </p>
             <div class="actions">
               <a class="btn primary" href="#example">Watch an investigation</a>
@@ -69,11 +70,11 @@
             <dl class="stats">
               <div>
                 <dt data-stat="best-strict-pct">47%</dt>
-                <dd>of incidents diagnosed to the exact service and failure mechanism</dd>
+                <dd>of 74 incidents diagnosed to the exact service and failure mechanism, from one request</dd>
               </div>
               <div>
                 <dt data-stat="best-cost">$0.0006</dt>
-                <dd>model cost per investigation</dd>
+                <dd>model cost per single-request investigation</dd>
               </div>
               <div>
                 <dt data-stat="detect">44 s</dt>
@@ -116,7 +117,7 @@
             <article>
               <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg></span>
               <h3>Investigates on its own</h3>
-              <p>Starts from the firing alert and works through 16 read-only tools: Prometheus, Loki, Tempo, deploy and feature-flag history, Postgres activity, the order queue, container state and runbooks.</p>
+              <p>Starts from the firing alert and works through read-only tools for what you connect: metrics, logs, traces, Kubernetes, deploy history, Postgres, Redis queues and runbooks.</p>
             </article>
             <article>
               <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4H5v16h3M16 4h3v16h-3" /><path d="M9 12h6" /></svg></span>
@@ -126,12 +127,12 @@
             <article>
               <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></svg></span>
               <h3>You approve every change</h3>
-              <p>Tools can only read and the database role cannot write. A proposed rollback runs only after a signed human approval, and every decision is journaled.</p>
+              <p>Tools can only read, and the database, Redis and Kubernetes roles cannot write. A proposed rollback runs only after a signed human approval, and every decision is journaled.</p>
             </article>
             <article>
               <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4l2.5 2M10 3h4" /></svg></span>
-              <h3>Bounded by design</h3>
-              <p>Hard limits on model calls, wall-clock time and spend per request. An investigation costs about <span data-stat="best-cost">$0.0006</span> and stops when it reaches a limit.</p>
+              <h3>Hard limits on cost and time</h3>
+              <p>Every run has caps on model calls, wall-clock time and spend. On GLM-5.3-flash one request cost <span data-stat="best-cost">$0.0006</span> on average and a tool-loop investigation <span data-rerun="tool-cost">$0.0035</span>. A run that reaches a cap is asked for its best report before it stops.</p>
             </article>
           </div>
         </div>
@@ -191,7 +192,7 @@
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">Benchmark</p>
-            <h2>Measured on live faults, not a quiz</h2>
+            <h2>Measured on live faults with known causes</h2>
             <p>
               <span data-stat="incidents">74</span> incidents injected into a
               running system, drawn from 20 fault types, each with recorded
@@ -363,13 +364,122 @@
         </div>
       </section>
 
+      <section id="stack">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">Your stack</p>
+            <h2>Connect it to what you already run</h2>
+            <p>
+              Pager sits between your alerting and your on-call people. An alert
+              reaches them as usual and, in parallel, reaches Pager, which reads
+              your systems and posts a cited report where they already look.
+              It only gets tools for the sources you configure.
+            </p>
+          </div>
+
+          <div class="hub" role="img" aria-label="Alerts from Alertmanager, Grafana, PagerDuty, Opsgenie or Datadog go to Pager. Pager reads metrics, logs, traces, Kubernetes and databases without writing, then posts its report to chat, push, email, issue trackers or PagerDuty.">
+            <div class="hub-col">
+              <p class="hub-h">Alerts in</p>
+              <ul>
+                <li class="ci">Alertmanager</li>
+                <li class="ci">Grafana Alerting</li>
+                <li class="ci docs">PagerDuty</li>
+                <li class="ci docs">Opsgenie</li>
+                <li class="ci docs">Datadog</li>
+              </ul>
+            </div>
+            <div class="wire" aria-hidden="true"></div>
+            <div class="hub-core">
+              <div class="core">
+                <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+                  <path class="mark-br" d="M10.5 7H7v18h3.5M21.5 7H25v18h-3.5" />
+                  <path class="mark-pulse" d="M10.5 16.5h2.2l1.8-5 2.6 10 1.8-5h2.6" />
+                </svg>
+                <div>
+                  <b>pager serve</b>
+                  <span>investigates, cites, waits for approval</span>
+                </div>
+              </div>
+              <div class="wire up" aria-hidden="true"></div>
+              <p class="hub-h">Reads, never writes</p>
+              <ul class="reads">
+                <li class="ci">Prometheus · VictoriaMetrics</li>
+                <li class="ci">Loki · Elasticsearch · OpenSearch</li>
+                <li class="ci">Tempo · Jaeger · Zipkin</li>
+                <li class="ci">Kubernetes · Argo CD</li>
+                <li class="ci">Postgres · Redis</li>
+              </ul>
+            </div>
+            <div class="wire" aria-hidden="true"></div>
+            <div class="hub-col">
+              <p class="hub-h">Reports out</p>
+              <ul>
+                <li class="ci">Mattermost / Slack format</li>
+                <li class="ci">ntfy · email</li>
+                <li class="ci">Gitea issues</li>
+                <li class="ci docs">GitHub · Jira</li>
+                <li class="ci docs">Teams · Discord · PagerDuty</li>
+              </ul>
+            </div>
+          </div>
+          <ul class="legend hub-legend" aria-label="Legend">
+            <li><i class="ci-key"></i>Tested against the real software</li>
+            <li><i class="ci-key docs"></i>Built from the vendor's documentation; not yet run against the live service</li>
+          </ul>
+
+          <div class="setup">
+            <div class="setup-code">
+              <p class="hub-h">One config file</p>
+<pre><code>[sources.prometheus]
+url = "http://prometheus:9090"
+[sources.loki]
+url = "http://loki:3100"
+[sources.kubernetes]
+context = "prod"     # read-only role
+
+[model]
+backend = "openai"   # OpenAI-compatible
+base_url = "http://ollama:11434/v1"
+name = "qwen3"
+
+[[notify]]
+type = "slack"
+url_env = "PAGER_SLACK_WEBHOOK"</code></pre>
+<pre class="cmd"><code>pager check --config pager.toml
+pager serve --config pager.toml</code></pre>
+            </div>
+            <div class="setup-points">
+              <article>
+                <h3><code>pager check</code> first</h3>
+                <p>It reaches every source you listed and fails if a database role or Kubernetes credential could write, or read Secrets.</p>
+              </article>
+              <article>
+                <h3>Secrets stay in the environment</h3>
+                <p>The config names environment variables for tokens and passwords. Reports and delivery logs never contain them.</p>
+              </article>
+              <article>
+                <h3>Your model, your network</h3>
+                <p>OpenRouter, Anthropic, or any OpenAI-compatible server, including a local one, so investigations can stay inside your network.</p>
+              </article>
+              <article>
+                <h3>Closed by default</h3>
+                <p>Webhooks can require a token, PagerDuty signatures are checked, and Pager will not listen beyond localhost without a token.</p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="cta">
         <div class="wrap cta-row">
           <div>
-            <h2>Let the first responder be one that cites its sources.</h2>
-            <p class="muted">Python, Go, LangGraph, Prometheus, Loki, Tempo, Postgres.</p>
+            <h2>See how it was built and measured.</h2>
+            <p class="muted">Python, Go, LangGraph, Prometheus, Loki, Tempo, Kubernetes, Postgres.</p>
           </div>
-          <a class="btn primary" href="#example">Watch an investigation</a>
+          <div class="actions">
+            <a class="btn primary" href="/case-study">Read the case study</a>
+            <a class="btn" href="#example">Watch an investigation</a>
+          </div>
         </div>
       </section>
     </main>
