@@ -427,5 +427,67 @@ PATH=<k6 dir>:$PATH scripts/p1_resume.sh b 20261118
   - 57 test reports; the Brier gain (0.024) is not tested for significance. Bins are coarse and E14 used a different provider (Morph).
   - Phase 1's 0.9+ bin was right less often than its 0.8 bin (11/16 vs 12/14); the record is a guide for the approver, not a calibrated probability.
 
+### E26. `pager serve` end to end on a real Alertmanager webhook, generic mode (2026-11-18)
+- **Result:** one demonstration, not an accuracy measurement. `pager check` reached all six configured sources (Prometheus, Loki, Tempo, Postgres as `pager_ro`, Redis as `pager_ro`, runbooks). `queue-poison-message` was injected into the lab under 20 req/s load; Alertmanager paged `TargetDown/worker` after 42 s, and its webhook body, taken unchanged from the lab's alert sink, was posted to `pager serve`. Pager ran in generic mode (prompt and tools from `examples/lab.pager.toml`, not the lab's built-in prompt) and returned status `complete` after 9 model calls and 15 tool calls: root cause `worker` / `poison_message`, fix `move_to_dlq order-events`, confidence 0.85, the fix citing the `queue_inspect` result (E6) that showed the entry delivered 9 times. All three match the fault's ground truth. Delivered to the Markdown file and the JSON webhook (HTTP 204). Cost $0.001624785525, all responses from Relace.
+- **Setup:** milestone-1 code as committed in `3d79bfc` (the run used the identical uncommitted tree), cloud container, `z-ai/glm-5.3-flash` via OpenRouter (`relace,wafer,tenstorrent,gmicloud,novita`, in-list fallbacks), 30 calls, 120 s deadline, $0.09 cap; a local stand-in receiver for the webhook.
+- **Command:**
+```bash
+make up
+export PAGER_PG_DSN=postgresql://pager_ro:pager_ro@127.0.0.1:5432/shop \
+  PAGER_REDIS_URL=redis://pager_ro:pager_ro@127.0.0.1:6379/0 PAGER_WEBHOOK_URL=http://127.0.0.1:8098/pager
+pager check --config examples/lab.pager.toml
+pager serve --config examples/lab.pager.toml &
+# inject the fault, wait for the page, POST the alert sink's webhook body to http://127.0.0.1:8085/alerts
+```
+- **Raw data:** [e26-pager-serve-20261118.tar.gz](../evidence/e26-pager-serve-20261118.tar.gz), SHA-256 `c051fdd37a0487009863f6fae02530a1903da6260d5192c30fd9a3929fee2d90` (webhook body, report, transcript, server log, delivered webhook, config)
+- **Limits:**
+  - n = 1, one fault chosen to exercise the new queue tool. It shows the wiring works on a real webhook; it says nothing about accuracy across faults.
+  - Alertmanager did not call `pager serve` directly: its body was replayed from the lab's sink, because the lab's routing was left unchanged.
+
+### E27. Kubernetes tools on a live k3s cluster, read-only role, one investigation (2026-11-19)
+- **Result:** four faults deployed to namespace `shop` (a memory hog over its 32 MiB limit, a container exiting with code 3, a missing image tag, and a deployment `api` rolled from `nginx:1.27-alpine` to a missing tag with a 40 s progress deadline), plus a Secret referenced by `api`. All six tools returned the faults as summaries: `k8s_pods` showed `OOMKilled code 137`, `CrashLoopBackOff` and `ImagePullBackOff`, problems first; `k8s_rollouts` showed `api` revision 2 with its image and change-cause and `ProgressDeadlineExceeded`; `k8s_describe` listed `DB_PASSWORD` as from a Secret without its value; `k8s_logs --previous` returned the crashed container's `fatal: DATABASE_URL is not set`. The Secret's value appeared in no tool output. `pager check` failed admin credentials ("can create pods, delete pods, patch deployments, get secrets") and passed the read-only role; every tool worked under that role. `argocd_apps` read an Argo CD Application (real CRD from Argo CD v3.1.8, read through the role) with sync, degraded health and two deploys, newest first.
+  One investigation with only the Kubernetes tools and the read-only role: a hand-written `KubeDeploymentReplicasMismatch` alert for `shop/api` gave status `complete` after 3 model calls and 3 tool calls (pods, events, rollouts): root cause `api`, the revision-2 image that cannot be pulled; fix `rollback api` to revision 1. Cost $0.000415612692 (Relace). This fault has no catalogue ground truth, so the mechanism label (`config_regression`) is not scored.
+- **Setup:** k3s v1.34.1+k3s1 on the cloud container, using the host Docker (29.10.0) as runtime; kubectl v1.34.1; images from Docker Hub. Code as committed in `cff6f02`. Test-only workarounds outside Pager: Docker's default runtime was a wrapper (`runc-clamp`, in the archive) that raises negative `oomScoreAdj` to 0, because the sandbox forbids the -998 kubelet sets on pod sandboxes; k3s was started without the outbound proxy variables so its API server reaches the kubelet directly. kind v0.30.0 could not start (nested containers are refused here).
+- **Command:** (cluster setup in the archive: `faults.yaml`, `app.yaml`, `k3s.pager.toml`)
+```bash
+kubectl apply -f deploy/kubernetes/pager-readonly.yaml
+kubectl -n pager create token pager --duration=2h   # kubeconfig built from it
+pager check --config k3s.pager.toml
+pager investigate --config k3s.pager.toml --alert alert-api.json --out reports
+```
+- **Raw data:** [e27-kubernetes-20261119.tar.gz](../evidence/e27-kubernetes-20261119.tar.gz), SHA-256 `a63356bf7753ea8db8fff29ddc9ee3fcb8506ba439999dd2ebbd8a6b7740bdd4` (tool outputs, check results, report and transcript, manifests, config, the runtime wrapper; no credentials)
+- **Limits:**
+  - One single-node cluster and one investigation; the alert was written by hand in Alertmanager's format (no Prometheus in the cluster).
+  - The Argo CD Application's status was written by hand: no Argo CD controller ran, because pods here cannot reach a git server. It checks the read path, role and parsing, not Argo's behaviour.
+  - Kubernetes OOM kills were enforced by the sandbox's cgroup v1 memory limits; other hosts may differ.
+
+### E28. Elasticsearch, OpenSearch, Jaeger, Zipkin and VictoriaMetrics behind the same tools (2026-11-19)
+- **Result:** one seeded incident (orders fails calling payments-api; payments-api's DB pool pinned at 50/50; a 3-span trace whose payments-api span errors after 2 s; request counters with 5xx rising) loaded into all five stores. `pager check` passed both configurations (A: VictoriaMetrics, Elasticsearch 8.15.3, Jaeger 2.1.0; B: OpenSearch 2.18.0, Zipkin 3.4.2). Through the unchanged tool names: VictoriaMetrics answered `metrics_list`, `promql_instant` and `promql_range` (pool change point found); Elasticsearch and OpenSearch returned the ERROR and WARN templates with trace ids, including the hyphenated service `payments-api` and a phrase match, and an empty result for an unknown service; Jaeger and Zipkin found the failing trace by service and error or by minimum duration, and `trace_get` rendered the span tree with the failing span and its message.
+  Two fixes came from this run: Elasticsearch exact matches now also try the `.keyword` copy that dynamic mappings add (a term query on analysed text misses `payments-api`), and sorting tolerates indices without the time field (`unmapped_type`), which otherwise fail the whole search.
+  One investigation on configuration A from a hand-written `HighErrorRate service=orders` alert: status `complete`, 10 model calls, 16 tool calls across all three stores, root cause `payments-api` / `conn_pool_exhaustion`, matching the seeded cause. Proposed fix `restart payments-api`. Cost $0.00132853644 (Relace).
+- **Setup:** the five servers in Docker on the cloud container with memory limits, data loaded by `seed.py` (in the archive). Code as committed in `e57563a`. Test-only: the Elasticsearch node's disk watermark check was disabled, because the session's disk allowance makes the volume look over 90% full.
+- **Command:**
+```bash
+python3 seed.py
+pager check --config a.toml; pager check --config b.toml
+pager investigate --config e2e.toml --alert alert.json --out reports
+```
+- **Raw data:** [e28-backends-20261119.tar.gz](../evidence/e28-backends-20261119.tar.gz), SHA-256 `ee964fc48a0bc423a98b62d13a413d788697c3f086aeed3596e0fdd2f1fdcacc` (tool outputs, check results, configs, seed script, report and transcript)
+- **Limits:**
+  - Synthetic data written for the test, one incident, one investigation; the seeded cause has no catalogue ground truth and the mechanism label is not scored.
+  - Index mappings were dynamic (text plus keyword); explicit ECS mappings were not tested.
+
+### E29. Report delivery checked on the receiving servers (2026-11-19)
+- **Result:** the E28 report was delivered through `notify.deliver` to four targets from one config, and each server was then queried for what it stored. Mattermost 10.5.1 (Slack-format incoming webhook): HTTP 200, the post in Town Square has the headline, summary and proposed fix. ntfy 2.11.0: HTTP 200, the message has the title, default priority, the `rotating_light` tag and the report link as its click action. Mailpit 1.21.8 (SMTP): one message to both recipients with the full Markdown report. Gitea 1.22.6: HTTP 201, issue #1 holds every report section including the postmortem draft. Pager's Gitea token had only the `write:issue` scope; the same token creating a repository got HTTP 403. No token appears in the archive.
+- **Setup:** the four servers in Docker on the cloud container; Gitea admin and repository created with a separate setup token. Code as committed in `0d84bf1`.
+- **Command:** (config in the archive; secrets from `MM_HOOK` and `GITEA_TOKEN`)
+```bash
+python -c 'from pageragent import notify; from pageragent.config import load; notify.deliver(load("m4.toml").notify, ...)'
+```
+- **Raw data:** [e29-notify-20261119.tar.gz](../evidence/e29-notify-20261119.tar.gz), SHA-256 `58a6349f20c9895d2bdc7e3e9919807bd3cf98d85bba36b7d671f9a2421e45de` (delivery results and each server's stored copy)
+- **Limits:**
+  - One delivery per target. Mailpit accepted plain SMTP: STARTTLS and login were exercised only by unit tests with a fake server.
+  - Slack itself, Microsoft Teams and Discord were not tested; Mattermost accepts Slack's incoming-webhook format.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

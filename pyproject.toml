@@ -1,6 +1,6 @@
 [project]
 name = "pager"
-version = "0.3.0"
+version = "0.4.0"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
@@ -12,6 +12,7 @@ dependencies = [
 [project.scripts]
 pagerbench = "pagerbench.__main__:main"
 pageragent = "pageragent.__main__:main"
+pager = "pageragent.cli:main"
 pagerops = "pagerops.__main__:main"
 
 [project.optional-dependencies]

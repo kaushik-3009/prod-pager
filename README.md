@@ -152,6 +152,22 @@ make lint
 make typecheck
 ```
 
+## Run Pager on your own system
+
+Point Pager at your own Prometheus, Loki, Tempo, Postgres or Redis with one
+config file, then send it your alerts ([integrations](docs/INTEGRATIONS.md)):
+
+```bash
+pager check --config pager.toml        # can it reach every source? (no model call)
+pager serve --config pager.toml        # Alertmanager / Grafana webhook receiver on :8085
+```
+
+Only the tools whose sources you configure are offered to the model, secrets
+come from environment variables, and any OpenAI-compatible endpoint works, so
+a local model can keep everything inside your network. See
+[examples/lab.pager.toml](examples/lab.pager.toml); one end-to-end run on a real
+Alertmanager webhook is recorded in [E26](docs/EVIDENCE.md).
+
 ## Repository
 
 | Path | What |

@@ -46,3 +46,14 @@ def test_gate_passes_when_backends_are_stable(monkeypatch):
     monkeypatch.setattr(stack, "_unhealthy_reason", lambda: "")
     gate = stack.health_gate(stable_s=30, timeout_s=150)
     assert gate.ok and gate.waited_s >= 30
+
+
+def test_timed_out_gate_names_the_last_problem(monkeypatch):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(stack.time, "monotonic", lambda: clock["t"])
+    monkeypatch.setattr(stack.time, "sleep", lambda s: clock.update(t=clock["t"] + s))
+    monkeypatch.setattr(stack, "backend_restarts", lambda: {"prometheus": 0, "loki": 0, "tempo": 0})
+    monkeypatch.setattr(stack, "_ready", lambda url: clock["t"] > 130)  # ready only near the end
+    monkeypatch.setattr(stack, "_unhealthy_reason", lambda: "")
+    gate = stack.health_gate(stable_s=30, timeout_s=150)
+    assert not gate.ok and "last problem: backend not ready" in gate.reason

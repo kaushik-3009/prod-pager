@@ -36,9 +36,9 @@ def test_agent_never_imports_bench() -> None:
 
 def test_registry_offers_exactly_the_read_only_allowlist() -> None:
     """I1: the registry offers only reviewed read-only tools, and refuses anything else."""
-    assert {t.name for t in registry.build_tools(Endpoints())} == registry.READ_ONLY_TOOLS
+    assert {t.name for t in registry.build_tools(Endpoints())} == registry.LAB_TOOLS
     without = {t.name for t in registry.build_tools(Endpoints(), runbooks=False)}
-    assert without == {n for n in registry.READ_ONLY_TOOLS if not n.startswith("runbook_")}
+    assert without == {n for n in registry.LAB_TOOLS if not n.startswith("runbook_")}
 
 
 def test_registry_rejects_a_tool_not_on_the_allowlist(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -51,3 +51,17 @@ def test_registry_rejects_a_tool_not_on_the_allowlist(monkeypatch: pytest.Monkey
 
 def test_agent_db_role_is_read_only() -> None:
     assert ops.AGENT_DSN.startswith("postgresql://pager_ro:")
+
+
+def test_lab_tool_definitions_are_frozen() -> None:
+    """Benchmark runs fingerprint the tools the model sees; integration work must not change them.
+
+    If a lab tool is changed on purpose, regenerate fixtures/lab-tool-defs.json and say so in
+    EVIDENCE.md, because results before and after are no longer comparable.
+    """
+    import json
+    from pathlib import Path
+
+    snapshot = Path(__file__).parent / "fixtures" / "lab-tool-defs.json"
+    current = [[t.name, t.description, t.input_schema] for t in registry.build_tools(Endpoints())]
+    assert current == json.loads(snapshot.read_text())
