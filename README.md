@@ -168,6 +168,24 @@ a local model can keep everything inside your network. See
 [examples/lab.pager.toml](examples/lab.pager.toml); one end-to-end run on a real
 Alertmanager webhook is recorded in [E26](docs/EVIDENCE.md).
 
+## Roadmap
+
+Planned, in order. Nothing here is done until it has a changelog entry and,
+for any number, an evidence entry.
+
+1. **Installable in minutes.** A container image with `pager` and `kubectl`,
+   `pip install` from the repository, a `pager demo` command, and a five-minute
+   quickstart.
+2. **Ready for outside contributors.** CONTRIBUTING and SECURITY files and
+   working CI.
+3. **A tighter accuracy answer.** Two incidents per fault on the current code,
+   enough to tell the tool loop and the single prompt apart.
+4. **Fewer harmful fixes.** Before blaming a recent deploy, check that it
+   touches the failing path; then measure whether harmful fixes drop.
+5. **Vendor adapters run live.** PagerDuty, Opsgenie, Datadog, Teams, Discord,
+   GitHub and Jira tested against real accounts.
+6. **Approve from chat.** Approve or reject a proposed fix from Slack.
+
 ## Repository
 
 | Path | What |
