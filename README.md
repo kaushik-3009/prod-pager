@@ -1,10 +1,34 @@
-# Pager
+<h1 align="center">Pager</h1>
 
-An LLM on-call agent, and the fault-injection benchmark used to measure it.
+<p align="center">
+  <b>An LLM on-call agent that shows its work, and the fault-injection benchmark used to measure it.</b>
+</p>
 
-**[Live site](https://prod-pager.vercel.app)** · **[Case study](https://prod-pager.vercel.app/case-study)** ·
-[Results](docs/RESULTS.md) · [Design](docs/DESIGN.md) · [Evidence ledger](docs/EVIDENCE.md) ·
-[Decisions](docs/adr/README.md)
+<p align="center">
+  <img alt="Version 0.4.0" src="https://img.shields.io/badge/version-0.4.0-e8571e">
+  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2f6f4f">
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3a6ea5">
+  <img alt="Go lab" src="https://img.shields.io/badge/lab-Go-00add8">
+  <img alt="Read-only tools" src="https://img.shields.io/badge/tools-read--only-555">
+</p>
+
+<p align="center">
+  <a href="https://prod-pager.vercel.app"><b>Live site</b></a> ·
+  <a href="https://prod-pager.vercel.app/case-study"><b>Case study</b></a> ·
+  <a href="docs/RESULTS.md">Results</a> ·
+  <a href="docs/DESIGN.md">Design</a> ·
+  <a href="docs/EVIDENCE.md">Evidence ledger</a> ·
+  <a href="docs/adr/README.md">Decisions</a>
+</p>
+
+<p align="center">
+  <a href="https://prod-pager.vercel.app">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/img/hero-dark.png">
+      <img alt="Pager's project page: an alert, the recent deploys it checked, the root cause with evidence ids, and a proposed rollback waiting for a human" src="docs/img/hero-light.png" width="900">
+    </picture>
+  </a>
+</p>
 
 - **Measured on live faults, not a quiz:** 26 injectable faults with known root causes in a
   seven-service Go lab with metrics, logs, traces and SLO alerts; agents are scored offline
@@ -96,23 +120,31 @@ model spend across all studies was $4.25 (E14, E24, E26–E28).
 
 ## How it works
 
-```
-k6 load ─▶ 7 Go services ─▶ Prometheus / Loki / Tempo ─▶ SLO burn-rate alert
-                ▲                                              │
-     fault injected by pagerbench                              ▼
-                                         pageragent: LLM ⇄ 16 read-only tools
-                                                    │
-                                     report with cited evidence (E1, E2, …)
-                                                    │
-                          scored offline against ground truth; optional
-                          human-approved rollback via pagerops
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/arch-flow-dark.png">
+    <img alt="Fault injected (26 faults plus decoys), SLO burn-rate alert, Pager investigates with 16 read-only tools, cited report with citations checked, then scored against ground truth and sent for human approval before any rollback" src="docs/img/arch-flow-light.png" width="900">
+  </picture>
+</p>
+
+In the lab, k6 drives load through seven Go services on Postgres and Redis,
+observed by Prometheus, Loki and Tempo; `pagerbench` injects the fault,
+`pageragent` investigates, and `pagerops` runs a rollback only after approval.
 
 Each incident: reset the lab, start load, pass a health gate, inject a fault
 (plus decoy changes), wait for the page, run every agent configuration against
 the same live fault, revert. Ground truth is written only after the
 investigations finish. See [DESIGN.md](docs/DESIGN.md), and
 [EXAMPLE.md](docs/EXAMPLE.md) for one investigation from alert to score.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/demo-dark.png">
+    <img alt="A recorded investigation in five steps: the page fires, Pager looks around, two suspect deploys, the evidence picks one, and a cited report. The evidence panel shows the two deploys it compared." src="docs/img/demo-light.png" width="900">
+  </picture>
+  <br/>
+  <sub>A recorded investigation on GLM-5.3-flash, replayed on the <a href="https://prod-pager.vercel.app/#example">live site</a>.</sub>
+</p>
 
 ## Quickstart
 
@@ -154,6 +186,13 @@ make typecheck
 
 ## Run Pager on your own system
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/arch-stack-dark.png">
+    <img alt="Alerts in from Alertmanager, Grafana, PagerDuty, Opsgenie or Datadog go to pager serve, which reads metrics, logs, traces, Kubernetes, Argo CD, Postgres and Redis without writing, and posts reports to chat, ntfy, email, issue trackers or PagerDuty. Dashed items are built from vendor documentation and not yet run against the live service." src="docs/img/arch-stack-light.png" width="900">
+  </picture>
+</p>
+
 Point Pager at your own Prometheus, Loki, Tempo, Postgres or Redis with one
 config file, then send it your alerts ([integrations](docs/INTEGRATIONS.md)):
 
@@ -167,6 +206,24 @@ come from environment variables, and any OpenAI-compatible endpoint works, so
 a local model can keep everything inside your network. See
 [examples/lab.pager.toml](examples/lab.pager.toml); one end-to-end run on a real
 Alertmanager webhook is recorded in [E26](docs/EVIDENCE.md).
+
+## Roadmap
+
+Planned, in order. Nothing here is done until it has a changelog entry and,
+for any number, an evidence entry.
+
+1. **Installable in minutes.** A container image with `pager` and `kubectl`,
+   `pip install` from the repository, a `pager demo` command, and a five-minute
+   quickstart.
+2. **Ready for outside contributors.** CONTRIBUTING and SECURITY files and
+   working CI.
+3. **A tighter accuracy answer.** Two incidents per fault on the current code,
+   enough to tell the tool loop and the single prompt apart.
+4. **Fewer harmful fixes.** Before blaming a recent deploy, check that it
+   touches the failing path; then measure whether harmful fixes drop.
+5. **Vendor adapters run live.** PagerDuty, Opsgenie, Datadog, Teams, Discord,
+   GitHub and Jira tested against real accounts.
+6. **Approve from chat.** Approve or reject a proposed fix from Slack.
 
 ## Repository
 

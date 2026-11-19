@@ -582,3 +582,8 @@ i.ok { background: var(--strict); } i.bad { background: var(--wrong); } i.warn {
 @media (prefers-reduced-motion: reduce) {
   .wire, .hub .wire, .core, .flow .links path, .flow .boxes rect.hl { animation: none !important; }
 }
+
+/* roadmap */
+.setup-points.road { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .setup-points.road { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .setup-points.road { grid-template-columns: minmax(0, 1fr); } }
