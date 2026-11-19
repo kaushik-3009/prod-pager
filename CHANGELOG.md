@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: integrations (branch `main-n2hjjl`)
+## v0.4.0: run Pager on your own system (2026-11-19)
 
 Pager runs against any system, not only the benchmark lab
 ([INTEGRATIONS.md](docs/INTEGRATIONS.md), [ADR-0013](docs/adr/0013-config-and-integrations.md)):
