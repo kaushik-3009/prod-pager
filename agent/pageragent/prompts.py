@@ -91,6 +91,7 @@ _SOURCE_NAMES = {
     "redis": "Redis streams",
     "kubernetes": "Kubernetes (pods, events, rollouts, logs)",
     "argocd": "Argo CD deploy history",
+    "code": "code changes (commits with changed files, releases)",
     "runbooks": "runbooks",
 }
 

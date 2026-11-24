@@ -1,0 +1,28 @@
+[
+ {
+  "diff": "@@ -474,6 +474,16 @@ func (e *executor) createService(\n \n \tdockerOptions := definition.ExecutorOptions.Docker.Expand(e.Build.GetAllVariables())\n \n+\t// Unlike build containers, services never run as th",
+  "collapsed": false,
+  "too_large": false,
+  "new_path": "executors/docker/docker.go",
+  "old_path": "executors/docker/docker.go",
+  "a_mode": "100644",
+  "b_mode": "100644",
+  "new_file": false,
+  "renamed_file": false,
+  "deleted_file": false,
+  "generated_file": null
+ },
+ {
+  "diff": "@@ -1336,3 +1336,79 @@ func exposedPortRange(start, end uint16) network.PortSet {\n \t}\n \treturn set\n }\n+\n+func TestDockerServiceUserAllowed(t *testing.T) {\n+\ttests := map[string]struct {\n+\t\tserviceUser",
+  "collapsed": false,
+  "too_large": false,
+  "new_path": "executors/docker/services_test.go",
+  "old_path": "executors/docker/services_test.go",
+  "a_mode": "100644",
+  "b_mode": "100644",
+  "new_file": false,
+  "renamed_file": false,
+  "deleted_file": false,
+  "generated_file": null
+ }
+]

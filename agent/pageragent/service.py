@@ -21,7 +21,7 @@ import httpx
 
 from . import alerts as alert_parse
 from . import notify
-from .config import Config
+from .config import CodeHost, Config
 from .graph import Budget
 from .investigation import investigate
 from .llm import ModelClient
@@ -91,6 +91,8 @@ def check(cfg: Config) -> list[tuple[str, bool, str]]:
         out.append(("redis", *_check_redis(s.redis_url)))
     if s.kubernetes:
         out.append(("kubernetes", *_check_kubernetes(s.kubernetes.base())))
+    if s.code:
+        out.append(("code", *_check_code(s.code)))
     if s.runbooks_dir:
         n = len(list(Path(s.runbooks_dir).glob("*.md"))) if Path(s.runbooks_dir).is_dir() else 0
         out.append(("runbooks", n > 0, f"{n} runbooks in {s.runbooks_dir}"))
@@ -142,6 +144,26 @@ def _check_victorialogs(url: str, headers: dict[str, str]) -> tuple[bool, str]:
     if r.status_code != 200:
         return False, f"query API returned HTTP {r.status_code}"
     return True, "query API answered"
+
+
+def _check_code(host: CodeHost) -> tuple[bool, str]:
+    """Every configured repository is readable with the configured token."""
+    from urllib.parse import quote
+
+    repos = sorted({ref.repo for ref in host.services.values()})
+    for repo in repos:
+        url = {
+            "github": f"{host.url}/repos/{repo}",
+            "gitlab": f"{host.url}/api/v4/projects/{quote(repo, safe='')}",
+            "gitea": f"{host.url}/api/v1/repos/{repo}",
+        }[host.provider]
+        try:
+            r = httpx.get(url, headers=host.headers(), timeout=5)
+        except httpx.HTTPError as e:
+            return False, f"{host.provider} unreachable ({type(e).__name__})"
+        if r.status_code != 200:
+            return False, f"{repo}: HTTP {r.status_code} (missing, or the token cannot read it)"
+    return True, f"{host.provider}: {len(repos)} repositories readable"
 
 
 def _check_kubernetes(base: list[str]) -> tuple[bool, str]:

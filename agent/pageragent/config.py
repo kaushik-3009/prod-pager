@@ -30,6 +30,12 @@ agent runs exactly as in the benchmark lab (`lab_config()`).
     [sources.kubernetes]           # through kubectl; use a read-only role
     context = "prod"
     argocd_namespace = "argocd"    # optional: read Argo CD sync history
+    [sources.code]                 # commits and releases: github | gitlab | gitea
+    provider = "github"
+    token_env = "PAGER_GITHUB_TOKEN"   # read-only token
+    [sources.code.services]
+    checkout = "acme/checkout"
+    orders = { repo = "acme/shop", path = "services/orders", branch = "main" }
     [sources.runbooks]
     dir = "runbooks"
 
@@ -159,6 +165,34 @@ class VictoriaLogs:
         return h
 
 
+CODE_PROVIDERS = ("github", "gitlab", "gitea")
+CODE_DEFAULT_URLS = {"github": "https://api.github.com", "gitlab": "https://gitlab.com"}
+
+
+@dataclass(frozen=True)
+class RepoRef:
+    repo: str  # owner/name, or group/subgroup/name on GitLab
+    path: str | None = None  # only commits touching this path (a monorepo service)
+    branch: str | None = None  # default: the repository's default branch
+
+
+@dataclass(frozen=True)
+class CodeHost:
+    provider: str
+    url: str
+    token: str | None = None
+    services: dict[str, RepoRef] = field(default_factory=dict)
+
+    def headers(self) -> dict[str, str]:
+        if not self.token:
+            return {}
+        if self.provider == "gitlab":
+            return {"PRIVATE-TOKEN": self.token}
+        if self.provider == "gitea":
+            return {"Authorization": f"token {self.token}"}
+        return {"Authorization": f"Bearer {self.token}", "X-GitHub-Api-Version": "2022-11-28"}
+
+
 @dataclass(frozen=True)
 class Kubernetes:
     kubeconfig: str | None = None  # default: kubectl's own (KUBECONFIG or ~/.kube/config)
@@ -189,6 +223,7 @@ class Sources:
     runbooks_dir: str | None = None
     change_ledger: bool = False  # the lab's deploy/flag tables in Postgres (recent_changes, feature_flags)
     kubernetes: Kubernetes | None = None
+    code: CodeHost | None = None
 
 
 @dataclass(frozen=True)
@@ -339,6 +374,41 @@ def _victorialogs(vl: dict[str, Any], env: dict[str, str]) -> VictoriaLogs:
     )
 
 
+_REPO = re.compile(r"^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+$")
+_GITPATH = re.compile(r"^[A-Za-z0-9_.@+-]+(/[A-Za-z0-9_.@+-]+)*/?$")
+
+
+def _code(cd: dict[str, Any], env: dict[str, str]) -> CodeHost:
+    w = "sources.code."
+    provider = _str(cd, "provider", w)
+    if provider not in CODE_PROVIDERS:
+        raise ConfigError(f"{w}provider must be one of {', '.join(CODE_PROVIDERS)}")
+    url = _str(cd, "url", w, CODE_DEFAULT_URLS.get(provider))
+    if not url:
+        raise ConfigError(f"{w}url is required for {provider}")
+    services: dict[str, RepoRef] = {}
+    for svc, v in _table(cd, "services", w).items():
+        where = f"{w}services.{svc}"
+        ref = v if isinstance(v, dict) else {"repo": v}
+        repo, path, branch = ref.get("repo"), ref.get("path"), ref.get("branch")
+        if not _NAME.match(svc):
+            raise ConfigError(f"{where}: service names use lowercase letters, digits and dashes")
+        if not isinstance(repo, str) or not _REPO.match(repo) or ".." in repo:
+            raise ConfigError(f"{where}: repo must be owner/name, got {repo!r}")
+        for key, val in (("path", path), ("branch", branch)):
+            if val is not None and (not isinstance(val, str) or not _GITPATH.match(val) or ".." in val):
+                raise ConfigError(f"{where}: {key} must be a plain path, got {val!r}")
+        services[svc] = RepoRef(repo, path, branch)
+    if not services:
+        raise ConfigError(f"{w}services must map at least one service to a repository")
+    return CodeHost(
+        provider=provider,
+        url=_url(url.rstrip("/"), f"{w}url"),
+        token=_secret(cd, "token", w, env) if "token_env" in cd or "token" in cd else None,
+        services=services,
+    )
+
+
 def _email(n: dict[str, Any], where: str, env: dict[str, str]) -> Notify:
     host = _str(n, "smtp_host", where)
     if not host or not re.match(r"^[A-Za-z0-9.-]+$", host):
@@ -388,6 +458,7 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
     pg = _table(src, "postgres", "sources.")
     rd = _table(src, "redis", "sources.")
     k8s = _table(src, "kubernetes", "sources.")
+    code = _table(src, "code", "sources.")
     sources = Sources(
         prometheus=Prometheus(
             _url(_str(prom, "url", "sources.prometheus."), "sources.prometheus.url"),
@@ -418,6 +489,7 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
         )
         if "kubernetes" in src
         else None,
+        code=_code(code, env) if code else None,
     )
     for where, lab in (
         ("sources.prometheus.service_label", sources.prometheus and sources.prometheus.service_label),
