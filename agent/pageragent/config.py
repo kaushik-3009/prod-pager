@@ -17,6 +17,8 @@ agent runs exactly as in the benchmark lab (`lab_config()`).
     [sources.loki]                 # or [sources.elasticsearch] (also OpenSearch):
     url = "http://loki:3100"       #   url, index, time_field, message_field,
     service_label = "service_name" #   service_field, level_field, username + password_env or api_key_env
+                                   # or [sources.victorialogs]: url, service_field, level_field,
+                                   #   username + password_env or token_env, account_id, project_id
     [sources.tempo]                # or [sources.jaeger] / [sources.zipkin], url only
     url = "http://tempo:3200"
     [sources.postgres]             # use a read-only role
@@ -131,6 +133,33 @@ class Elasticsearch:  # also OpenSearch: same _search API
 
 
 @dataclass(frozen=True)
+class VictoriaLogs:
+    url: str
+    service_field: str = "service.name"
+    level_field: str = "level"
+    username: str | None = None
+    password: str | None = None
+    token: str | None = None  # bearer token, e.g. behind vmauth
+    account_id: int | None = None  # multitenancy headers
+    project_id: int | None = None
+
+    def headers(self) -> dict[str, str]:
+        import base64
+
+        h: dict[str, str] = {}
+        if self.token:
+            h["Authorization"] = f"Bearer {self.token}"
+        elif self.username:
+            cred = base64.b64encode(f"{self.username}:{self.password or ''}".encode()).decode()
+            h["Authorization"] = f"Basic {cred}"
+        if self.account_id is not None:
+            h["AccountID"] = str(self.account_id)
+        if self.project_id is not None:
+            h["ProjectID"] = str(self.project_id)
+        return h
+
+
+@dataclass(frozen=True)
 class Kubernetes:
     kubeconfig: str | None = None  # default: kubectl's own (KUBECONFIG or ~/.kube/config)
     context: str | None = None
@@ -153,6 +182,7 @@ class Sources:
     jaeger_url: str | None = None
     zipkin_url: str | None = None
     elasticsearch: Elasticsearch | None = None
+    victorialogs: VictoriaLogs | None = None
     postgres_dsn: str | None = None
     redis_url: str | None = None
     compose_project: str | None = None
@@ -282,6 +312,33 @@ def _elasticsearch(es: dict[str, Any], env: dict[str, str]) -> Elasticsearch:
     )
 
 
+def _victorialogs(vl: dict[str, Any], env: dict[str, str]) -> VictoriaLogs:
+    w = "sources.victorialogs."
+    fields = {}
+    for key, default in (("service_field", "service.name"), ("level_field", "level")):
+        value = _str(vl, key, w, default) or default
+        if not _FIELD.match(value):
+            raise ConfigError(f"{w}{key} must be a field name, got {value!r}")
+        fields[key] = value
+    tenant: dict[str, int] = {}
+    for key in ("account_id", "project_id"):
+        if key in vl:
+            v = vl[key]
+            if not isinstance(v, int) or isinstance(v, bool) or v < 0:
+                raise ConfigError(f"{w}{key} must be a non-negative integer")
+            tenant[key] = v
+    return VictoriaLogs(
+        url=_url(_str(vl, "url", w), f"{w}url"),
+        username=_str(vl, "username", w),
+        password=_secret(vl, "password", w, env) if "password_env" in vl or "password" in vl else None,
+        token=_secret(vl, "token", w, env) if "token_env" in vl or "token" in vl else None,
+        service_field=fields["service_field"],
+        level_field=fields["level_field"],
+        account_id=tenant.get("account_id"),
+        project_id=tenant.get("project_id"),
+    )
+
+
 def _email(n: dict[str, Any], where: str, env: dict[str, str]) -> Notify:
     host = _str(n, "smtp_host", where)
     if not host or not re.match(r"^[A-Za-z0-9.-]+$", host):
@@ -327,6 +384,7 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
     jaeger = _table(src, "jaeger", "sources.")
     zipkin = _table(src, "zipkin", "sources.")
     es = _table(src, "elasticsearch", "sources.")
+    vl = _table(src, "victorialogs", "sources.")
     pg = _table(src, "postgres", "sources.")
     rd = _table(src, "redis", "sources.")
     k8s = _table(src, "kubernetes", "sources.")
@@ -347,6 +405,7 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
         jaeger_url=_url(_str(jaeger, "url", "sources.jaeger."), "sources.jaeger.url") if jaeger else None,
         zipkin_url=_url(_str(zipkin, "url", "sources.zipkin."), "sources.zipkin.url") if zipkin else None,
         elasticsearch=_elasticsearch(es, env) if es else None,
+        victorialogs=_victorialogs(vl, env) if vl else None,
         postgres_dsn=_secret(pg, "dsn", "sources.postgres.", env) if pg else None,
         redis_url=_secret(rd, "url", "sources.redis.", env) if rd else None,
         compose_project=_str(_table(src, "docker", "sources."), "compose_project", "sources.docker."),
@@ -368,8 +427,10 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
             raise ConfigError(f"{where} must be a label name, got {lab!r}")
     if sum(x is not None for x in (sources.tempo, sources.jaeger_url, sources.zipkin_url)) > 1:
         raise ConfigError("configure one trace store: sources.tempo, sources.jaeger or sources.zipkin")
-    if sources.loki is not None and sources.elasticsearch is not None:
-        raise ConfigError("configure one log store: sources.loki or sources.elasticsearch")
+    if sum(x is not None for x in (sources.loki, sources.elasticsearch, sources.victorialogs)) > 1:
+        raise ConfigError(
+            "configure one log store: sources.loki, sources.elasticsearch or sources.victorialogs"
+        )
     if pg and not sources.postgres_dsn:
         raise ConfigError("sources.postgres needs dsn_env (or dsn)")
     if rd and not sources.redis_url:

@@ -104,7 +104,7 @@ def system_prompt(cfg: Config | None = None) -> str:
     have = {NEEDS[t] for t in available(cfg)}
     src = cfg.sources
     stores = {
-        "logs": "Loki" if src.loki else "Elasticsearch/OpenSearch",
+        "logs": "Loki" if src.loki else "VictoriaLogs" if src.victorialogs else "Elasticsearch/OpenSearch",
         "traces": "Tempo" if src.tempo else "Jaeger" if src.jaeger_url else "Zipkin",
     }
     sources = [

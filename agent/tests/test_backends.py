@@ -1,6 +1,7 @@
-"""Elasticsearch/OpenSearch, Jaeger and Zipkin behind logs_search and the trace tools.
+"""Elasticsearch/OpenSearch, VictoriaLogs, Jaeger and Zipkin behind logs_search and the trace tools.
 
-Fixtures are responses captured from the real servers (OpenSearch 2.18, Jaeger 2.1, Zipkin 3.4).
+Fixtures are responses captured from the real servers (OpenSearch 2.18, VictoriaLogs 1.54,
+Jaeger 2.1, Zipkin 3.4).
 """
 
 from __future__ import annotations
@@ -131,3 +132,102 @@ def test_tools_and_prompt_name_the_configured_stores() -> None:
     assert tools["logs_search"].description.startswith("Search Elasticsearch/OpenSearch logs")
     assert tools["trace_get"].description.startswith("Fetch one Zipkin trace")
     assert "logs (Elasticsearch/OpenSearch), traces (Zipkin)" in prompts.system_prompt(cfg)
+
+
+# ---- VictoriaLogs --------------------------------------------------------------------
+
+
+def vl_client(seen: list[httpx.Request], status: int = 200) -> httpx.Client:
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append(req)
+        if status != 200:
+            return httpx.Response(status, content=(FIX / "victorialogs-bad-query.txt").read_bytes())
+        query = dict(httpx.QueryParams(req.content.decode()))["query"]
+        name = "victorialogs-count.ndjson" if "stats count()" in query else "victorialogs-lines.ndjson"
+        return httpx.Response(200, content=(FIX / name).read_bytes())
+
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
+def sent_queries(seen: list[httpx.Request]) -> list[str]:
+    return [dict(httpx.QueryParams(r.content.decode()))["query"] for r in seen]
+
+
+def test_victorialogs_query_is_exact_on_service_and_any_case_on_level() -> None:
+    seen: list[httpx.Request] = []
+    res = backends.vl_logs_search(
+        vl_client(seen),
+        "http://vl",
+        backends.VictoriaFields(),
+        {"AccountID": "7"},
+        "payments-api",
+        level="ERROR",
+        minutes=60,
+        limit=6,
+    )
+    count_q, lines_q = sent_queries(seen)
+    where = '_time:60m "service.name":="payments-api" "level":in("ERROR", "Error", "error")'
+    assert count_q == where + " | stats count() n"
+    assert lines_q == where + " | sort by (_time desc) | limit 6"
+    assert all(r.url.path == "/select/logsql/query" and r.method == "POST" for r in seen)
+    assert seen[0].headers["AccountID"] == "7"
+    assert res.ok and res.text.startswith("12 lines in last 60 min (showing 6); narrow the search")
+    assert '1x config key "<s>" set to <n>' in res.text  # template over all lines
+    assert res.text.split("\n")[4] == "recent: info charge 14 ok"  # newest first
+
+
+def test_victorialogs_phrases_are_escaped_and_bad_input_is_refused() -> None:
+    seen: list[httpx.Request] = []
+    backends.vl_logs_search(
+        vl_client(seen),
+        "http://vl",
+        backends.VictoriaFields("svc", "severity"),
+        {},
+        "checkout",
+        contains='key "a\\b" | delete',
+    )
+    assert (
+        sent_queries(seen)[0] == '_time:10m "svc":="checkout" "key \\"a\\\\b\\" | delete" | stats count() n'
+    )
+    with pytest.raises(backends.ToolError, match="invalid service"):
+        backends.vl_logs_search(vl_client([]), "http://vl", backends.VictoriaFields(), {}, 'x" or *')
+
+
+def test_victorialogs_errors_reach_the_model_as_text() -> None:
+    with pytest.raises(backends.ToolError, match=r"HTTP 400 .*cannot parse"):
+        backends.vl_logs_search(
+            vl_client([], status=400), "http://vl", backends.VictoriaFields(), {}, "checkout"
+        )
+
+
+def test_victorialogs_config_auth_tenant_and_prompt() -> None:
+    cfg = parse(
+        {
+            "sources": {
+                "victorialogs": {"url": "http://vl", "token_env": "T", "account_id": 3, "project_id": 0}
+            }
+        },
+        env={"T": "tok"},
+    )
+    vl = cfg.sources.victorialogs
+    assert vl is not None and vl.headers() == {
+        "Authorization": "Bearer tok",
+        "AccountID": "3",
+        "ProjectID": "0",
+    }
+    basic = parse(
+        {"sources": {"victorialogs": {"url": "http://vl", "username": "ro", "password_env": "P"}}},
+        env={"P": "pw"},
+    ).sources.victorialogs
+    assert basic is not None and basic.headers() == {
+        "Authorization": "Basic " + base64.b64encode(b"ro:pw").decode()
+    }
+    with pytest.raises(ConfigError, match="one log store"):
+        parse({"sources": {"loki": {"url": "http://l"}, "victorialogs": {"url": "http://v"}}}, env={})
+    with pytest.raises(ConfigError, match="non-negative integer"):
+        parse({"sources": {"victorialogs": {"url": "http://v", "account_id": "7"}}}, env={})
+    with pytest.raises(ConfigError, match="field name"):
+        parse({"sources": {"victorialogs": {"url": "http://v", "level_field": "a b"}}}, env={})
+    tools = {t.name: t for t in build_tools_for(cfg)}
+    assert tools["logs_search"].description.startswith("Search VictoriaLogs logs")
+    assert "logs (VictoriaLogs)" in prompts.system_prompt(cfg)

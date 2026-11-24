@@ -87,7 +87,7 @@ def available(cfg: Config) -> set[str]:
     s = cfg.sources
     have = {
         "prometheus": s.prometheus is not None,
-        "logs": s.loki is not None or s.elasticsearch is not None,
+        "logs": s.loki is not None or s.elasticsearch is not None or s.victorialogs is not None,
         "traces": any(x is not None for x in (s.tempo, s.jaeger_url, s.zipkin_url)),
         "postgres": s.postgres_dsn is not None,
         "change_ledger": s.postgres_dsn is not None and s.change_ledger,
@@ -141,6 +141,18 @@ def build_tools_for(cfg: Config, *, runbooks: bool = True) -> list[Tool]:
         logs = (
             "Elasticsearch/OpenSearch",
             partial(backends.es_logs_search, http, es.url, fields, es.headers()),
+        )
+    elif s.victorialogs:
+        vl = s.victorialogs
+        logs = (
+            "VictoriaLogs",
+            partial(
+                backends.vl_logs_search,
+                http,
+                vl.url,
+                backends.VictoriaFields(vl.service_field, vl.level_field),
+                vl.headers(),
+            ),
         )
     traces = None
     if s.jaeger_url:

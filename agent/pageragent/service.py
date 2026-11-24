@@ -83,6 +83,8 @@ def check(cfg: Config) -> list[tuple[str, bool, str]]:
         out.append(("zipkin", *_get(f"{s.zipkin_url}/health")))
     if s.elasticsearch:
         out.append(("elasticsearch", *_check_elasticsearch(s.elasticsearch.url, s.elasticsearch.headers())))
+    if s.victorialogs:
+        out.append(("victorialogs", *_check_victorialogs(s.victorialogs.url, s.victorialogs.headers())))
     if s.postgres_dsn:
         out.append(("postgres", *_check_postgres(s.postgres_dsn)))
     if s.redis_url:
@@ -127,6 +129,19 @@ def _check_elasticsearch(url: str, headers: dict[str, str]) -> tuple[bool, str]:
         else {}
     )
     return True, f"{v.get('distribution', 'elasticsearch')} {v.get('number', '?')}"
+
+
+def _check_victorialogs(url: str, headers: dict[str, str]) -> tuple[bool, str]:
+    """The query API answers with these credentials (a tiny query, not just /health)."""
+    try:
+        r = httpx.post(
+            f"{url}/select/logsql/query", data={"query": "_time:1m | limit 1"}, headers=headers, timeout=5
+        )
+    except httpx.HTTPError as e:
+        return False, f"unreachable ({type(e).__name__})"
+    if r.status_code != 200:
+        return False, f"query API returned HTTP {r.status_code}"
+    return True, "query API answered"
 
 
 def _check_kubernetes(base: list[str]) -> tuple[bool, str]:
