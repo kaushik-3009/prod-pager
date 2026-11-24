@@ -61,7 +61,7 @@ until someone runs them with one.
 | Output | ntfy push notification (title, priority, click-through link, optional token) | Works (E29) |
 | Output | Email over SMTP (STARTTLS, login) | Works with Mailpit (E29); TLS and login unit-tested only |
 | Output | Gitea issue with the full report and postmortem draft | Works (E29) |
-| Output | GitLab issues | Planned |
+| Output | GitLab issues (projects in subgroups, labels; gitlab.com or self-managed) | Works on GitLab CE 18.5.2 (E34) |
 | Output | Microsoft Teams (Workflows webhook, Adaptive Card) | Built from docs; untested against the live service |
 | Output | Discord webhook (mentions disabled) | Built from docs; untested against the live service |
 | Output | GitHub issues (also GitHub Enterprise via `url`) | Built from docs; untested against the live service |
@@ -99,6 +99,10 @@ token_env = "PAGER_CODE_TOKEN"      # optional for public repositories
 payments = "shop/payments"
 orders = { repo = "shop/monorepo", path = "services/orders", branch = "main" }
 ```
+
+For GitLab issues (`[[notify]] type = "gitlab"`, `repo = "group/sub/project"`), use a bot user
+with the Reporter role on that project and a token with the `api` scope: the scope is broad,
+the role is what keeps it to creating issues (E34).
 
 Give Pager a read-only token: on GitHub a fine-grained token with Contents: read, on GitLab
 `read_api`, on Gitea `read:repository`. `pager check` confirms each repository is readable.

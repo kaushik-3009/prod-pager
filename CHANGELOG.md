@@ -15,6 +15,10 @@
   touched, and releases, per service (optionally a monorepo path and branch) from GitHub,
   GitLab or Gitea (`[sources.code]`, ADR-0016). Checked on Gitea 1.22.6 and gitlab.com (E33);
   GitHub built from its documentation.
+- GitLab issue output (`[[notify]] type = "gitlab"`), including projects in subgroups and labels.
+  Checked on GitLab CE 18.5.2 (E34).
+- Fixed: the Gitea and GitHub issue targets again accept only `owner/name` repositories; a pattern
+  added for code hosts had loosened them.
 
 ## v0.4.0: run Pager on your own system (2026-11-19)
 

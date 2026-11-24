@@ -545,5 +545,17 @@ python3 vl_ingest.py && .venv/bin/pager check --config vl.toml && .venv/bin/pyth
   - The Gitea repository is synthetic and small; on gitlab.com only reads of one public project were made, with no token.
   - Pull requests, deploy statuses and CI runs are not read.
 
+### E34. Reports as GitLab issues (2026-11-24)
+- **Result:** the E26 report, delivered through `notify.deliver` to a `gitlab` target, became issue #1 in the private project `ops/sre/incidents` (a subgroup) on GitLab CE 18.5.2: HTTP 201, author `pager-bot`, labels `pager` and `p1`, and every report section through the postmortem draft, ending with the report link. With a wrong token the delivery reported `HTTP 401` and created nothing. Pager's bot user had the Reporter role: its token was refused (HTTP 403) when it tried to delete or edit the project.
+- **Setup:** GitLab CE in Docker on the cloud container (monitoring, registry, Pages and KAS disabled), set up through its API with a separate root token. Code as committed in `eefa98f`.
+- **Command:** (scripts and config in the archive)
+```bash
+PAGER_GITLAB_TOKEN=... .venv/bin/python deliver.py   # notify.deliver(load("gitlab.toml").notify, ...)
+```
+- **Raw data:** [e34-gitlab-issues-20261124.tar.gz](../evidence/e34-gitlab-issues-20261124.tar.gz), SHA-256 `ac1b5cfbb1c8740bb1521afc954b59610a4103fd2c7c36c6c2e32ac492951443` (delivery results, the stored issue, the bot's refused calls; no token)
+- **Limits:**
+  - One delivery to self-managed GitLab; gitlab.com accepts the same API but was not written to.
+  - The `api` scope is the narrowest token scope that can create issues; the Reporter role is what limits it.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).
