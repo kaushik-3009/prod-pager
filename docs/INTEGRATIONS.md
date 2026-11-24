@@ -44,7 +44,7 @@ until someone runs them with one.
 | Metrics | Thanos, Mimir (Prometheus-compatible query API) | Expected to work; not tested |
 | Logs | Loki | Works (E26) |
 | Logs | Elasticsearch 8, OpenSearch 2 (configurable index and field names, basic or API-key auth) | Works (E28) |
-| Logs | VictoriaLogs | Planned |
+| Logs | VictoriaLogs (LogsQL query API; configurable service and level fields, basic or bearer auth, AccountID/ProjectID tenants) | Works on VictoriaLogs 1.54 (E32) |
 | Traces | Tempo | Works (E26) |
 | Traces | Jaeger 2, Zipkin 3 | Works (E28) |
 | Gateway | Grafana data-source proxy | Planned |

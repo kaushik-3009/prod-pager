@@ -8,6 +8,9 @@
 - Zabbix input at `/alerts/zabbix` with an importable webhook media type
   (`examples/zabbix`): new problems start an investigation, recoveries and acknowledgements
   do not, and problem tags become labels. Checked on Zabbix 7.0.32 (E31).
+- VictoriaLogs as a log store behind `logs_search` (`[sources.victorialogs]`): exact service
+  match, any-case levels, phrase search, tenants, and a `pager check` that runs a real query.
+  Checked on VictoriaLogs 1.54 (E32).
 
 ## v0.4.0: run Pager on your own system (2026-11-19)
 

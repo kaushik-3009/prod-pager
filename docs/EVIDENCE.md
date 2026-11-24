@@ -518,5 +518,18 @@ zabbix_sender -z 127.0.0.1 -s checkout-web -k http.errors -o 37   # problem; the
   - Zabbix sends no update notification to the user who made the update; the update was captured by sending it to a second user.
   - No investigation was started from a Zabbix alert; the queue hand-off is the code E26 ran end to end.
 
+### E32. VictoriaLogs behind `logs_search` (2026-11-24)
+- **Result:** with `[sources.victorialogs]` in `pager.toml`, the `logs_search` tool built by the registry returned the expected counts from VictoriaLogs v1.54.0 for every query: 60 checkout errors in 10 minutes whether logged as `error`, `ERROR` or `Error`, 100 over an hour including 40 older ones, 12 "pool exhausted" lines by phrase, and exactly one line for a phrase containing quotes and a backslash. The most recent lines came newest first, with trace ids. A service name with a quote was refused before any query was sent. With `account_id = 7`, only that tenant's lines were visible, and they were invisible without it. `pager check` passed on the server and failed (exit 1) on a wrong port.
+- **Setup:** VictoriaLogs in Docker on the cloud container; 434 synthetic lines for four services and a second tenant, sent to `/insert/jsonline`. Code as committed in `437882d`. No model was called.
+- **Command:** (scripts and configs in the archive)
+```bash
+python3 vl_ingest.py && .venv/bin/pager check --config vl.toml && .venv/bin/python calls.py
+```
+- **Raw data:** [e32-victorialogs-20261124.tar.gz](../evidence/e32-victorialogs-20261124.tar.gz), SHA-256 `b66827625d28bb8cec9722877fdb5e6e0ef68b62a3c0cef0da9e1c0e6405596a` (configs, ingest script, every tool output, `pager check` output)
+- **Limits:**
+  - Synthetic logs with fields named like OpenTelemetry's (`service.name`); other field names are configurable but were not run live. Basic and bearer auth are unit-tested only (no vmauth in front).
+  - "contains" is a phrase match on whole words, as with Elasticsearch, not Loki's substring match.
+  - Inserting with a form content type stored nothing while returning HTTP 200; that is VictoriaLogs' behaviour, noted in the docs, and it affects senders, not Pager.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).
