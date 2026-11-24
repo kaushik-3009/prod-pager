@@ -62,6 +62,11 @@ agent runs exactly as in the benchmark lab (`lab_config()`).
     url = "https://git.example.com"
     repo = "ops/incidents"
     token_env = "PAGER_GITEA_TOKEN"
+    [[notify]]
+    type = "gitlab"                # also opens an issue; url defaults to https://gitlab.com
+    repo = "ops/sre/incidents"
+    token_env = "PAGER_GITLAB_TOKEN"
+    labels = ["pager", "incident"]
 """
 
 from __future__ import annotations
@@ -81,6 +86,7 @@ NOTIFY_TYPES = (
     "ntfy",
     "email",
     "gitea",
+    "gitlab",
     "teams",
     "discord",
     "github",
@@ -261,6 +267,7 @@ class Notify:
     recipients: tuple[str, ...] = ()
     project: str | None = None  # jira project key
     issue_type: str = "Task"
+    labels: tuple[str, ...] = ()  # gitlab: issue labels
 
 
 @dataclass(frozen=True)
@@ -374,7 +381,7 @@ def _victorialogs(vl: dict[str, Any], env: dict[str, str]) -> VictoriaLogs:
     )
 
 
-_REPO = re.compile(r"^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+$")
+_CODE_REPO = re.compile(r"^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+$")  # GitLab subgroups too
 _GITPATH = re.compile(r"^[A-Za-z0-9_.@+-]+(/[A-Za-z0-9_.@+-]+)*/?$")
 
 
@@ -393,7 +400,7 @@ def _code(cd: dict[str, Any], env: dict[str, str]) -> CodeHost:
         repo, path, branch = ref.get("repo"), ref.get("path"), ref.get("branch")
         if not _NAME.match(svc):
             raise ConfigError(f"{where}: service names use lowercase letters, digits and dashes")
-        if not isinstance(repo, str) or not _REPO.match(repo) or ".." in repo:
+        if not isinstance(repo, str) or not _CODE_REPO.match(repo) or ".." in repo:
             raise ConfigError(f"{where}: repo must be owner/name, got {repo!r}")
         for key, val in (("path", path), ("branch", branch)):
             if val is not None and (not isinstance(val, str) or not _GITPATH.match(val) or ".." in val):
@@ -551,6 +558,27 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
                 raise ConfigError(f"{where}token_env is required (a Gitea access token)")
             notify.append(
                 Notify("gitea", url=_url(_str(n, "url", where), f"{where}url"), repo=repo, token=token)
+            )
+        elif kind == "gitlab":
+            repo = _str(n, "repo", where)
+            if not repo or not _CODE_REPO.match(repo) or ".." in repo:
+                raise ConfigError(f"{where}repo must be the project path, e.g. group/project")
+            token = _secret(n, "token", where, env)
+            if not token:
+                raise ConfigError(f"{where}token_env is required (a GitLab token with the api scope)")
+            labels = n.get("labels", ["pager"])
+            if not isinstance(labels, list) or not all(
+                isinstance(x, str) and x and "," not in x and len(x) <= 100 for x in labels
+            ):
+                raise ConfigError(f"{where}labels must be a list of label names without commas")
+            notify.append(
+                Notify(
+                    "gitlab",
+                    url=_url(_str(n, "url", where, "https://gitlab.com"), f"{where}url").rstrip("/"),
+                    repo=repo,
+                    token=token,
+                    labels=tuple(labels),
+                )
             )
         elif kind == "github":
             repo = _str(n, "repo", where)
