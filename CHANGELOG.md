@@ -5,6 +5,9 @@
 - Uptime Kuma webhook input at `/alerts/uptime_kuma`: DOWN heartbeats start an investigation,
   monitor tags become labels, and credentials and query strings are stripped from monitor
   URLs before the model sees them. Checked on Uptime Kuma 1.23.16 (E30).
+- Zabbix input at `/alerts/zabbix` with an importable webhook media type
+  (`examples/zabbix`): new problems start an investigation, recoveries and acknowledgements
+  do not, and problem tags become labels. Checked on Zabbix 7.0.32 (E31).
 
 ## v0.4.0: run Pager on your own system (2026-11-19)
 

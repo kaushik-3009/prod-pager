@@ -35,7 +35,7 @@ until someone runs them with one.
 | Alert source | Prometheus Alertmanager webhook | Works (real webhook body, E26) |
 | Alert source | Grafana Alerting webhook | Works (payload shape, unit-tested) |
 | Alert source | Uptime Kuma webhook (`/alerts/uptime_kuma`; DOWN pages, UP ignored) | Works on Uptime Kuma 1.23.16 (E30) |
-| Alert source | Zabbix | Planned |
+| Alert source | Zabbix, through Pager's media type ([examples/zabbix](../examples/zabbix); new problems page, recoveries and updates do not) | Works on Zabbix 7.0.32 (E31) |
 | Alert source | PagerDuty v3 webhooks (`incident.triggered`, signature checked) | Built from docs; untested against the live service |
 | Alert source | Opsgenie alert webhooks (`Create`) | Built from docs; untested against the live service |
 | Alert source | Datadog webhooks with Pager's payload template (below) | Built from docs; untested against the live service |
@@ -98,6 +98,10 @@ Webhooks can carry a shared token, from `server.token_env`:
 - Uptime Kuma: a Webhook notification to `http://<pager>/alerts/uptime_kuma`, body
   "Preset - application/json", Additional Headers `{"X-Pager-Token": "<token>"}`. A monitor
   tag named `service` sets the service Pager investigates; otherwise the monitor's name does.
+- Zabbix: import [examples/zabbix/pager-mediatype.yaml](../examples/zabbix/pager-mediatype.yaml)
+  (Alerts → Media types → Import), set its `url` to `http://<pager>/alerts/zabbix` and `token`
+  to the server token, enable it, give a user a "Pager" media, and add a trigger action that
+  sends to that user. A problem tag named `service` sets the service; otherwise the host does.
 - PagerDuty: set `server.pagerduty_secret_env` to the webhook's signing secret; Pager checks
   `X-PagerDuty-Signature` (HMAC-SHA256 of the body) instead of the token.
 

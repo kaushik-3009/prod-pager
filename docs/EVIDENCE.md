@@ -503,5 +503,20 @@ kvenv/bin/python kuma_pager.py pager_token                       # notification,
   - Kuma's "Test" button body (heartbeat and monitor null) was taken from Kuma's webhook provider, not captured.
   - No investigation was started from a Kuma alert; the queue hand-off is the code E26 ran end to end.
 
+### E31. Zabbix problems into `pager serve` through Pager's media type (2026-11-24)
+- **Result:** Zabbix 7.0.32 ran Pager's webhook media type ([examples/zabbix](../examples/zabbix)) and posted to `pager serve`'s handler at `/alerts/zabbix`. Four new problems were each queued as one alert with `service=checkout` from the problem tag, the host, the severity and the operational data ("Errors: 37"); four recoveries and one acknowledgement update were accepted and ignored. Zabbix's own log shows 9 deliveries sent. Before that, 5 were not delivered: 3 because the API created the media type disabled, and 2, after 3 retries each, because the receiving harness was not running; both failures showed in Zabbix with the reason. The real problem body replayed without a token, and with a wrong one, got HTTP 401. The media type file in the repo was exported from this server with the URL and token blanked, then imported back without errors.
+- **Setup:** Zabbix server, web front end and Postgres 16 in Docker on the cloud container, configured through the JSON-RPC API; a trapper item pushed with `zabbix_sender`. The handler and intake queue ran unchanged from `58ed25d`; a harness logged the raw body, the response and each queued alert instead of starting an investigation, so no model was called.
+- **Command:** (scripts in the archive)
+```bash
+PAGER_TOKEN=... .venv/bin/python intake_harness.py zbx-intake.jsonl
+python3 zbx_setup.py pager_token examples/zabbix/pager-webhook.js
+zabbix_sender -z 127.0.0.1 -s checkout-web -k http.errors -o 37   # problem; then -o 0 for recovery
+```
+- **Raw data:** [e31-zabbix-20261124.tar.gz](../evidence/e31-zabbix-20261124.tar.gz), SHA-256 `375fc31ebf2cade4019967093e70d457d24da5cad1dcefb06f8d65ce86814c3e` (raw bodies, responses, Zabbix's delivery table, setup scripts; no token)
+- **Limits:**
+  - One trigger on one host, one Zabbix version. Unresolved-macro handling and the failure path of the script were exercised under Node with a stub HTTP client, not inside Zabbix.
+  - Zabbix sends no update notification to the user who made the update; the update was captured by sending it to a second user.
+  - No investigation was started from a Zabbix alert; the queue hand-off is the code E26 ran end to end.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).
