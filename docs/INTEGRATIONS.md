@@ -34,7 +34,8 @@ until someone runs them with one.
 |---|---|---|
 | Alert source | Prometheus Alertmanager webhook | Works (real webhook body, E26) |
 | Alert source | Grafana Alerting webhook | Works (payload shape, unit-tested) |
-| Alert source | Uptime Kuma, Zabbix | Planned |
+| Alert source | Uptime Kuma webhook (`/alerts/uptime_kuma`; DOWN pages, UP ignored) | Works on Uptime Kuma 1.23.16 (E30) |
+| Alert source | Zabbix | Planned |
 | Alert source | PagerDuty v3 webhooks (`incident.triggered`, signature checked) | Built from docs; untested against the live service |
 | Alert source | Opsgenie alert webhooks (`Create`) | Built from docs; untested against the live service |
 | Alert source | Datadog webhooks with Pager's payload template (below) | Built from docs; untested against the live service |
@@ -94,6 +95,9 @@ Webhooks can carry a shared token, from `server.token_env`:
   receiver sends `Authorization: Bearer <token>`.
 - Grafana: a webhook contact point with the Authorization header set to `Bearer <token>`.
 - Opsgenie and Datadog: a custom header `X-Pager-Token: <token>`.
+- Uptime Kuma: a Webhook notification to `http://<pager>/alerts/uptime_kuma`, body
+  "Preset - application/json", Additional Headers `{"X-Pager-Token": "<token>"}`. A monitor
+  tag named `service` sets the service Pager investigates; otherwise the monitor's name does.
 - PagerDuty: set `server.pagerduty_secret_env` to the webhook's signing secret; Pager checks
   `X-PagerDuty-Signature` (HMAC-SHA256 of the body) instead of the token.
 

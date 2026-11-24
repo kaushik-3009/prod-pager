@@ -489,5 +489,19 @@ python -c 'from pageragent import notify; from pageragent.config import load; no
   - One delivery per target. Mailpit accepted plain SMTP: STARTTLS and login were exercised only by unit tests with a fake server.
   - Slack itself, Microsoft Teams and Discord were not tested; Mattermost accepts Slack's incoming-webhook format.
 
+### E30. Uptime Kuma webhooks into `pager serve` (2026-11-24)
+- **Result:** Uptime Kuma 1.23.16 posted its real webhook notification to `pager serve`'s handler at `/alerts/uptime_kuma` with an `X-Pager-Token` header. A DOWN heartbeat was accepted (HTTP 202) and queued as one `MonitorDown` alert with `service=checkout` from the monitor's tag; the fake password and API key in the monitor URL were stripped (`target=http://127.0.0.1:8902/health`). The following UP heartbeat was accepted and ignored (`empty`). The same DOWN body replayed without a token, and with a wrong one, got HTTP 401. Two bodies captured in an earlier run are committed as test fixtures.
+- **Setup:** Kuma in Docker on the cloud container, configured through its socket API (`uptime-kuma-api` 1.2.1, scratch environment only); an HTTP monitor on a local target switched between 200 and 500. The handler and intake queue ran unchanged from `819235b`; a harness logged each queued alert instead of starting an investigation, so no model was called.
+- **Command:** (scripts in the archive)
+```bash
+PAGER_TOKEN=... .venv/bin/python intake_harness.py intake.jsonl   # real make_handler + Intake on :8085
+kvenv/bin/python kuma_pager.py pager_token                       # notification, monitor, service tag
+```
+- **Raw data:** [e30-uptime-kuma-20261124.tar.gz](../evidence/e30-uptime-kuma-20261124.tar.gz), SHA-256 `8b52b0921ad77c717b6585d5d26c1f7e0a1896f9b375bbb50e00516e7589232c` (captured Kuma bodies, intake log, setup scripts; no token)
+- **Limits:**
+  - One DOWN and one UP per run, one monitor type (HTTP). Port and ping monitors are unit-tested only.
+  - Kuma's "Test" button body (heartbeat and monitor null) was taken from Kuma's webhook provider, not captured.
+  - No investigation was started from a Kuma alert; the queue hand-off is the code E26 ran end to end.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

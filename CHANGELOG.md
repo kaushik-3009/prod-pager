@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Uptime Kuma webhook input at `/alerts/uptime_kuma`: DOWN heartbeats start an investigation,
+  monitor tags become labels, and credentials and query strings are stripped from monitor
+  URLs before the model sees them. Checked on Uptime Kuma 1.23.16 (E30).
+
 ## v0.4.0: run Pager on your own system (2026-11-19)
 
 Pager runs against any system, not only the benchmark lab
