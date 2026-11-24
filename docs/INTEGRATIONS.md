@@ -51,7 +51,8 @@ until someone runs them with one.
 | Changes | Pager's deploy and flag ledger (Postgres) | Works (lab) |
 | Changes | Kubernetes rollout history (revisions, images, change-cause) | Works (k3s, E27) |
 | Changes | Argo CD sync history (read from Application objects) | Works for reading (real CRD and role, E27); not yet run against a live Argo CD controller |
-| Changes | Gitea/GitLab, GitHub | Planned |
+| Changes | Gitea and GitLab commits (with changed files) and releases, by service, path and branch (`code_changes`) | Works on Gitea 1.22.6 and gitlab.com (E33) |
+| Changes | GitHub and GitHub Enterprise commits and releases (`code_changes`) | Built from docs; untested against the live service |
 | Runtime | Docker Compose | Works |
 | Runtime | Kubernetes: pods, warning events, describe, logs; read-only role in `deploy/kubernetes` | Works (k3s, E27) |
 | Datastores | Postgres (read-only role), Redis streams (read-only ACL user) | Works (E26) |
@@ -86,6 +87,22 @@ until someone runs them with one.
    Teams, Discord, GitHub, Jira and PagerDuty notes out. Their tests use payloads written
    from the vendors' documentation, so each stays "untested against the live service"
    until someone runs it with an account.
+
+## Code changes
+
+```toml
+[sources.code]
+provider = "gitlab"                 # github | gitlab | gitea (also Forgejo)
+url = "https://gitlab.example.com"  # optional for github and gitlab.com
+token_env = "PAGER_CODE_TOKEN"      # optional for public repositories
+[sources.code.services]
+payments = "shop/payments"
+orders = { repo = "shop/monorepo", path = "services/orders", branch = "main" }
+```
+
+Give Pager a read-only token: on GitHub a fine-grained token with Contents: read, on GitLab
+`read_api`, on Gitea `read:repository`. `pager check` confirms each repository is readable.
+Releases are listed for the whole repository even when a service is a path within it.
 
 ## Securing `pager serve`
 

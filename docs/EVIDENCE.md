@@ -531,5 +531,19 @@ python3 vl_ingest.py && .venv/bin/pager check --config vl.toml && .venv/bin/pyth
   - "contains" is a phrase match on whole words, as with Elasticsearch, not Loki's substring match.
   - Inserting with a form content type stored nothing while returning HTTP 200; that is VictoriaLogs' behaviour, noted in the docs, and it affects senders, not Pager.
 
+### E33. Code changes from Gitea and GitLab through `code_changes` (2026-11-24)
+- **Result:** the `code_changes` tool built from `pager.toml` listed exactly the commits made in a Gitea 1.22.6 test repository for each window and path: 2 for the orders path in 2 hours, 1 and 2 for the checkout path in 1 and 72 hours, all 7 for the whole repository in a week, each with its changed file and the release. On gitlab.com, without a token, it listed 26 commits in 24 hours for the public `gitlab-org/gitlab-runner` project and 3 under `executors/docker` in a week, the same counts as GitLab's API queried directly. Unknown services and out-of-range windows were refused. `pager check` passed on both hosts and failed (exit 1) on a missing repository. Pager's Gitea token had only read access: the same token creating a repository got HTTP 403.
+- **Setup:** Gitea in Docker on the cloud container with a scripted repository (`shop-git-log.txt`); gitlab.com over the internet. Code as committed in `066438c`. No model was called.
+- **Command:** (configs and script in the archive)
+```bash
+.venv/bin/pager check --config gitea.toml
+.venv/bin/python calls.py gitea.toml '[{"service":"orders","hours":2}, ...]'
+```
+- **Raw data:** [e33-code-changes-20261124.tar.gz](../evidence/e33-code-changes-20261124.tar.gz), SHA-256 `babe8eb74c8a1b3db18b5b2316ff2eaee41ccf0612e63929cb2df262fda57470` (configs, every tool output, `pager check` output, the test repository's log; no token)
+- **Limits:**
+  - GitHub was not run: `api.github.com` was refused by this host's outbound proxy. The GitHub code follows GitHub's REST documentation and its tests use documented shapes.
+  - The Gitea repository is synthetic and small; on gitlab.com only reads of one public project were made, with no token.
+  - Pull requests, deploy statuses and CI runs are not read.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

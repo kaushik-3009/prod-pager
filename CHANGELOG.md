@@ -11,6 +11,10 @@
 - VictoriaLogs as a log store behind `logs_search` (`[sources.victorialogs]`): exact service
   match, any-case levels, phrase search, tenants, and a `pager check` that runs a real query.
   Checked on VictoriaLogs 1.54 (E32).
+- `code_changes`, a read-only tool for what changed in the code: commits with the files they
+  touched, and releases, per service (optionally a monorepo path and branch) from GitHub,
+  GitLab or Gitea (`[sources.code]`, ADR-0016). Checked on Gitea 1.22.6 and gitlab.com (E33);
+  GitHub built from its documentation.
 
 ## v0.4.0: run Pager on your own system (2026-11-19)
 
