@@ -193,9 +193,45 @@ def from_uptime_kuma(payload: Any) -> list[dict[str, Any]]:
     return [alert]
 
 
+def from_zabbix(payload: Any) -> list[dict[str, Any]]:
+    """Body sent by Pager's Zabbix media type (examples/zabbix): a new problem becomes one alert.
+
+    Checked against Zabbix 7.0.32. Recoveries (event_value 0) and updates to an existing
+    problem (acknowledgements, comments: event_update 1) are not investigated. A problem tag
+    named `service` names the service; otherwise the host does.
+    """
+    if not isinstance(payload, dict) or payload.get("source") != "zabbix":
+        raise AlertError("expected the body sent by Pager's Zabbix media type (source: zabbix)")
+    if str(payload.get("event_value")) != "1" or str(payload.get("event_update", "0")) == "1":
+        return []
+    tags: dict[str, Any] = {}
+    for t in payload.get("tags") or []:
+        if isinstance(t, dict) and t.get("tag"):
+            tags.setdefault(str(t["tag"]), t.get("value") or "")
+    labels: dict[str, Any] = {
+        **tags,
+        "host": payload.get("host"),
+        "severity": payload.get("severity"),
+        "zabbix_event": payload.get("event_id"),
+        "source": "zabbix",
+    }
+    labels["service"] = tags.get("service") or payload.get("host")
+    started = str(payload.get("started") or "")
+    if len(started) >= 19 and started[4] == ".":  # Zabbix's "2026.11.24 23:01:02"
+        started = started[:10].replace(".", "-") + "T" + started[11:19]
+    summary = str(payload.get("name") or "")
+    if payload.get("opdata"):
+        summary += f" ({payload['opdata']})"
+    alert = _alert(str(payload.get("name") or "ZabbixProblem"), labels, summary, started)
+    if payload.get("description"):
+        alert["annotations"]["description"] = str(payload["description"])[:MAX_VALUE_CHARS]
+    return [alert]
+
+
 PARSERS = {
     "alertmanager": from_webhook,
     "uptime_kuma": from_uptime_kuma,
+    "zabbix": from_zabbix,
     "grafana": from_webhook,
     "pagerduty": from_pagerduty,
     "opsgenie": from_opsgenie,

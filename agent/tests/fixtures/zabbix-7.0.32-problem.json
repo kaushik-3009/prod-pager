@@ -1,0 +1,22 @@
+{
+ "source": "zabbix",
+ "event_id": "28",
+ "event_value": "1",
+ "event_update": "0",
+ "name": "High HTTP error rate on checkout-web",
+ "severity": "High",
+ "host": "checkout-web",
+ "tags": [
+  {
+   "tag": "service",
+   "value": "checkout"
+  },
+  {
+   "tag": "env",
+   "value": "lab"
+  }
+ ],
+ "started": "2026.11.24 23:11:04",
+ "description": "Checkout returns 5xx; see the checkout runbook.",
+ "opdata": "Errors: 37"
+}
