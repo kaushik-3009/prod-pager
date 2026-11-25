@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.5.0: more integrations, each tried against the real software (2026-11-25)
 
 - Uptime Kuma webhook input at `/alerts/uptime_kuma`: DOWN heartbeats start an investigation,
   monitor tags become labels, and credentials and query strings are stripped from monitor

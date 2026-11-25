@@ -21,8 +21,8 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=15" />
-    <script src="theme.js?v=15"></script>
+    <link rel="stylesheet" href="styles.css?v=16" />
+    <script src="theme.js?v=16"></script>
   </head>
   <body>
     <header class="top">
@@ -154,7 +154,7 @@
 
         <h2>Making it usable on any stack</h2>
         <p>
-          Version 0.4 runs Pager against anyone's systems from one config file, while the lab
+          Since version 0.4, Pager runs against anyone's systems from one config file, while the lab
           keeps the exact prompt and tools the benchmark measured (a test freezes them).
         </p>
         <ul>
@@ -172,6 +172,15 @@
             <b>The same tools over other stores.</b> Elasticsearch, OpenSearch, Jaeger, Zipkin and
             VictoriaMetrics were tested against the real servers. They exposed two bugs, a missed
             match on hyphenated service names and a search that failed on mixed indices, both fixed.
+          </li>
+          <li>
+            <b>More of what teams run (v0.5).</b> Uptime Kuma and Zabbix alerts, VictoriaLogs,
+            Thanos and Mimir (with tenants), metrics, logs and traces through one Grafana token,
+            commits from GitLab and Gitea, GitLab issues, and Argo CD with its controller
+            running, each tried against the real software. The testing found three bugs: a log
+            level filter that matched nothing outside the lab, a <code>pager check</code> that
+            passed configs whose every query would fail, and a model timeout too short for a
+            local model. That local model, 3B parameters on a CPU, produced no report in two runs.
           </li>
           <li>
             <b>Reports where people look.</b> Mattermost, ntfy, email and Gitea were checked on the

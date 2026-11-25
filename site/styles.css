@@ -544,6 +544,7 @@ i.ok { background: var(--strict); } i.bad { background: var(--wrong); } i.warn {
 @keyframes wire-up { from { background-position: 0 12px; } to { background-position: 0 0; } }
 @keyframes core-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); } 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 16%, transparent); } }
 .hub-legend { margin: 14px 0 34px; }
+.hub-note { margin: 10px 0 0; font-size: 0.78rem; color: var(--muted); }
 /* desktop: alerts and reports meet the pager box, not the middle of the read list */
 @media (min-width: 901px) {
   .hub { align-items: start; }
