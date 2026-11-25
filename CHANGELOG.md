@@ -23,6 +23,10 @@
 - Thanos and Mimir behind the Prometheus tools, and a `tenant` setting (`X-Scope-OrgID`) for
   Mimir, Cortex, Loki and Tempo, sent only to the store that names it. Checked on Thanos 0.39
   and Mimir 2.17 (E36).
+- `model.timeout_s` for OpenAI-compatible servers (default 180 s). A local model on a CPU timed
+  out on the final-report request, which re-reads the whole conversation (E37).
+- A local model through Ollama, tried end to end on a live fault: `qwen2.5:3b` on 4 CPU cores
+  produced no report in two runs (E37). Pager works with local models; that one is too small.
 - Fixed: `pager check` runs a real Prometheus query. It read build info, which Mimir serves
   without a tenant, so it passed configs whose every query would fail (E36).
 - Fixed: the Loki level filter now matches any case. Loki's own detected level is lowercase,

@@ -68,7 +68,7 @@ until someone runs them with one.
 | Output | Jira issues (REST v2) | Built from docs; untested against the live service |
 | Output | PagerDuty note on the incident that triggered Pager | Built from docs; untested against the live service |
 | Model | OpenRouter, Anthropic | Works |
-| Model | Any OpenAI-compatible API (Ollama, vLLM, OpenAI) | Works (request shape unit-tested); live local-model test planned |
+| Model | Any OpenAI-compatible API (Ollama, vLLM, OpenAI); `timeout_s` for slow servers | Runs end to end on Ollama 0.12 (E37), but `qwen2.5:3b` on 4 CPU cores produced no report in 2 runs: use a larger model, ideally on a GPU |
 
 ## Milestones
 

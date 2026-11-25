@@ -584,5 +584,17 @@ PAGER_GRAFANA_TOKEN=... .venv/bin/python calls.py grafana.toml '[["promql_instan
   - Multi-tenant Loki and Tempo take the same `tenant` setting but were not run live; it is unit-tested.
   - Cortex speaks the same API as Mimir and was not run.
 
+### E37. A local model through Ollama on a live fault: no report in two runs (2026-11-25)
+- **Result:** Pager ran end to end against a local model, but the model did not produce a report. `qwen2.5:3b` (3.1B parameters, 4-bit) on Ollama 0.12.11, on the cloud container's 4 vCPUs with no GPU, investigated `queue-poison-message` twice through the generic config, with Alertmanager's real webhook body as input. Run 1 ended `failed` after 25 minutes: 29 model calls, 5 tool calls, one report rejected for a mechanism outside the taxonomy, then 25 turns of prose without tool calls; the reserved final-report request timed out at the fixed 180 s client timeout. That timeout is now `model.timeout_s`. Run 2, with a 1200 s timeout, ended `deadline_exceeded` after 40 minutes: 19 model calls, 4 tool calls (one on an invented metric name), then 13 turns of prose; the final report did not finish before the 2400 s deadline. Neither run inspected the queue. The same fault was diagnosed correctly by GLM-5.3-flash in E26.
+- **Setup:** the lab under k6 load; the fault held live with `pagerbench run --agent none --hold` and reset between runs; `pager investigate` with `examples/lab.pager.toml` changed only in `[model]` and `[limits]`. Run 1 at `b6103a4`, run 2 at `e86b8a2`. No API spend.
+- **Command:** (configs in the archive)
+```bash
+pagerbench run --faults queue-poison-message --agent none --hold 3600
+pager investigate --config ollama.pager.toml --alert alertmanager-webhook.json --out reports
+```
+- **Raw data:** [e37-ollama-local-model-20261125.tar.gz](../evidence/e37-ollama-local-model-20261125.tar.gz), SHA-256 `b002a3c518647249436c605e05271a644bbff993a80d18ff46005c88fd4af365` (configs, webhook bodies, both transcripts and reports, `pager check`, the fault's ground truth)
+- **Limits:**
+  - n = 2 on one fault, with one small model on a CPU. It shows the wiring works and that this setup is not a usable investigator; it does not measure local models in general. A larger model or a GPU was not tried.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

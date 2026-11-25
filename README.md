@@ -203,9 +203,10 @@ pager serve --config pager.toml        # Alertmanager / Grafana webhook receiver
 
 Only the tools whose sources you configure are offered to the model, secrets
 come from environment variables, and any OpenAI-compatible endpoint works, so
-a local model can keep everything inside your network. See
-[examples/lab.pager.toml](examples/lab.pager.toml); one end-to-end run on a real
-Alertmanager webhook is recorded in [E26](docs/EVIDENCE.md).
+a local model can keep everything inside your network. The model has to be
+capable, though: a 3B model on a CPU produced no report in two runs
+([E37](docs/EVIDENCE.md)). See [examples/lab.pager.toml](examples/lab.pager.toml);
+one end-to-end run on a real Alertmanager webhook is recorded in [E26](docs/EVIDENCE.md).
 
 ## Roadmap
 
