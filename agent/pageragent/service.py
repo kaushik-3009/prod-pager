@@ -67,7 +67,10 @@ def _get(url: str, auth: httpx.Auth | None = None) -> tuple[bool, str]:
         r = httpx.get(url, timeout=5, auth=auth)
     except httpx.HTTPError as e:
         return False, f"unreachable ({type(e).__name__})"
-    return r.status_code == 200, f"HTTP {r.status_code}"
+    if r.status_code != 200:  # the store's own reason, e.g. Loki's "Ingester not ready" while it starts
+        reason = " ".join(r.text.split())[:120]
+        return False, f"HTTP {r.status_code}" + (f": {reason}" if reason else "")
+    return True, f"HTTP {r.status_code}"
 
 
 def check(cfg: Config) -> list[tuple[str, bool, str]]:

@@ -611,5 +611,19 @@ pager investigate --config argocd.pager.toml --alert alert-api.json --out report
   - n = 1 investigation on a fault with an obvious signal, and a hand-written alert (no Prometheus in the cluster). It shows the wiring; it is not an accuracy measurement.
   - Argo CD's core install, without its API server, UI or SSO; Pager reads Applications through Kubernetes, so those are not needed.
 
+### E39. Install, `pager demo` and the quickstart followed as written (2026-11-25)
+- **Result:** the wheel installed into a fresh environment outside the repository and `pager --version` printed 0.5.0. The container image (466 MB, non-root, `kubectl` v1.34.1) refused to serve on all interfaces without its token, turned healthy, answered 401 without the token and 202 with it, and ran `pager demo` in 2 s. A live `pager demo` (GLM-5.3-flash, 6 model calls, 8 tool calls, $0.000733) named `orders` and the commit that broke its pricing, treated checkout as downstream, did not blame the payments decoy, and proposed rolling orders back; its model responses are the packaged replay. Following `docs/QUICKSTART.md` in a clean home directory, every step worked: install from the git URL, the demo without a key, `pager check` against stock Prometheus 3.5.0 and Loki 3.5.3 (Loki failed until it finished warming up, which led to `pager check` showing the source's own reason), one investigation ($0.001224) and `pager serve` with a token (401 without it; 202 and a complete investigation with it, $0.001265).
+- **Setup:** cloud container; demo at `4bdf5a3`. Two deviations from the guide: the install URL was pinned to the working branch, which `main` did not have yet, and source hosts were `127.0.0.1`.
+- **Command:**
+```bash
+python3 -m venv ~/.pager && ~/.pager/bin/pip install "git+https://github.com/kaushik-3009/prod-pager@main-n2hjjl"
+pager demo && pager check --config pager.toml && pager investigate --config pager.toml --alert alert.json
+```
+- **Raw data:** [e39-install-demo-quickstart-20261125.tar.gz](../evidence/e39-install-demo-quickstart-20261125.tar.gz), SHA-256 `78bafba7f15fe9cc9a9d403e782462cb0d8fcbd1f76042a727fd8a251756d086` (the live demo run and transcript, each quickstart step's config and output, reports; no keys)
+- **Limits:**
+  - The quickstart's investigations ran against a stock Prometheus with no services, so they check the steps, not diagnosis quality. The demo is one run on a scenario written for it.
+  - The image was not published: the release workflow needs GitHub Actions runners. Docker's build-from-a-git-URL was not tried, because the repository is private.
+  - Spend $0.003222 in total.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

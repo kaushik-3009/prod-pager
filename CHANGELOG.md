@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Installable: `pip install "git+https://github.com/kaushik-3009/prod-pager"`, a container
+  image (`Dockerfile`: `pager` and `kubectl`, non-root, health check, optional CA for
+  TLS-inspecting proxies), and [docs/QUICKSTART.md](docs/QUICKSTART.md), each followed as
+  written (E39).
+- `pager demo`: a fictional shop's incident, investigated with nothing to set up. Live with an
+  API key or a `[model]`; otherwise a recorded live run is replayed, and the output says so.
+- `pager --version`.
+- `pager check` shows a failing source's own reason, such as Loki's "Ingester not ready".
+- A release workflow that tags each new version, writes release notes from this file and
+  publishes the image to ghcr.io; it waits on GitHub Actions runners.
+
 ## v0.5.0: more integrations, each tried against the real software (2026-11-25)
 
 - Uptime Kuma webhook input at `/alerts/uptime_kuma`: DOWN heartbeats start an investigation,

@@ -80,3 +80,15 @@ def test_check_runs_a_real_query_so_a_missing_tenant_fails(monkeypatch: pytest.M
         {"sources": {"prometheus": {"url": "http://mimir:9009/prometheus", "tenant": "team-a"}}}, env={}
     )
     assert service.check(with_tenant) == [("prometheus", True, "query API answered")]
+
+
+def test_check_shows_a_failing_sources_own_reason(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        service.httpx,
+        "get",
+        lambda url, **kw: httpx.Response(503, text="Ingester not ready: waiting for 15s after being ready\n"),
+    )
+    cfg = parse({"sources": {"loki": {"url": "http://loki:3100"}}}, env={})
+    assert service.check(cfg) == [
+        ("loki", False, "HTTP 503: Ingester not ready: waiting for 15s after being ready")
+    ]
