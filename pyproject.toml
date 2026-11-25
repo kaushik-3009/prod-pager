@@ -27,6 +27,9 @@ dev = [
 requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
+[tool.setuptools.package-data]
+pageragent = ["demo_replay.json"]
+
 [tool.setuptools.packages.find]
 where = ["bench", "agent"]
 include = ["pagerbench*", "pageragent*", "pagerops*"]

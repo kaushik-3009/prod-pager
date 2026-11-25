@@ -52,6 +52,16 @@ To measure it, the repo includes a seven-service Go lab with metrics, logs,
 traces and SLO burn-rate alerts, 26 injectable faults with known root causes,
 and an offline scorer.
 
+## Try it
+
+```bash
+python3 -m venv ~/.pager && ~/.pager/bin/pip install "git+https://github.com/kaushik-3009/prod-pager"
+~/.pager/bin/pager demo        # a fictional shop's incident, investigated; no setup, no key needed
+```
+
+Or `docker build -t pager .` and `docker run --rm pager demo`. Then point it at your own
+system in five minutes: [QUICKSTART.md](docs/QUICKSTART.md).
+
 ## Results
 
 Two low-cost models on 20 of the 26 faults, 77 injected incidents, 74 of
@@ -116,7 +126,7 @@ edge probe fixed it; alert thresholds were not changed.
 Limits: the lab is synthetic; each incident ran once, on one cloud host; the
 study stopped at 77 of 100 planned incidents when the API account ran out of
 credits; and 6 faults whose behaviour depends on the host were excluded. Total
-model spend across all studies was $4.25 (E14, E24, E26–E28, E38).
+model spend across all studies was $4.25 (E14, E24, E26–E28, E38, E39).
 
 ## How it works
 
@@ -146,7 +156,7 @@ investigations finish. See [DESIGN.md](docs/DESIGN.md), and
   <sub>A recorded investigation on GLM-5.3-flash, replayed on the <a href="https://prod-pager.vercel.app/#example">live site</a>.</sub>
 </p>
 
-## Quickstart
+## Run the benchmark lab
 
 Requirements: Docker (Compose v2), Go 1.27, Python 3.12+, k6. The lab used
 about 320 MiB idle and 360–440 MiB at 20 requests/s (E1, E2, measured before
@@ -215,9 +225,10 @@ one end-to-end run on a real Alertmanager webhook is recorded in [E26](docs/EVID
 Planned, in order. Nothing here is done until it has a changelog entry and,
 for any number, an evidence entry.
 
-1. **Installable in minutes.** A container image with `pager` and `kubectl`,
-   `pip install` from the repository, a `pager demo` command, and a five-minute
-   quickstart.
+1. **Installable in minutes.** Done: a container image with `pager` and
+   `kubectl`, `pip install` from the repository, `pager demo`, and a five-minute
+   quickstart, each followed as written (E39). Publishing the image to ghcr.io
+   waits on GitHub Actions, which has no runners on this account yet.
 2. **Ready for outside contributors.** CONTRIBUTING and SECURITY files and
    working CI.
 3. **A tighter accuracy answer.** Two incidents per fault on the current code,

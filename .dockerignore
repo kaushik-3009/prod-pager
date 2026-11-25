@@ -1,0 +1,8 @@
+# Only the Python packages, pyproject.toml and LICENSE go into the Pager image.
+*
+!pyproject.toml
+!LICENSE
+!agent/pageragent
+!bench/pagerbench
+!bench/pagerops
+**/__pycache__

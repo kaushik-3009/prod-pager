@@ -20,3 +20,6 @@ dist/
 .vercel/
 .DS_Store
 .claude/
+build/
+dist/
+*.egg-info/
