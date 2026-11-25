@@ -1,6 +1,6 @@
 """Print one version's section of CHANGELOG.md (used for GitHub release notes).
 
-    python3 scripts/changelog_section.py 0.5.0
+python3 scripts/changelog_section.py 0.5.0
 """
 
 from __future__ import annotations
