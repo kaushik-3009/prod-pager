@@ -1,0 +1,50 @@
+# Tag and release each new version, and publish the container image.
+# Runs when pyproject.toml changes on main; does nothing if the version's tag already exists.
+# Run it by hand (workflow_dispatch) to release the current version.
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: [pyproject.toml]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # create the tag and the GitHub release
+  packages: write   # push to ghcr.io
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: Version and whether it is already tagged
+        id: v
+        run: |
+          v=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then echo "new=false" >> "$GITHUB_OUTPUT"; else echo "new=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Release notes from CHANGELOG.md
+        if: steps.v.outputs.new == 'true'
+        run: python3 scripts/changelog_section.py "${{ steps.v.outputs.version }}" > notes.md
+      - name: Tag and release
+        if: steps.v.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ steps.v.outputs.version }}" --target "$GITHUB_SHA" --title "v${{ steps.v.outputs.version }}" --notes-file notes.md
+      - uses: docker/setup-buildx-action@v3
+        if: steps.v.outputs.new == 'true'
+      - uses: docker/login-action@v3
+        if: steps.v.outputs.new == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@v6
+        if: steps.v.outputs.new == 'true'
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/pager:${{ steps.v.outputs.version }}
+            ghcr.io/${{ github.repository_owner }}/pager:latest
