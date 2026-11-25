@@ -37,7 +37,9 @@ def model_from_config(cfg: Config) -> ModelClient:
 
         if not m.name:
             raise ValueError("model.name is required for the openai backend")
-        return OpenAICompatModel(m.name, m.base_url or "", api_key=m.api_key, max_tokens=m.max_tokens)
+        return OpenAICompatModel(
+            m.name, m.base_url or "", api_key=m.api_key, max_tokens=m.max_tokens, timeout_s=m.timeout_s
+        )
     from .llm import make_model
 
     return make_model(

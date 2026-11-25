@@ -50,6 +50,7 @@ agent runs exactly as in the benchmark lab (`lab_config()`).
     backend = "openai"             # openrouter | anthropic | openai (any OpenAI-compatible API)
     name = "llama3.1"
     base_url = "http://localhost:11434/v1"
+    timeout_s = 900                # per request; local models on a CPU are slow (default 180)
 
     [[notify]]
     type = "slack"                 # Slack-format incoming webhook (also Mattermost)
@@ -296,6 +297,7 @@ class Model:
     provider_fallbacks: bool = False
     effort: str = "medium"
     max_tokens: int = 4096
+    timeout_s: float = 180.0  # per model request; raise it for local models on CPU
 
 
 @dataclass(frozen=True)
@@ -485,6 +487,13 @@ def _email(n: dict[str, Any], where: str, env: dict[str, str]) -> Notify:
     )
 
 
+def _timeout(m: dict[str, Any]) -> float:
+    t = m.get("timeout_s", 180)
+    if not isinstance(t, int | float) or isinstance(t, bool) or not 10 <= t <= 3600:
+        raise ConfigError("model.timeout_s must be a number of seconds from 10 to 3600")
+    return float(t)
+
+
 def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
     env = dict(os.environ) if env is None else env
     known = {"system", "sources", "model", "notify", "server", "limits"}
@@ -617,6 +626,7 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
         provider_fallbacks=bool(m.get("provider_fallbacks", False)),
         effort=_str(m, "effort", "model.", "medium") or "medium",
         max_tokens=int(m.get("max_tokens", 4096)),
+        timeout_s=_timeout(m),
     )
 
     notify_raw = raw.get("notify", [])
