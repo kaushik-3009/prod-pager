@@ -213,8 +213,9 @@ three setups on the same live incident, one after another.
 ## Total spend
 
 $4.25 in parsed response costs: $4.06 across E11–E18 ($3.73 of it in E14),
-$0.18 on 2026-11-18 (Phase 1 re-run, pilots and excluded runs; E24) and $0.0034
-for the three integration demonstrations (E26–E28).
+$0.18 on 2026-11-18 (Phase 1 re-run, pilots and excluded runs; E24), $0.0034
+for the three integration demonstrations (E26–E28) and $0.0005 for the Argo CD
+demonstration (E38). The local-model runs (E37) had no API cost.
 
 ## Next measurements
 

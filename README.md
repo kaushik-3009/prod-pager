@@ -116,7 +116,7 @@ edge probe fixed it; alert thresholds were not changed.
 Limits: the lab is synthetic; each incident ran once, on one cloud host; the
 study stopped at 77 of 100 planned incidents when the API account ran out of
 credits; and 6 faults whose behaviour depends on the host were excluded. Total
-model spend across all studies was $4.25 (E14, E24, E26–E28).
+model spend across all studies was $4.25 (E14, E24, E26–E28, E38).
 
 ## How it works
 

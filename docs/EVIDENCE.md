@@ -597,5 +597,19 @@ pager investigate --config ollama.pager.toml --alert alertmanager-webhook.json -
   - n = 2 on one fault, with one small model on a CPU. It shows the wiring works and that this setup is not a usable investigator; it does not measure local models in general. A larger model or a GPU was not tried.
   - During run 2 a k6 load container left over from run 1 was still running (stopping that first `pagerbench` with a signal did not stop the containerised k6), so the lab carried about twice the intended load. The fault still paged in 42 s as usual.
 
+### E38. Argo CD with its controller running: real syncs, read-only reads, one investigation (2026-11-25)
+- **Result:** Argo CD v3.1.8 (core install) synced three commits from a git server inside the cluster: a healthy deploy, a scale-up, then an image tag that cannot be pulled, which left the application `Synced` and `Degraded`. Through the read-only role, `argocd_apps` listed the three deploys newest first with their revisions and the degraded health; the Kubernetes tools showed the stuck rollout and `ImagePullBackOff`; `code_changes` listed the same three commits with the file each touched. The role could read Applications but not patch, delete or create them, or read Secrets; a real write attempt was refused. One investigation from a hand-written `KubeDeploymentRolloutStuck` alert ended `complete` after 4 model calls and 5 tool calls, including `argocd_apps` and `code_changes`: root cause `api`, commit `d4dfcaa`'s unpullable image; fix: roll back to `f086d6b`, the last healthy revision. Cost $0.00050439708 (GLM-5.3-flash via OpenRouter, Relace).
+- **Setup:** k3s v1.34.1 on the host Docker as in E27, with absolute kubelet eviction thresholds (the sandbox's disk allowance is under the default percentage thresholds); Gitea 1.22.6 as a pod; Argo CD's core install plus the default project and a server key, which that install leaves to the API server it omits. No Pager code changed for this check (`7dd5967`); $0.05 cap.
+- **Command:** (configs and manifests in the archive)
+```bash
+kubectl apply -f deploy/kubernetes/pager-readonly.yaml
+pager check --config argocd.pager.toml
+pager investigate --config argocd.pager.toml --alert alert-api.json --out reports
+```
+- **Raw data:** [e38-argocd-20261125.tar.gz](../evidence/e38-argocd-20261125.tar.gz), SHA-256 `48e4cb46c864554873ecd030076d660df8208ff162ad2f1e5f72e2edceed976e` (Application status, repository log, tool outputs, role checks, report and transcript; no tokens)
+- **Limits:**
+  - n = 1 investigation on a fault with an obvious signal, and a hand-written alert (no Prometheus in the cluster). It shows the wiring; it is not an accuracy measurement.
+  - Argo CD's core install, without its API server, UI or SSO; Pager reads Applications through Kubernetes, so those are not needed.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

@@ -50,7 +50,7 @@ until someone runs them with one.
 | Gateway | Prometheus, Loki and Tempo through Grafana's data source proxy, one Viewer token | Works on Grafana 12.1 (E35) |
 | Changes | Pager's deploy and flag ledger (Postgres) | Works (lab) |
 | Changes | Kubernetes rollout history (revisions, images, change-cause) | Works (k3s, E27) |
-| Changes | Argo CD sync history (read from Application objects) | Works for reading (real CRD and role, E27); not yet run against a live Argo CD controller |
+| Changes | Argo CD sync history (read from Application objects) | Works with a live Argo CD 3.1 controller syncing from git (E38) |
 | Changes | Gitea and GitLab commits (with changed files) and releases, by service, path and branch (`code_changes`) | Works on Gitea 1.22.6 and gitlab.com (E33) |
 | Changes | GitHub and GitHub Enterprise commits and releases (`code_changes`) | Built from docs; untested against the live service |
 | Runtime | Docker Compose | Works |

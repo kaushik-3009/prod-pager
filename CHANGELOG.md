@@ -27,6 +27,9 @@
   out on the final-report request, which re-reads the whole conversation (E37).
 - A local model through Ollama, tried end to end on a live fault: `qwen2.5:3b` on 4 CPU cores
   produced no report in two runs (E37). Pager works with local models; that one is too small.
+- Argo CD checked with its controller running: real syncs from an in-cluster git server, read
+  through the read-only role, and one investigation that named the bad commit and the last
+  healthy revision (E38).
 - Fixed: `pager check` runs a real Prometheus query. It read build info, which Mimir serves
   without a tenant, so it passed configs whose every query would fail (E36).
 - Fixed: the Loki level filter now matches any case. Loki's own detected level is lowercase,
