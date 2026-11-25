@@ -11,9 +11,10 @@ agent runs exactly as in the benchmark lab (`lab_config()`).
     [system.dependencies]          # optional service graph for dependency_health
     gateway = ["orders"]
 
-    [sources.prometheus]           # any Prometheus-compatible API
-    url = "http://prometheus:9090"
+    [sources.prometheus]           # any Prometheus-compatible API: Thanos, Mimir, VictoriaMetrics
+    url = "http://prometheus:9090" #   (Mimir: http://mimir:9009/prometheus)
     service_label = "service"
+    # tenant = "team-a"            # X-Scope-OrgID for Mimir/Cortex; loki and tempo take it too
     [sources.loki]                 # or [sources.elasticsearch] (also OpenSearch):
     url = "http://loki:3100"       #   url, index, time_field, message_field,
     service_label = "service_name" #   service_field, level_field, username + password_env or api_key_env
@@ -106,6 +107,7 @@ _PROJECT = re.compile(r"^[A-Z][A-Z0-9_]{0,19}$")
 _REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+$")
 _NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+_TENANT = re.compile(r"^[A-Za-z0-9_.-]{1,150}(\|[A-Za-z0-9_.-]{1,150})*$")  # Mimir/Loki/Tempo org ids
 _UID = re.compile(r"^[A-Za-z0-9_-]{1,40}$")  # Grafana data source uid
 _LABEL = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")  # Prometheus/Loki label name; it is put into queries
 
@@ -129,17 +131,20 @@ class Grafana:
 class Prometheus:
     url: str
     service_label: str = "service"
+    tenant: str | None = None  # X-Scope-OrgID for Mimir, Cortex or a multi-tenant Thanos
 
 
 @dataclass(frozen=True)
 class Loki:
     url: str
     service_label: str = "service_name"
+    tenant: str | None = None  # X-Scope-OrgID for multi-tenant Loki
 
 
 @dataclass(frozen=True)
 class Tempo:
     url: str
+    tenant: str | None = None  # X-Scope-OrgID for multi-tenant Tempo
 
 
 @dataclass(frozen=True)
@@ -254,12 +259,24 @@ class Sources:
     grafana: Grafana | None = None
 
     def auth(self) -> httpx.Auth | None:
-        """The Grafana token, scoped to Grafana's proxy path; None without Grafana."""
-        if self.grafana is None:
+        """Per-store headers, each sent only to its own URL: the Grafana token to Grafana's
+        proxy path, a tenant header to the store that names it. None when there are none."""
+        rules: list[tuple[str, dict[str, str]]] = []
+        if self.grafana is not None:
+            rules.append(
+                (
+                    f"{self.grafana.url}/api/datasources/proxy/",
+                    {"Authorization": f"Bearer {self.grafana.token}"},
+                )
+            )
+        for store in (self.prometheus, self.loki, self.tempo):
+            if store is not None and store.tenant:
+                rules.append((store.url, {"X-Scope-OrgID": store.tenant}))
+        if not rules:
             return None
-        from .httpauth import ScopedBearer
+        from .httpauth import ScopedHeaders
 
-        return ScopedBearer(f"{self.grafana.url}/api/datasources/proxy/", self.grafana.token)
+        return ScopedHeaders(rules)
 
 
 @dataclass(frozen=True)
@@ -506,6 +523,18 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
             raise ConfigError(f"sources.{name}.grafana_datasource needs a [sources.grafana] section")
         return grafana.proxy(uid)
 
+    def tenant(table: dict[str, Any], name: str) -> str | None:
+        t = table.get("tenant")
+        if t is None:
+            return None
+        if "grafana_datasource" in table:
+            raise ConfigError(f"sources.{name}.tenant: set the tenant in Grafana's data source instead")
+        if not isinstance(t, str) or not _TENANT.match(t):
+            raise ConfigError(
+                f"sources.{name}.tenant must be a tenant id (letters, digits, - _ . | for several)"
+            )
+        return t
+
     prom = _table(src, "prometheus", "sources.")
     loki = _table(src, "loki", "sources.")
     tempo = _table(src, "tempo", "sources.")
@@ -521,16 +550,18 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
         prometheus=Prometheus(
             source_url(prom, "prometheus"),
             _str(prom, "service_label", "sources.prometheus.", "service") or "service",
+            tenant(prom, "prometheus"),
         )
         if prom
         else None,
         loki=Loki(
             source_url(loki, "loki"),
             _str(loki, "service_label", "sources.loki.", "service_name") or "service_name",
+            tenant(loki, "loki"),
         )
         if loki
         else None,
-        tempo=Tempo(source_url(tempo, "tempo")) if tempo else None,
+        tempo=Tempo(source_url(tempo, "tempo"), tenant(tempo, "tempo")) if tempo else None,
         jaeger_url=_url(_str(jaeger, "url", "sources.jaeger."), "sources.jaeger.url") if jaeger else None,
         zipkin_url=_url(_str(zipkin, "url", "sources.zipkin."), "sources.zipkin.url") if zipkin else None,
         elasticsearch=_elasticsearch(es, env) if es else None,

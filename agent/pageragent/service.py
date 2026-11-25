@@ -72,7 +72,7 @@ def check(cfg: Config) -> list[tuple[str, bool, str]]:
     """One (source, ok, detail) per configured source. Reads only; no model call."""
     s, out = cfg.sources, []
     if s.prometheus:
-        out.append(("prometheus", *_get(f"{s.prometheus.url}/api/v1/status/buildinfo", s.auth())))
+        out.append(("prometheus", *_check_prometheus(s.prometheus.url, s.auth())))
     if s.loki:
         out.append(("loki", *_get(f"{s.loki.url}/ready", s.auth())))
     if s.tempo:
@@ -131,6 +131,17 @@ def _check_elasticsearch(url: str, headers: dict[str, str]) -> tuple[bool, str]:
         else {}
     )
     return True, f"{v.get('distribution', 'elasticsearch')} {v.get('number', '?')}"
+
+
+def _check_prometheus(url: str, auth: httpx.Auth | None) -> tuple[bool, str]:
+    """A real query, not build info: Mimir serves build info without a tenant but refuses queries."""
+    try:
+        r = httpx.get(f"{url}/api/v1/query", params={"query": "vector(1)"}, timeout=5, auth=auth)
+    except httpx.HTTPError as e:
+        return False, f"unreachable ({type(e).__name__})"
+    if r.status_code != 200:
+        return False, f"query API returned HTTP {r.status_code}: {r.text.strip()[:120]}"
+    return True, "query API answered"
 
 
 def _check_victorialogs(url: str, headers: dict[str, str]) -> tuple[bool, str]:

@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 from pageragent.config import ConfigError, parse
-from pageragent.httpauth import ScopedBearer
+from pageragent.httpauth import ScopedHeaders
 
 GRAFANA = {"url": "https://grafana.example:3000/", "token_env": "G"}
 
@@ -49,7 +49,7 @@ def test_the_token_goes_to_grafanas_proxy_path_only() -> None:
         {"sources": {"grafana": GRAFANA, "prometheus": {"grafana_datasource": "p"}}}, env={"G": "glsa_x"}
     )
     auth = cfg.sources.auth()
-    assert isinstance(auth, ScopedBearer)
+    assert isinstance(auth, ScopedHeaders)
     seen: dict[str, str | None] = {}
 
     def handler(req: httpx.Request) -> httpx.Response:
