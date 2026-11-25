@@ -571,5 +571,18 @@ PAGER_GRAFANA_TOKEN=... .venv/bin/python calls.py grafana.toml '[["promql_instan
   - Right after start, Loki and Tempo reported themselves not ready for a few minutes and `pager check` showed that (HTTP 503) through the proxy.
   - Elasticsearch and other stores are still reached directly, not through Grafana.
 
+### E36. Thanos and Mimir behind the Prometheus tools (2026-11-25)
+- **Result:** with Prometheus itself unreachable, `pager check` and all four Prometheus tools (instant and range queries, metric discovery, firing alerts) worked against Thanos Query 0.39.2 and against Grafana Mimir 2.17.0 with `tenant = "team-a"`; the firing test alert came from Thanos' rules view and from Mimir's ruler. Without the tenant, every tool failed with Mimir's "HTTP 401: no org id", and `pager check` now fails too. Before this change it passed that config, because it read build info, which Mimir serves without a tenant; it now runs a real query.
+- **Setup:** Prometheus 3.5.0 with a Thanos sidecar and remote write into Mimir (monolithic, filesystem storage, multitenancy on) on a private Docker network; only Thanos Query and Mimir were published. Code as committed in `f633d0a`. No model was called.
+- **Command:** (configs in the archive)
+```bash
+.venv/bin/pager check --config mimir.toml && .venv/bin/python calls.py mimir.toml '[["promql_instant",{"query":"up"}], ...]'
+```
+- **Raw data:** [e36-thanos-mimir-20261125.tar.gz](../evidence/e36-thanos-mimir-20261125.tar.gz), SHA-256 `a8bf00d1bb207f8004c2137d00fb26ca9a60eab5153c08116aa7ce05c36bf6a5` (configs for every component, tool outputs, `pager check` output, Mimir's tenancy answers)
+- **Limits:**
+  - One Prometheus and one sidecar; Thanos store gateways and deduplication across replicas were not exercised.
+  - Multi-tenant Loki and Tempo take the same `tenant` setting but were not run live; it is unit-tested.
+  - Cortex speaks the same API as Mimir and was not run.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

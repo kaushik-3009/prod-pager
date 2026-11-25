@@ -41,7 +41,7 @@ until someone runs them with one.
 | Alert source | Datadog webhooks with Pager's payload template (below) | Built from docs; untested against the live service |
 | Alert source | incident.io | Planned |
 | Metrics | Prometheus (E26) and VictoriaMetrics (E28) | Works |
-| Metrics | Thanos, Mimir (Prometheus-compatible query API) | Expected to work; not tested |
+| Metrics | Thanos Query; Mimir with `tenant` (X-Scope-OrgID) | Works on Thanos 0.39 and Mimir 2.17 (E36) |
 | Logs | Loki | Works (E26) |
 | Logs | Elasticsearch 8, OpenSearch 2 (configurable index and field names, basic or API-key auth) | Works (E28) |
 | Logs | VictoriaLogs (LogsQL query API; configurable service and level fields, basic or bearer auth, AccountID/ProjectID tenants) | Works on VictoriaLogs 1.54 (E32) |

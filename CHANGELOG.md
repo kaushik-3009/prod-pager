@@ -20,6 +20,11 @@
 - Prometheus, Loki and Tempo through Grafana's data source proxy (`[sources.grafana]` and
   `grafana_datasource = "<uid>"`), with one Viewer token sent only to that proxy path.
   Checked on Grafana 12.1 with the stores unreachable except through Grafana (E35).
+- Thanos and Mimir behind the Prometheus tools, and a `tenant` setting (`X-Scope-OrgID`) for
+  Mimir, Cortex, Loki and Tempo, sent only to the store that names it. Checked on Thanos 0.39
+  and Mimir 2.17 (E36).
+- Fixed: `pager check` runs a real Prometheus query. It read build info, which Mimir serves
+  without a tenant, so it passed configs whose every query would fail (E36).
 - Fixed: the Loki level filter now matches any case. Loki's own detected level is lowercase,
   so `level: ERROR` found nothing outside the lab (E35).
 - Fixed: the Gitea and GitHub issue targets again accept only `owner/name` repositories; a pattern
