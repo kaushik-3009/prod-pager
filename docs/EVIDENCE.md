@@ -595,6 +595,7 @@ pager investigate --config ollama.pager.toml --alert alertmanager-webhook.json -
 - **Raw data:** [e37-ollama-local-model-20261125.tar.gz](../evidence/e37-ollama-local-model-20261125.tar.gz), SHA-256 `b002a3c518647249436c605e05271a644bbff993a80d18ff46005c88fd4af365` (configs, webhook bodies, both transcripts and reports, `pager check`, the fault's ground truth)
 - **Limits:**
   - n = 2 on one fault, with one small model on a CPU. It shows the wiring works and that this setup is not a usable investigator; it does not measure local models in general. A larger model or a GPU was not tried.
+  - During run 2 a k6 load container left over from run 1 was still running (stopping that first `pagerbench` with a signal did not stop the containerised k6), so the lab carried about twice the intended load. The fault still paged in 42 s as usual.
 
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).
