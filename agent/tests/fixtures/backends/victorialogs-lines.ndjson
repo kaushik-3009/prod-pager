@@ -1,0 +1,6 @@
+{"_msg":"charge 14 ok","_stream":"{service.name=\"payments-api\"}","_stream_id":"00000000000000001e786fa66558d95ebcafdf84fbf6808d","_time":"2026-11-24T23:26:08.342228Z","level":"info","service.name":"payments-api"}
+{"_msg":"charge 63 ok","_stream":"{service.name=\"payments-api\"}","_stream_id":"00000000000000001e786fa66558d95ebcafdf84fbf6808d","_time":"2026-11-24T23:25:55.652554Z","level":"info","service.name":"payments-api"}
+{"_msg":"charge 47 ok","_stream":"{service.name=\"payments-api\"}","_stream_id":"00000000000000001e786fa66558d95ebcafdf84fbf6808d","_time":"2026-11-24T23:25:54.688783Z","level":"info","service.name":"payments-api"}
+{"_msg":"charge 10 ok","_stream":"{service.name=\"payments-api\"}","_stream_id":"00000000000000001e786fa66558d95ebcafdf84fbf6808d","_time":"2026-11-24T23:25:50.442577Z","level":"info","service.name":"payments-api"}
+{"_msg":"charge 29 ok","_stream":"{service.name=\"payments-api\"}","_stream_id":"00000000000000001e786fa66558d95ebcafdf84fbf6808d","_time":"2026-11-24T23:25:50.261828Z","level":"info","service.name":"payments-api"}
+{"_msg":"config key \"max_conns\" set to 20 from C:\\etc\\pay.yaml","_stream":"{service.name=\"payments-api\"}","_stream_id":"00000000000000001e786fa66558d95ebcafdf84fbf6808d","_time":"2026-11-24T23:25:48.177346Z","level":"warn","service.name":"payments-api"}

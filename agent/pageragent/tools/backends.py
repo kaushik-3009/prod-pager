@@ -1,9 +1,10 @@
-"""Other log and trace stores behind the same tools: Elasticsearch/OpenSearch for
-`logs_search`, Jaeger and Zipkin for `traces_search` and `trace_get`.
+"""Other log and trace stores behind the same tools: Elasticsearch/OpenSearch and
+VictoriaLogs for `logs_search`, Jaeger and Zipkin for `traces_search` and `trace_get`.
 
 The model sees one tool per kind whichever store is configured, and the same
 summaries (log templates, an indented span tree). All calls are HTTP reads:
-Elasticsearch `_search`, Jaeger's query API and Zipkin's v2 API.
+Elasticsearch `_search`, VictoriaLogs' LogsQL query API, Jaeger's query API and
+Zipkin's v2 API.
 """
 
 from __future__ import annotations
@@ -273,3 +274,79 @@ def zipkin_trace_get(http: httpx.Client, base: str, trace_id: str) -> ToolResult
             return ToolResult(text=f"trace {trace_id}: no spans")
         raise
     return ToolResult(text=_render_trace(trace_id, _zipkin_spans(data)))
+
+
+# ---- VictoriaLogs ------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class VictoriaFields:
+    service_field: str = "service.name"
+    level_field: str = "level"
+
+
+def _lq(s: str) -> str:
+    """A LogsQL quoted string or field name: JSON string escaping."""
+    return json.dumps(s, ensure_ascii=False)
+
+
+def _vl_query(http: httpx.Client, base: str, headers: dict[str, str], query: str) -> list[dict[str, Any]]:
+    url = f"{base}/select/logsql/query"
+    try:
+        r = http.post(url, data={"query": query}, headers=headers, timeout=10.0)
+    except httpx.HTTPError as e:
+        raise ToolError(f"{url} unreachable: {type(e).__name__}") from e
+    if r.status_code >= 400:
+        raise ToolError(f"HTTP {r.status_code} from {url}: {r.text[:300]}")
+    out = []
+    for line in r.text.splitlines():  # one JSON object per matching log line
+        if line.strip():
+            row = json.loads(line)
+            if isinstance(row, dict):
+                out.append(row)
+    return out
+
+
+def vl_logs_search(
+    http: httpx.Client,
+    base: str,
+    fields: VictoriaFields,
+    headers: dict[str, str],
+    service: str,
+    contains: str | None = None,
+    level: str | None = None,
+    minutes: int = 10,
+    limit: int = 500,
+) -> ToolResult:
+    check_service(service)
+    if level is not None and level not in LEVELS:
+        raise ToolError(f"level must be one of {', '.join(LEVELS)}, got {level!r}")
+    minutes = _check_range("minutes", minutes, 1, 60)
+    limit = _check_range("limit", limit, 1, 2000)
+    parts = [f"_time:{minutes}m", f"{_lq(fields.service_field)}:={_lq(service)}"]
+    if level:  # ERROR, error and Error all count
+        variants = ", ".join(_lq(v) for v in sorted({level, level.lower(), level.title()}))
+        parts.append(f"{_lq(fields.level_field)}:in({variants})")
+    if contains:
+        parts.append(_lq(contains))  # phrase match on the message, like Elasticsearch's match_phrase
+    where = " ".join(parts)
+    counted = _vl_query(http, base, headers, f"{where} | stats count() n")
+    total = int(counted[0].get("n", 0)) if counted else 0
+    if total == 0:
+        return ToolResult(text=f"no log lines for service={service} in last {minutes} min", raw={"total": 0})
+    rows = _vl_query(http, base, headers, f"{where} | sort by (_time desc) | limit {limit}")
+    lines = [str(r.get("_msg") or "") for r in rows]
+    header = f"{total} lines in last {minutes} min (showing {len(lines)})"
+    if total > len(lines):
+        header += "; narrow the search"
+    recent = []
+    for r in rows[:LOG_RECENT]:
+        bits = ["recent:"]
+        if lv := r.get(fields.level_field):
+            bits.append(str(lv))
+        if tid := (r.get("trace_id") or r.get("trace.id") or r.get("traceID")):
+            bits.append(f"trace_id={tid}")
+        bits.append(str(r.get("_msg") or "")[:RECENT_CHARS])
+        recent.append(" ".join(bits))
+    text = "\n".join([header, summarize.log_templates(lines, k=LOG_TEMPLATE_K), *recent])
+    return ToolResult(text=text, raw={"total": total})

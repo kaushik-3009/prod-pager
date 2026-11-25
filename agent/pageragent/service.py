@@ -21,7 +21,7 @@ import httpx
 
 from . import alerts as alert_parse
 from . import notify
-from .config import Config
+from .config import CodeHost, Config
 from .graph import Budget
 from .investigation import investigate
 from .llm import ModelClient
@@ -37,7 +37,9 @@ def model_from_config(cfg: Config) -> ModelClient:
 
         if not m.name:
             raise ValueError("model.name is required for the openai backend")
-        return OpenAICompatModel(m.name, m.base_url or "", api_key=m.api_key, max_tokens=m.max_tokens)
+        return OpenAICompatModel(
+            m.name, m.base_url or "", api_key=m.api_key, max_tokens=m.max_tokens, timeout_s=m.timeout_s
+        )
     from .llm import make_model
 
     return make_model(
@@ -60,9 +62,9 @@ def budget_from_config(cfg: Config) -> Budget:
 # ---- check ----------------------------------------------------------------------
 
 
-def _get(url: str) -> tuple[bool, str]:
+def _get(url: str, auth: httpx.Auth | None = None) -> tuple[bool, str]:
     try:
-        r = httpx.get(url, timeout=5)
+        r = httpx.get(url, timeout=5, auth=auth)
     except httpx.HTTPError as e:
         return False, f"unreachable ({type(e).__name__})"
     return r.status_code == 200, f"HTTP {r.status_code}"
@@ -72,23 +74,27 @@ def check(cfg: Config) -> list[tuple[str, bool, str]]:
     """One (source, ok, detail) per configured source. Reads only; no model call."""
     s, out = cfg.sources, []
     if s.prometheus:
-        out.append(("prometheus", *_get(f"{s.prometheus.url}/api/v1/status/buildinfo")))
+        out.append(("prometheus", *_check_prometheus(s.prometheus.url, s.auth())))
     if s.loki:
-        out.append(("loki", *_get(f"{s.loki.url}/ready")))
+        out.append(("loki", *_get(f"{s.loki.url}/ready", s.auth())))
     if s.tempo:
-        out.append(("tempo", *_get(f"{s.tempo.url}/ready")))
+        out.append(("tempo", *_get(f"{s.tempo.url}/ready", s.auth())))
     if s.jaeger_url:
         out.append(("jaeger", *_get(f"{s.jaeger_url}/api/services")))
     if s.zipkin_url:
         out.append(("zipkin", *_get(f"{s.zipkin_url}/health")))
     if s.elasticsearch:
         out.append(("elasticsearch", *_check_elasticsearch(s.elasticsearch.url, s.elasticsearch.headers())))
+    if s.victorialogs:
+        out.append(("victorialogs", *_check_victorialogs(s.victorialogs.url, s.victorialogs.headers())))
     if s.postgres_dsn:
         out.append(("postgres", *_check_postgres(s.postgres_dsn)))
     if s.redis_url:
         out.append(("redis", *_check_redis(s.redis_url)))
     if s.kubernetes:
         out.append(("kubernetes", *_check_kubernetes(s.kubernetes.base())))
+    if s.code:
+        out.append(("code", *_check_code(s.code)))
     if s.runbooks_dir:
         n = len(list(Path(s.runbooks_dir).glob("*.md"))) if Path(s.runbooks_dir).is_dir() else 0
         out.append(("runbooks", n > 0, f"{n} runbooks in {s.runbooks_dir}"))
@@ -127,6 +133,50 @@ def _check_elasticsearch(url: str, headers: dict[str, str]) -> tuple[bool, str]:
         else {}
     )
     return True, f"{v.get('distribution', 'elasticsearch')} {v.get('number', '?')}"
+
+
+def _check_prometheus(url: str, auth: httpx.Auth | None) -> tuple[bool, str]:
+    """A real query, not build info: Mimir serves build info without a tenant but refuses queries."""
+    try:
+        r = httpx.get(f"{url}/api/v1/query", params={"query": "vector(1)"}, timeout=5, auth=auth)
+    except httpx.HTTPError as e:
+        return False, f"unreachable ({type(e).__name__})"
+    if r.status_code != 200:
+        return False, f"query API returned HTTP {r.status_code}: {r.text.strip()[:120]}"
+    return True, "query API answered"
+
+
+def _check_victorialogs(url: str, headers: dict[str, str]) -> tuple[bool, str]:
+    """The query API answers with these credentials (a tiny query, not just /health)."""
+    try:
+        r = httpx.post(
+            f"{url}/select/logsql/query", data={"query": "_time:1m | limit 1"}, headers=headers, timeout=5
+        )
+    except httpx.HTTPError as e:
+        return False, f"unreachable ({type(e).__name__})"
+    if r.status_code != 200:
+        return False, f"query API returned HTTP {r.status_code}"
+    return True, "query API answered"
+
+
+def _check_code(host: CodeHost) -> tuple[bool, str]:
+    """Every configured repository is readable with the configured token."""
+    from urllib.parse import quote
+
+    repos = sorted({ref.repo for ref in host.services.values()})
+    for repo in repos:
+        url = {
+            "github": f"{host.url}/repos/{repo}",
+            "gitlab": f"{host.url}/api/v4/projects/{quote(repo, safe='')}",
+            "gitea": f"{host.url}/api/v1/repos/{repo}",
+        }[host.provider]
+        try:
+            r = httpx.get(url, headers=host.headers(), timeout=5)
+        except httpx.HTTPError as e:
+            return False, f"{host.provider} unreachable ({type(e).__name__})"
+        if r.status_code != 200:
+            return False, f"{repo}: HTTP {r.status_code} (missing, or the token cannot read it)"
+    return True, f"{host.provider}: {len(repos)} repositories readable"
 
 
 def _check_kubernetes(base: list[str]) -> tuple[bool, str]:

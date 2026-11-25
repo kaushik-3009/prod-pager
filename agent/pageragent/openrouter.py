@@ -221,8 +221,16 @@ class OpenAICompatModel(OpenRouterModel):
         api_key: str | None = None,
         max_tokens: int = DEFAULT_MAX_TOKENS,
         http: httpx.Client | None = None,
+        timeout_s: float = 180.0,
     ) -> None:
-        super().__init__(model, providers=(), max_tokens=max_tokens, api_key=api_key or "none", http=http)
+        # local CPU inference can take minutes per request: the timeout is configurable (model.timeout_s)
+        super().__init__(
+            model,
+            providers=(),
+            max_tokens=max_tokens,
+            api_key=api_key or "none",
+            http=http or httpx.Client(timeout=timeout_s),
+        )
         self.base_url = base_url.rstrip("/")
         if not api_key:
             self._headers.pop("Authorization", None)

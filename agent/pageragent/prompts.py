@@ -91,6 +91,7 @@ _SOURCE_NAMES = {
     "redis": "Redis streams",
     "kubernetes": "Kubernetes (pods, events, rollouts, logs)",
     "argocd": "Argo CD deploy history",
+    "code": "code changes (commits with changed files, releases)",
     "runbooks": "runbooks",
 }
 
@@ -104,7 +105,7 @@ def system_prompt(cfg: Config | None = None) -> str:
     have = {NEEDS[t] for t in available(cfg)}
     src = cfg.sources
     stores = {
-        "logs": "Loki" if src.loki else "Elasticsearch/OpenSearch",
+        "logs": "Loki" if src.loki else "VictoriaLogs" if src.victorialogs else "Elasticsearch/OpenSearch",
         "traces": "Tempo" if src.tempo else "Jaeger" if src.jaeger_url else "Zipkin",
     }
     sources = [

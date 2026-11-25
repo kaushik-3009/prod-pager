@@ -340,3 +340,17 @@ def test_openai_compatible_body_is_standard_and_keyless() -> None:
     assert str(sent[0].url) == "http://localhost:11434/v1/chat/completions"
     assert set(body) == {"model", "messages", "tools", "max_tokens"}
     assert "authorization" not in {k.lower() for k in sent[0].headers}
+
+
+def test_model_timeout_is_configurable_for_slow_local_models() -> None:
+    from pageragent.config import ConfigError, parse
+    from pageragent.service import model_from_config
+
+    base = {"backend": "openai", "name": "qwen2.5:3b", "base_url": "http://127.0.0.1:11434/v1"}
+    default = model_from_config(parse({"model": base}, env={}))
+    slow = model_from_config(parse({"model": {**base, "timeout_s": 900}}, env={}))
+    assert default.http.timeout.read == 180.0  # type: ignore[attr-defined]
+    assert slow.http.timeout.read == 900.0  # type: ignore[attr-defined]
+    for bad in (5, 4000, "900", True):
+        with pytest.raises(ConfigError, match="timeout_s"):
+            parse({"model": {**base, "timeout_s": bad}}, env={})

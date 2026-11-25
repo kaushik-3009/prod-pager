@@ -1,0 +1,98 @@
+[
+ {
+  "url": "http://127.0.0.1:3000/api/v1/repos/acme/shop/git/commits/bfb6595d330f23f5b7c117790eab06d2c5ebd8cf",
+  "sha": "bfb6595d330f23f5b7c117790eab06d2c5ebd8cf",
+  "created": "2026-11-24T23:08:27Z",
+  "html_url": "http://127.0.0.1:3000/acme/shop/commit/bfb6595d330f23f5b7c117790eab06d2c5ebd8cf",
+  "commit": {
+   "url": "http://127.0.0.1:3000/api/v1/repos/acme/shop/git/commits/bfb6595d330f23f5b7c117790eab06d2c5ebd8cf",
+   "author": {
+    "name": "Lee Build",
+    "email": "dana@example.invalid",
+    "date": "2026-11-24T23:08:27Z"
+   },
+   "committer": {
+    "name": "Lee Build",
+    "email": "dana@example.invalid",
+    "date": "2026-11-24T23:08:27Z"
+   },
+   "message": "orders: tests for bulk discount\n",
+   "tree": {
+    "url": "http://127.0.0.1:3000/api/v1/repos/acme/shop/git/trees/bfb6595d330f23f5b7c117790eab06d2c5ebd8cf",
+    "sha": "bfb6595d330f23f5b7c117790eab06d2c5ebd8cf",
+    "created": "2026-11-24T23:08:27Z"
+   },
+   "verification": {
+    "verified": false,
+    "reason": "gpg.error.no_gpg_keys_found",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgrLzsfFISF4by8Q+FKz27YpkK1USsBB+m\namu1QkJnbDsAAAADZ2l0AAAAAAAAAAZzaGE1MTIAAABTAAAAC3NzaC1lZDI1NTE5AAAAQNUPgf1E\nbjjD4+rARdPjzUAw7Orde29uKCIIbGcaph5YpleJlXwx21WujDQDBGbuhIsx4DM5GS+l8lIxr3mc\n3wY=\n-----END SSH SIGNATURE-----\n",
+    "signer": null,
+    "payload": "tree 7f2420ab0ab2ed4cf70317247a78aa6d1e11a47a\nparent e2cf8a02656564b882b8de32e67832bc0c3a06c3\nauthor Lee Build <dana@example.invalid> 1795561707 +0000\ncommitter Lee Build <dana@example.invalid> 1795561707 +0000\n\norders: tests for bulk discount\n"
+   }
+  },
+  "author": null,
+  "committer": null,
+  "parents": [
+   {
+    "url": "http://127.0.0.1:3000/api/v1/repos/acme/shop/git/commits/e2cf8a02656564b882b8de32e67832bc0c3a06c3",
+    "sha": "e2cf8a02656564b882b8de32e67832bc0c3a06c3",
+    "created": "0001-01-01T00:00:00Z"
+   }
+  ],
+  "files": [
+   {
+    "filename": "services/orders/pricing_test.go",
+    "status": "added"
+   }
+  ],
+  "stats": null
+ },
+ {
+  "url": "http://127.0.0.1:3000/api/v1/repos/acme/shop/git/commits/e2cf8a02656564b882b8de32e67832bc0c3a06c3",
+  "sha": "e2cf8a02656564b882b8de32e67832bc0c3a06c3",
+  "created": "2026-11-24T22:38:27Z",
+  "html_url": "http://127.0.0.1:3000/acme/shop/commit/e2cf8a02656564b882b8de32e67832bc0c3a06c3",
+  "commit": {
+   "url": "http://127.0.0.1:3000/api/v1/repos/acme/shop/git/commits/e2cf8a02656564b882b8de32e67832bc0c3a06c3",
+   "author": {
+    "name": "Dana Ops",
+    "email": "dana@example.invalid",
+    "date": "2026-11-24T22:38:27Z"
+   },
+   "committer": {
+    "name": "Dana Ops",
+    "email": "dana@example.invalid",
+    "date": "2026-11-24T22:38:27Z"
+   },
+   "message": "Refactor bulk discount calculation (#412)\n",
+   "tree": {
+    "url": "http://127.0.0.1:3000/api/v1/repos/acme/shop/git/trees/e2cf8a02656564b882b8de32e67832bc0c3a06c3",
+    "sha": "e2cf8a02656564b882b8de32e67832bc0c3a06c3",
+    "created": "2026-11-24T22:38:27Z"
+   },
+   "verification": {
+    "verified": false,
+    "reason": "gpg.error.no_gpg_keys_found",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgrLzsfFISF4by8Q+FKz27YpkK1USsBB+m\namu1QkJnbDsAAAADZ2l0AAAAAAAAAAZzaGE1MTIAAABTAAAAC3NzaC1lZDI1NTE5AAAAQFtXtGlX\nDSFgbORMJp00/57NVp7KEcRP374IfztF4hOH1ExOyAiNjeRIEgXKN0HiwqOmZZY7H52WWTQiyYp1\nsQ0=\n-----END SSH SIGNATURE-----\n",
+    "signer": null,
+    "payload": "tree 99e9fbed3d1d3d75fd6ee9621c9b58398672c034\nparent ab24529192cd5f1040c3db091e60bcb69163ffa4\nauthor Dana Ops <dana@example.invalid> 1795559907 +0000\ncommitter Dana Ops <dana@example.invalid> 1795559907 +0000\n\nRefactor bulk discount calculation (#412)\n"
+   }
+  },
+  "author": null,
+  "committer": null,
+  "parents": [
+   {
+    "url": "http://127.0.0.1:3000/api/v1/repos/acme/shop/git/commits/ab24529192cd5f1040c3db091e60bcb69163ffa4",
+    "sha": "ab24529192cd5f1040c3db091e60bcb69163ffa4",
+    "created": "0001-01-01T00:00:00Z"
+   }
+  ],
+  "files": [
+   {
+    "filename": "services/orders/pricing.go",
+    "status": "added"
+   }
+  ],
+  "stats": null
+ }
+]

@@ -1,0 +1,1 @@
+cannot parse `query` arg [_time:60m "service.name":=]: cannot parse token after "=": compound token cannot start with ""; put it into quotes if needed; context: [_time:60m "service.name":=]

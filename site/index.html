@@ -21,9 +21,9 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=15" />
-    <script src="theme.js?v=15"></script>
-    <script src="app.js?v=15" defer></script>
+    <link rel="stylesheet" href="styles.css?v=16" />
+    <script src="theme.js?v=16"></script>
+    <script src="app.js?v=16" defer></script>
   </head>
   <body>
     <header class="top">
@@ -377,12 +377,13 @@
             </p>
           </div>
 
-          <div class="hub" role="img" aria-label="Alerts from Alertmanager, Grafana, PagerDuty, Opsgenie or Datadog go to Pager. Pager reads metrics, logs, traces, Kubernetes and databases without writing, then posts its report to chat, push, email, issue trackers or PagerDuty.">
+          <div class="hub" role="img" aria-label="Alerts from Alertmanager, Grafana, Uptime Kuma, Zabbix, PagerDuty, Opsgenie or Datadog go to Pager. Pager reads metrics, logs, traces, Kubernetes, Argo CD, databases and code changes without writing, directly or through Grafana, then posts its report to chat, push, email, issue trackers or PagerDuty.">
             <div class="hub-col">
               <p class="hub-h">Alerts in</p>
               <ul>
                 <li class="ci">Alertmanager</li>
                 <li class="ci">Grafana Alerting</li>
+                <li class="ci">Uptime Kuma · Zabbix</li>
                 <li class="ci docs">PagerDuty</li>
                 <li class="ci docs">Opsgenie</li>
                 <li class="ci docs">Datadog</li>
@@ -403,12 +404,15 @@
               <div class="wire up" aria-hidden="true"></div>
               <p class="hub-h">Reads, never writes</p>
               <ul class="reads">
-                <li class="ci">Prometheus · VictoriaMetrics</li>
-                <li class="ci">Loki · Elasticsearch · OpenSearch</li>
+                <li class="ci">Prometheus · Thanos · Mimir · VictoriaMetrics</li>
+                <li class="ci">Loki · Elasticsearch · OpenSearch · VictoriaLogs</li>
                 <li class="ci">Tempo · Jaeger · Zipkin</li>
                 <li class="ci">Kubernetes · Argo CD</li>
                 <li class="ci">Postgres · Redis</li>
+                <li class="ci">Commits: GitLab · Gitea</li>
+                <li class="ci docs">Commits: GitHub</li>
               </ul>
+              <p class="hub-note">Metrics, logs and traces directly or through Grafana with one read-only token</p>
             </div>
             <div class="wire" aria-hidden="true"></div>
             <div class="hub-col">
@@ -416,7 +420,7 @@
               <ul>
                 <li class="ci">Mattermost / Slack format</li>
                 <li class="ci">ntfy · email</li>
-                <li class="ci">Gitea issues</li>
+                <li class="ci">Gitea · GitLab issues</li>
                 <li class="ci docs">GitHub · Jira</li>
                 <li class="ci docs">Teams · Discord · PagerDuty</li>
               </ul>
@@ -437,10 +441,15 @@ url = "http://loki:3100"
 [sources.kubernetes]
 context = "prod"     # read-only role
 
+[sources.code]
+provider = "gitlab"  # commits per service
+[sources.code.services]
+api = "shop/api"
+
 [model]
 backend = "openai"   # OpenAI-compatible
-base_url = "http://ollama:11434/v1"
-name = "qwen3"
+base_url = "http://vllm:8000/v1"
+name = "your-model"
 
 [[notify]]
 type = "slack"
@@ -451,7 +460,7 @@ pager serve --config pager.toml</code></pre>
             <div class="setup-points">
               <article>
                 <h3><code>pager check</code> first</h3>
-                <p>It reaches every source you listed and fails if a database role or Kubernetes credential could write, or read Secrets.</p>
+                <p>It runs a real query against every source you listed and fails if a database role or Kubernetes credential could write, or read Secrets.</p>
               </article>
               <article>
                 <h3>Secrets stay in the environment</h3>
@@ -459,7 +468,7 @@ pager serve --config pager.toml</code></pre>
               </article>
               <article>
                 <h3>Your model, your network</h3>
-                <p>OpenRouter, Anthropic, or any OpenAI-compatible server, including a local one, so investigations can stay inside your network.</p>
+                <p>OpenRouter, Anthropic, or any OpenAI-compatible server, including a local one, so investigations can stay inside your network. Use a capable model: a 3B model on a CPU produced no report in our test.</p>
               </article>
               <article>
                 <h3>Closed by default</h3>

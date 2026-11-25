@@ -1,7 +1,7 @@
 """The investigator's tool registry (DESIGN I1).
 
 Only tools on READ_ONLY_TOOLS may be offered to the model. Each name on the list
-was reviewed to only read: HTTP GETs, SELECTs as pager_ro, docker ps/inspect/stats,
+was reviewed to only read: HTTP GETs (including code-host APIs), SELECTs as pager_ro, docker ps/inspect/stats,
 Redis XINFO/XPENDING/XRANGE as pager_ro, and files under the runbook directory.
 Adding a tool means reviewing it and adding its name here.
 """
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .tools import kube, observability, ops, queue
+from .tools import code, kube, observability, ops, queue
 from .tools.base import Endpoints, Tool
 
 if TYPE_CHECKING:
@@ -40,7 +40,9 @@ LAB_TOOLS = frozenset(
 KUBERNETES_TOOLS = frozenset(
     {"k8s_pods", "k8s_events", "k8s_rollouts", "k8s_describe", "k8s_logs", "argocd_apps"}
 )
-READ_ONLY_TOOLS = LAB_TOOLS | KUBERNETES_TOOLS
+# Commits and releases from a code host: HTTP GETs with an optional read-only token.
+CODE_TOOLS = frozenset({"code_changes"})
+READ_ONLY_TOOLS = LAB_TOOLS | KUBERNETES_TOOLS | CODE_TOOLS
 
 
 def build_tools(ep: Endpoints | None = None, *, runbooks: bool = True) -> list[Tool]:
@@ -80,6 +82,7 @@ NEEDS: dict[str, str] = {
     "k8s_describe": "kubernetes",
     "k8s_logs": "kubernetes",
     "argocd_apps": "argocd",
+    "code_changes": "code",
 }
 
 
@@ -87,7 +90,7 @@ def available(cfg: Config) -> set[str]:
     s = cfg.sources
     have = {
         "prometheus": s.prometheus is not None,
-        "logs": s.loki is not None or s.elasticsearch is not None,
+        "logs": s.loki is not None or s.elasticsearch is not None or s.victorialogs is not None,
         "traces": any(x is not None for x in (s.tempo, s.jaeger_url, s.zipkin_url)),
         "postgres": s.postgres_dsn is not None,
         "change_ledger": s.postgres_dsn is not None and s.change_ledger,
@@ -97,6 +100,7 @@ def available(cfg: Config) -> set[str]:
         "lab": cfg.lab,
         "kubernetes": s.kubernetes is not None,
         "argocd": s.kubernetes is not None and s.kubernetes.argocd_namespace is not None,
+        "code": s.code is not None,
     }
     return {name for name, need in NEEDS.items() if have[need]}
 
@@ -121,7 +125,7 @@ def build_tools_for(cfg: Config, *, runbooks: bool = True) -> list[Tool]:
         runbooks_dir=s.runbooks_dir or "runbooks",
         compose_project=s.compose_project or "",
     )
-    http = httpx.Client(timeout=HTTP_TIMEOUT_S)
+    http = httpx.Client(timeout=HTTP_TIMEOUT_S, auth=s.auth())  # Grafana token: its proxy path only
     dsn = s.postgres_dsn
 
     def pg_connect() -> object:
@@ -141,6 +145,18 @@ def build_tools_for(cfg: Config, *, runbooks: bool = True) -> list[Tool]:
         logs = (
             "Elasticsearch/OpenSearch",
             partial(backends.es_logs_search, http, es.url, fields, es.headers()),
+        )
+    elif s.victorialogs:
+        vl = s.victorialogs
+        logs = (
+            "VictoriaLogs",
+            partial(
+                backends.vl_logs_search,
+                http,
+                vl.url,
+                backends.VictoriaFields(vl.service_field, vl.level_field),
+                vl.headers(),
+            ),
         )
     traces = None
     if s.jaeger_url:
@@ -163,6 +179,8 @@ def build_tools_for(cfg: Config, *, runbooks: bool = True) -> list[Tool]:
     if s.kubernetes:
         kubectl = kube.guarded(s.kubernetes.base())
         tools += kube.make_tools(kubectl, argocd_namespace=s.kubernetes.argocd_namespace)
+    if s.code:
+        tools += code.make_tools(http, s.code)
     names = [t.name for t in tools]
     if unreviewed := set(names) - READ_ONLY_TOOLS:
         raise RuntimeError(f"tools not on the read-only allowlist: {sorted(unreviewed)}")

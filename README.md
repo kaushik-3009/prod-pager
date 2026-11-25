@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.4.0" src="https://img.shields.io/badge/version-0.4.0-e8571e">
+  <img alt="Version 0.5.0" src="https://img.shields.io/badge/version-0.5.0-e8571e">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2f6f4f">
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3a6ea5">
   <img alt="Go lab" src="https://img.shields.io/badge/lab-Go-00add8">
@@ -116,7 +116,7 @@ edge probe fixed it; alert thresholds were not changed.
 Limits: the lab is synthetic; each incident ran once, on one cloud host; the
 study stopped at 77 of 100 planned incidents when the API account ran out of
 credits; and 6 faults whose behaviour depends on the host were excluded. Total
-model spend across all studies was $4.25 (E14, E24, E26–E28).
+model spend across all studies was $4.25 (E14, E24, E26–E28, E38).
 
 ## How it works
 
@@ -189,23 +189,26 @@ make typecheck
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/arch-stack-dark.png">
-    <img alt="Alerts in from Alertmanager, Grafana, PagerDuty, Opsgenie or Datadog go to pager serve, which reads metrics, logs, traces, Kubernetes, Argo CD, Postgres and Redis without writing, and posts reports to chat, ntfy, email, issue trackers or PagerDuty. Dashed items are built from vendor documentation and not yet run against the live service." src="docs/img/arch-stack-light.png" width="900">
+    <img alt="Alerts in from Alertmanager, Grafana, Uptime Kuma, Zabbix, PagerDuty, Opsgenie or Datadog go to pager serve, which reads metrics (Prometheus, Thanos, Mimir, VictoriaMetrics), logs (Loki, Elasticsearch, OpenSearch, VictoriaLogs), traces, Kubernetes, Argo CD, Postgres, Redis and code changes without writing, directly or through Grafana, and posts reports to chat, ntfy, email, issue trackers or PagerDuty. Dashed items are built from vendor documentation and not yet run against the live service." src="docs/img/arch-stack-light.png" width="900">
   </picture>
 </p>
 
-Point Pager at your own Prometheus, Loki, Tempo, Postgres or Redis with one
-config file, then send it your alerts ([integrations](docs/INTEGRATIONS.md)):
+Point Pager at your own metrics, logs, traces, Kubernetes, databases and code
+host with one config file, directly or through one Grafana token, then send it
+your alerts ([integrations](docs/INTEGRATIONS.md), each checked against the real
+software unless marked otherwise):
 
 ```bash
-pager check --config pager.toml        # can it reach every source? (no model call)
-pager serve --config pager.toml        # Alertmanager / Grafana webhook receiver on :8085
+pager check --config pager.toml        # a real query per source, and no write access (no model call)
+pager serve --config pager.toml        # alert webhooks (Alertmanager, Grafana, Uptime Kuma, Zabbix, ...) on :8085
 ```
 
 Only the tools whose sources you configure are offered to the model, secrets
 come from environment variables, and any OpenAI-compatible endpoint works, so
-a local model can keep everything inside your network. See
-[examples/lab.pager.toml](examples/lab.pager.toml); one end-to-end run on a real
-Alertmanager webhook is recorded in [E26](docs/EVIDENCE.md).
+a local model can keep everything inside your network. The model has to be
+capable, though: a 3B model on a CPU produced no report in two runs
+([E37](docs/EVIDENCE.md)). See [examples/lab.pager.toml](examples/lab.pager.toml);
+one end-to-end run on a real Alertmanager webhook is recorded in [E26](docs/EVIDENCE.md).
 
 ## Roadmap
 

@@ -1,0 +1,693 @@
+[
+ {
+  "name": "v19.5.4",
+  "tag_name": "v19.5.4",
+  "description": "See [the changelog](https://gitlab.com/gitlab-org/gitlab-runner/blob/v19.5.4/CHANGELOG.md) :rocket:\n\nGitLab Runner documentation can be found at https://docs.gitlab.com/runner/.\n",
+  "created_at": "2026-11-24T14:46:23.314Z",
+  "released_at": "2026-11-24T14:46:23.314Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 35011548,
+   "username": "daniel-keenan",
+   "public_email": "",
+   "name": "Daniel Keenan",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://gitlab.com/uploads/-/system/user/avatar/35011548/avatar.png?v=1795524701",
+   "web_url": "https://gitlab.com/daniel-keenan"
+  },
+  "commit": {
+   "id": "676142bb72a1c4f923fc30e1c209f31e5c6982a1",
+   "short_id": "676142bb",
+   "created_at": "2026-11-24T09:49:55.000+00:00",
+   "parent_ids": [
+    "3801c34f135767386b347878cb2fe60a135443ab"
+   ],
+   "title": "Update CHANGELOG for v19.5.4",
+   "message": "Update CHANGELOG for v19.5.4\n",
+   "author_name": "Auto Runner Releaser",
+   "author_email": "auto-runner-releaser@gitlab.com",
+   "authored_date": "2026-11-24T09:49:55.000+00:00",
+   "committer_name": "Auto Runner Releaser",
+   "committer_email": "auto-runner-releaser@gitlab.com",
+   "committed_date": "2026-11-24T09:49:55.000+00:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/commit/676142bb72a1c4f923fc30e1c209f31e5c6982a1"
+  },
+  "commit_path": "/gitlab-org/gitlab-runner/-/commit/676142bb72a1c4f923fc30e1c209f31e5c6982a1",
+  "tag_path": "/gitlab-org/gitlab-runner/-/tags/v19.5.4",
+  "assets": {
+   "count": 42,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.com/gitlab-org/gitlab-runner/-/archive/v19.5.4/gitlab-runner-v19.5.4.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.com/gitlab-org/gitlab-runner/-/archive/v19.5.4/gitlab-runner-v19.5.4.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.com/gitlab-org/gitlab-runner/-/archive/v19.5.4/gitlab-runner-v19.5.4.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.com/gitlab-org/gitlab-runner/-/archive/v19.5.4/gitlab-runner-v19.5.4.tar"
+    }
+   ],
+   "links": [
+    {
+     "id": 14572572,
+     "name": "other release artifacts",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/index.html",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/index.html",
+     "link_type": "other"
+    },
+    {
+     "id": 14572571,
+     "name": "checksums GPG signature",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/release.sha256.asc",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/release.sha256.asc",
+     "link_type": "other"
+    },
+    {
+     "id": 14572570,
+     "name": "checksums",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/release.sha256",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/release.sha256",
+     "link_type": "other"
+    },
+    {
+     "id": 14572569,
+     "name": "package: RPM helper images",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/rpm/gitlab-runner-helper-images.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/rpm/gitlab-runner-helper-images.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14572568,
+     "name": "package: RPM loongarch64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/rpm/gitlab-runner_loongarch64.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/rpm/gitlab-runner_loongarch64.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14572567,
+     "name": "package: RPM riscv64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/rpm/gitlab-runner_riscv64.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/rpm/gitlab-runner_riscv64.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14572566,
+     "name": "package: RPM s390x",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/rpm/gitlab-runner_s390x.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/rpm/gitlab-runner_s390x.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14572565,
+     "name": "package: RPM ppc64le",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/rpm/gitlab-runner_ppc64le.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/rpm/gitlab-runner_ppc64le.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14572564,
+     "name": "package: RPM aarch64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/rpm/gitlab-runner_aarch64.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/rpm/gitlab-runner_aarch64.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14572563,
+     "name": "package: RPM armhfp",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/rpm/gitlab-runner_armhfp.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/rpm/gitlab-runner_armhfp.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14572562,
+     "name": "package: RPM i686",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/rpm/gitlab-runner_i686.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/rpm/gitlab-runner_i686.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14572561,
+     "name": "package: RPM x86_64-fips",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/rpm/gitlab-runner_x86_64-fips.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/rpm/gitlab-runner_x86_64-fips.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14572560,
+     "name": "package: RPM x86_64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/rpm/gitlab-runner_x86_64.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/rpm/gitlab-runner_x86_64.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14572559,
+     "name": "package: DEB helper images",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/deb/gitlab-runner-helper-images.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/deb/gitlab-runner-helper-images.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14572558,
+     "name": "package: DEB loong64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/deb/gitlab-runner_loong64.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/deb/gitlab-runner_loong64.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14572557,
+     "name": "package: DEB riscv64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/deb/gitlab-runner_riscv64.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/deb/gitlab-runner_riscv64.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14572556,
+     "name": "package: DEB s390x",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/deb/gitlab-runner_s390x.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/deb/gitlab-runner_s390x.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14572555,
+     "name": "package: DEB ppc64el",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/deb/gitlab-runner_ppc64el.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/deb/gitlab-runner_ppc64el.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14572554,
+     "name": "package: DEB arm64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/deb/gitlab-runner_arm64.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/deb/gitlab-runner_arm64.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14572553,
+     "name": "package: DEB armhf",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/deb/gitlab-runner_armhf.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/deb/gitlab-runner_armhf.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14572552,
+     "name": "package: DEB i386",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/deb/gitlab-runner_i386.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/deb/gitlab-runner_i386.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14572551,
+     "name": "package: DEB amd64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/deb/gitlab-runner_amd64.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/packages/deb/gitlab-runner_amd64.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14572550,
+     "name": "binary: Windows i386",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/binaries/gitlab-runner-windows-386.zip",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/binaries/gitlab-runner-windows-386.zip",
+     "link_type": "other"
+    },
+    {
+     "id": 14572549,
+     "name": "binary: Windows arm64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/binaries/gitlab-runner-windows-arm64.zip",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/binaries/gitlab-runner-windows-arm64.zip",
+     "link_type": "other"
+    },
+    {
+     "id": 14572548,
+     "name": "binary: Windows amd64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/binaries/gitlab-runner-windows-amd64.zip",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/binaries/gitlab-runner-windows-amd64.zip",
+     "link_type": "other"
+    },
+    {
+     "id": 14572547,
+     "name": "binary: FreeBSD 386",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/binaries/gitlab-runner-freebsd-386",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/binaries/gitlab-runner-freebsd-386",
+     "link_type": "other"
+    },
+    {
+     "id": 14572546,
+     "name": "binary: FreeBSD arm",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/binaries/gitlab-runner-freebsd-arm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/binaries/gitlab-runner-freebsd-arm",
+     "link_type": "other"
+    },
+    {
+     "id": 14572545,
+     "name": "binary: FreeBSD amd64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/binaries/gitlab-runner-freebsd-amd64",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/binaries/gitlab-runner-freebsd-amd64",
+     "link_type": "other"
+    },
+    {
+     "id": 14572544,
+     "name": "binary: macOS arm64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/binaries/gitlab-runner-darwin-arm64",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/binaries/gitlab-runner-darwin-arm64",
+     "link_type": "other"
+    },
+    {
+     "id": 14572543,
+     "name": "binary: macOS amd64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/binaries/gitlab-runner-darwin-amd64",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/binaries/gitlab-runner-darwin-amd64",
+     "link_type": "other"
+    },
+    {
+     "id": 14572542,
+     "name": "binary: Linux loong64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/binaries/gitlab-runner-linux-loong64",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/binaries/gitlab-runner-linux-loong64",
+     "link_type": "other"
+    },
+    {
+     "id": 14572541,
+     "name": "binary: Linux riscv64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/binaries/gitlab-runner-linux-riscv64",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/binaries/gitlab-runner-linux-riscv64",
+     "link_type": "other"
+    },
+    {
+     "id": 14572540,
+     "name": "binary: Linux s390x",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/binaries/gitlab-runner-linux-s390x",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/binaries/gitlab-runner-linux-s390x",
+     "link_type": "other"
+    },
+    {
+     "id": 14572539,
+     "name": "binary: Linux ppc64le",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/binaries/gitlab-runner-linux-ppc64le",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/binaries/gitlab-runner-linux-ppc64le",
+     "link_type": "other"
+    },
+    {
+     "id": 14572538,
+     "name": "binary: Linux arm",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/binaries/gitlab-runner-linux-arm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/binaries/gitlab-runner-linux-arm",
+     "link_type": "other"
+    },
+    {
+     "id": 14572537,
+     "name": "binary: Linux 386",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/binaries/gitlab-runner-linux-386",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/binaries/gitlab-runner-linux-386",
+     "link_type": "other"
+    },
+    {
+     "id": 14572536,
+     "name": "binary: Linux amd64-fips",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/binaries/gitlab-runner-linux-amd64-fips",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/binaries/gitlab-runner-linux-amd64-fips",
+     "link_type": "other"
+    },
+    {
+     "id": 14572535,
+     "name": "binary: Linux amd64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.5.4/binaries/gitlab-runner-linux-amd64",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/downloads/binaries/gitlab-runner-linux-amd64",
+     "link_type": "other"
+    }
+   ]
+  },
+  "evidences": [
+   {
+    "sha": "9bafabc220b561bfc21232f44bbb1da8ed662a3512ad",
+    "filepath": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/evidences/26789562.json",
+    "collected_at": "2026-11-24T16:50:14.500Z"
+   },
+   {
+    "sha": "9bafabc220b561bfc21232f44bbb1da8ed662a3512ad",
+    "filepath": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4/evidences/26792899.json",
+    "collected_at": "2026-11-24T16:58:55.510Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/issues?release_tag=v19.5.4&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/merge_requests?release_tag=v19.5.4&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/merge_requests?release_tag=v19.5.4&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/issues?release_tag=v19.5.4&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/merge_requests?release_tag=v19.5.4&scope=all&state=opened",
+   "self": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.5.4"
+  }
+ },
+ {
+  "name": "v19.6.0",
+  "tag_name": "v19.6.0",
+  "description": "See [the changelog](https://gitlab.com/gitlab-org/gitlab-runner/blob/v19.6.0/CHANGELOG.md) :rocket:\n\nGitLab Runner documentation can be found at https://docs.gitlab.com/runner/.\n",
+  "created_at": "2026-11-19T23:34:21.664Z",
+  "released_at": "2026-11-19T23:34:21.664Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 35011548,
+   "username": "daniel-keenan",
+   "public_email": "",
+   "name": "Daniel Keenan",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://gitlab.com/uploads/-/system/user/avatar/35011548/avatar.png?v=1795524701",
+   "web_url": "https://gitlab.com/daniel-keenan"
+  },
+  "commit": {
+   "id": "9e4c6b50fd8a81ceaf2ee5c0b4d5d1c6c16067b0",
+   "short_id": "9e4c6b50",
+   "created_at": "2026-11-17T02:56:02.000+00:00",
+   "parent_ids": [
+    "c10ca1352988c930cf19bfe31a6da4d3a3c3a98e"
+   ],
+   "title": "Update CHANGELOG for v19.6.0",
+   "message": "Update CHANGELOG for v19.6.0\n",
+   "author_name": "Auto Runner Releaser",
+   "author_email": "auto-runner-releaser@gitlab.com",
+   "authored_date": "2026-11-17T02:56:02.000+00:00",
+   "committer_name": "Auto Runner Releaser",
+   "committer_email": "auto-runner-releaser@gitlab.com",
+   "committed_date": "2026-11-17T02:56:02.000+00:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/commit/9e4c6b50fd8a81ceaf2ee5c0b4d5d1c6c16067b0"
+  },
+  "commit_path": "/gitlab-org/gitlab-runner/-/commit/9e4c6b50fd8a81ceaf2ee5c0b4d5d1c6c16067b0",
+  "tag_path": "/gitlab-org/gitlab-runner/-/tags/v19.6.0",
+  "assets": {
+   "count": 42,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.com/gitlab-org/gitlab-runner/-/archive/v19.6.0/gitlab-runner-v19.6.0.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.com/gitlab-org/gitlab-runner/-/archive/v19.6.0/gitlab-runner-v19.6.0.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.com/gitlab-org/gitlab-runner/-/archive/v19.6.0/gitlab-runner-v19.6.0.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.com/gitlab-org/gitlab-runner/-/archive/v19.6.0/gitlab-runner-v19.6.0.tar"
+    }
+   ],
+   "links": [
+    {
+     "id": 14465797,
+     "name": "other release artifacts",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/index.html",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/index.html",
+     "link_type": "other"
+    },
+    {
+     "id": 14465796,
+     "name": "checksums GPG signature",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/release.sha256.asc",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/release.sha256.asc",
+     "link_type": "other"
+    },
+    {
+     "id": 14465795,
+     "name": "checksums",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/release.sha256",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/release.sha256",
+     "link_type": "other"
+    },
+    {
+     "id": 14465794,
+     "name": "package: RPM helper images",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/rpm/gitlab-runner-helper-images.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/rpm/gitlab-runner-helper-images.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14465793,
+     "name": "package: RPM loongarch64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/rpm/gitlab-runner_loongarch64.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/rpm/gitlab-runner_loongarch64.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14465792,
+     "name": "package: RPM riscv64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/rpm/gitlab-runner_riscv64.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/rpm/gitlab-runner_riscv64.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14465791,
+     "name": "package: RPM s390x",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/rpm/gitlab-runner_s390x.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/rpm/gitlab-runner_s390x.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14465790,
+     "name": "package: RPM ppc64le",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/rpm/gitlab-runner_ppc64le.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/rpm/gitlab-runner_ppc64le.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14465789,
+     "name": "package: RPM aarch64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/rpm/gitlab-runner_aarch64.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/rpm/gitlab-runner_aarch64.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14465788,
+     "name": "package: RPM armhfp",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/rpm/gitlab-runner_armhfp.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/rpm/gitlab-runner_armhfp.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14465787,
+     "name": "package: RPM i686",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/rpm/gitlab-runner_i686.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/rpm/gitlab-runner_i686.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14465786,
+     "name": "package: RPM x86_64-fips",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/rpm/gitlab-runner_x86_64-fips.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/rpm/gitlab-runner_x86_64-fips.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14465785,
+     "name": "package: RPM x86_64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/rpm/gitlab-runner_x86_64.rpm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/rpm/gitlab-runner_x86_64.rpm",
+     "link_type": "other"
+    },
+    {
+     "id": 14465784,
+     "name": "package: DEB helper images",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/deb/gitlab-runner-helper-images.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/deb/gitlab-runner-helper-images.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14465783,
+     "name": "package: DEB loong64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/deb/gitlab-runner_loong64.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/deb/gitlab-runner_loong64.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14465782,
+     "name": "package: DEB riscv64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/deb/gitlab-runner_riscv64.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/deb/gitlab-runner_riscv64.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14465781,
+     "name": "package: DEB s390x",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/deb/gitlab-runner_s390x.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/deb/gitlab-runner_s390x.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14465780,
+     "name": "package: DEB ppc64el",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/deb/gitlab-runner_ppc64el.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/deb/gitlab-runner_ppc64el.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14465779,
+     "name": "package: DEB arm64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/deb/gitlab-runner_arm64.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/deb/gitlab-runner_arm64.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14465778,
+     "name": "package: DEB armhf",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/deb/gitlab-runner_armhf.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/deb/gitlab-runner_armhf.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14465777,
+     "name": "package: DEB i386",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/deb/gitlab-runner_i386.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/deb/gitlab-runner_i386.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14465776,
+     "name": "package: DEB amd64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/deb/gitlab-runner_amd64.deb",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/packages/deb/gitlab-runner_amd64.deb",
+     "link_type": "other"
+    },
+    {
+     "id": 14465775,
+     "name": "binary: Windows i386",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/binaries/gitlab-runner-windows-386.zip",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/binaries/gitlab-runner-windows-386.zip",
+     "link_type": "other"
+    },
+    {
+     "id": 14465774,
+     "name": "binary: Windows arm64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/binaries/gitlab-runner-windows-arm64.zip",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/binaries/gitlab-runner-windows-arm64.zip",
+     "link_type": "other"
+    },
+    {
+     "id": 14465773,
+     "name": "binary: Windows amd64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/binaries/gitlab-runner-windows-amd64.zip",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/binaries/gitlab-runner-windows-amd64.zip",
+     "link_type": "other"
+    },
+    {
+     "id": 14465772,
+     "name": "binary: FreeBSD 386",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/binaries/gitlab-runner-freebsd-386",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/binaries/gitlab-runner-freebsd-386",
+     "link_type": "other"
+    },
+    {
+     "id": 14465771,
+     "name": "binary: FreeBSD arm",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/binaries/gitlab-runner-freebsd-arm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/binaries/gitlab-runner-freebsd-arm",
+     "link_type": "other"
+    },
+    {
+     "id": 14465770,
+     "name": "binary: FreeBSD amd64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/binaries/gitlab-runner-freebsd-amd64",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/binaries/gitlab-runner-freebsd-amd64",
+     "link_type": "other"
+    },
+    {
+     "id": 14465769,
+     "name": "binary: macOS arm64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/binaries/gitlab-runner-darwin-arm64",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/binaries/gitlab-runner-darwin-arm64",
+     "link_type": "other"
+    },
+    {
+     "id": 14465768,
+     "name": "binary: macOS amd64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/binaries/gitlab-runner-darwin-amd64",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/binaries/gitlab-runner-darwin-amd64",
+     "link_type": "other"
+    },
+    {
+     "id": 14465767,
+     "name": "binary: Linux loong64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/binaries/gitlab-runner-linux-loong64",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/binaries/gitlab-runner-linux-loong64",
+     "link_type": "other"
+    },
+    {
+     "id": 14465766,
+     "name": "binary: Linux riscv64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/binaries/gitlab-runner-linux-riscv64",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/binaries/gitlab-runner-linux-riscv64",
+     "link_type": "other"
+    },
+    {
+     "id": 14465764,
+     "name": "binary: Linux s390x",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/binaries/gitlab-runner-linux-s390x",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/binaries/gitlab-runner-linux-s390x",
+     "link_type": "other"
+    },
+    {
+     "id": 14465763,
+     "name": "binary: Linux ppc64le",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/binaries/gitlab-runner-linux-ppc64le",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/binaries/gitlab-runner-linux-ppc64le",
+     "link_type": "other"
+    },
+    {
+     "id": 14465762,
+     "name": "binary: Linux arm",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/binaries/gitlab-runner-linux-arm",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/binaries/gitlab-runner-linux-arm",
+     "link_type": "other"
+    },
+    {
+     "id": 14465761,
+     "name": "binary: Linux 386",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/binaries/gitlab-runner-linux-386",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/binaries/gitlab-runner-linux-386",
+     "link_type": "other"
+    },
+    {
+     "id": 14465760,
+     "name": "binary: Linux amd64-fips",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/binaries/gitlab-runner-linux-amd64-fips",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/binaries/gitlab-runner-linux-amd64-fips",
+     "link_type": "other"
+    },
+    {
+     "id": 14465759,
+     "name": "binary: Linux amd64",
+     "url": "https://gitlab-runner-downloads.s3.amazonaws.com/v19.6.0/binaries/gitlab-runner-linux-amd64",
+     "direct_asset_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/downloads/binaries/gitlab-runner-linux-amd64",
+     "link_type": "other"
+    }
+   ]
+  },
+  "evidences": [
+   {
+    "sha": "037aeb5d22f1b616506fd3ad31cc901e0cd1234007cd",
+    "filepath": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0/evidences/26505850.json",
+    "collected_at": "2026-11-19T23:34:22.103Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/issues?release_tag=v19.6.0&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/merge_requests?release_tag=v19.6.0&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/merge_requests?release_tag=v19.6.0&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/issues?release_tag=v19.6.0&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/merge_requests?release_tag=v19.6.0&scope=all&state=opened",
+   "self": "https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v19.6.0"
+  }
+ }
+]

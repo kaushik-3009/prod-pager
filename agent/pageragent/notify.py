@@ -1,5 +1,6 @@
-"""Deliver a finished investigation: a Markdown report file, a JSON webhook, or a
-Slack-format incoming webhook (also accepted by Mattermost and others).
+"""Deliver a finished investigation: a Markdown report file, a JSON webhook, a
+Slack-format incoming webhook (also accepted by Mattermost and others), push,
+email, chat cards, or an issue (Gitea, GitLab, GitHub, Jira).
 
 Delivery failures are reported, never raised: an investigation's report is
 already on disk before any notification is attempted. Webhook URLs are secrets
@@ -160,6 +161,37 @@ def _gitea(
     }
 
 
+def _gitlab(
+    t: Notify,
+    client: httpx.Client,
+    incident_id: str,
+    status: str,
+    report: dict[str, Any] | None,
+    alerts: list[dict[str, Any]],
+    link: str | None,
+) -> dict[str, Any]:
+    from urllib.parse import quote
+
+    body = markdown(incident_id, status, report, alerts) + (f"\nFull report: {link}\n" if link else "")
+    payload: dict[str, Any] = {
+        "title": headline(incident_id, status, report)[:255],
+        "description": body[:100000],
+    }
+    if t.labels:
+        payload["labels"] = ",".join(t.labels)
+    r = client.post(
+        f"{t.url}/api/v4/projects/{quote(t.repo or '', safe='')}/issues",
+        json=payload,
+        headers={"PRIVATE-TOKEN": t.token or ""},
+    )
+    iid = r.json().get("iid") if r.status_code == 201 else None
+    return {
+        "type": "gitlab",
+        "ok": r.status_code == 201,
+        "detail": f"HTTP {r.status_code}" + (f" issue #{iid}" if iid else ""),
+    }
+
+
 def _status(kind: str, r: httpx.Response, ok: bool | None = None, extra: str = "") -> dict[str, Any]:
     return {
         "type": kind,
@@ -304,6 +336,7 @@ SENDERS = {
     "ntfy": _ntfy,
     "email": _email,
     "gitea": _gitea,
+    "gitlab": _gitlab,
     "teams": _teams,
     "discord": _discord,
     "github": _github,

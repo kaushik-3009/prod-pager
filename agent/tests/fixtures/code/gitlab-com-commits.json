@@ -1,0 +1,59 @@
+[
+ {
+  "id": "5a79d54e7ab19718288f2fa78176e534617d1864",
+  "short_id": "5a79d54e",
+  "created_at": "2026-11-23T12:46:24.000+00:00",
+  "parent_ids": [
+   "ce364f61a7388742bd6584f0e9b1c012a9f70e6c"
+  ],
+  "title": "Apply allowed_users to Docker service containers",
+  "message": "Apply allowed_users to Docker service containers\n",
+  "author_name": "Daniel Keenan",
+  "author_email": "dkeenan@gitlab.com",
+  "authored_date": "2026-11-23T12:46:24.000+00:00",
+  "committer_name": "GitLab",
+  "committer_email": "noreply@gitlab.com",
+  "committed_date": "2026-11-23T12:46:24.000+00:00",
+  "trailers": {},
+  "extended_trailers": {},
+  "web_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/commit/5a79d54e7ab19718288f2fa78176e534617d1864"
+ },
+ {
+  "id": "de6265254338c3152a6976024aebf405c6ac0447",
+  "short_id": "de626525",
+  "created_at": "2026-11-23T20:48:53.000+11:00",
+  "parent_ids": [
+   "9fcb62ff75316b9f12b455a28905a1e7a0ba1bc9"
+  ],
+  "title": "fix: Retry missing service image test after Docker Hub resets (closes #39638)",
+  "message": "fix: Retry missing service image test after Docker Hub resets (closes #39638)\n",
+  "author_name": "Abdul Moiz",
+  "author_email": "abdulmoizx97@gmail.com",
+  "authored_date": "2026-11-23T09:48:53.000+00:00",
+  "committer_name": "GitLab",
+  "committer_email": "noreply@gitlab.com",
+  "committed_date": "2026-11-23T20:48:53.000+11:00",
+  "trailers": {},
+  "extended_trailers": {},
+  "web_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/commit/de6265254338c3152a6976024aebf405c6ac0447"
+ },
+ {
+  "id": "8d962329a1ac8796656bfcb0620fcaaef33c2c80",
+  "short_id": "8d962329",
+  "created_at": "2026-11-19T11:29:54.000+05:30",
+  "parent_ids": [
+   "d22d8753a6b96df6131d1d500decb4192d7f6f31"
+  ],
+  "title": "fix: reserve docker+machine VMs for the job that creates them",
+  "message": "fix: reserve docker+machine VMs for the job that creates them\n",
+  "author_name": "Giannis Kepas",
+  "author_email": "contact@gkepas.com",
+  "authored_date": "2026-11-19T07:59:54.000+02:00",
+  "committer_name": "GitLab",
+  "committer_email": "noreply@gitlab.com",
+  "committed_date": "2026-11-19T11:29:54.000+05:30",
+  "trailers": {},
+  "extended_trailers": {},
+  "web_url": "https://gitlab.com/gitlab-org/gitlab-runner/-/commit/8d962329a1ac8796656bfcb0620fcaaef33c2c80"
+ }
+]

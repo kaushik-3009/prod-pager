@@ -489,5 +489,127 @@ python -c 'from pageragent import notify; from pageragent.config import load; no
   - One delivery per target. Mailpit accepted plain SMTP: STARTTLS and login were exercised only by unit tests with a fake server.
   - Slack itself, Microsoft Teams and Discord were not tested; Mattermost accepts Slack's incoming-webhook format.
 
+### E30. Uptime Kuma webhooks into `pager serve` (2026-11-24)
+- **Result:** Uptime Kuma 1.23.16 posted its real webhook notification to `pager serve`'s handler at `/alerts/uptime_kuma` with an `X-Pager-Token` header. A DOWN heartbeat was accepted (HTTP 202) and queued as one `MonitorDown` alert with `service=checkout` from the monitor's tag; the fake password and API key in the monitor URL were stripped (`target=http://127.0.0.1:8902/health`). The following UP heartbeat was accepted and ignored (`empty`). The same DOWN body replayed without a token, and with a wrong one, got HTTP 401. Two bodies captured in an earlier run are committed as test fixtures.
+- **Setup:** Kuma in Docker on the cloud container, configured through its socket API (`uptime-kuma-api` 1.2.1, scratch environment only); an HTTP monitor on a local target switched between 200 and 500. The handler and intake queue ran unchanged from `819235b`; a harness logged each queued alert instead of starting an investigation, so no model was called.
+- **Command:** (scripts in the archive)
+```bash
+PAGER_TOKEN=... .venv/bin/python intake_harness.py intake.jsonl   # real make_handler + Intake on :8085
+kvenv/bin/python kuma_pager.py pager_token                       # notification, monitor, service tag
+```
+- **Raw data:** [e30-uptime-kuma-20261124.tar.gz](../evidence/e30-uptime-kuma-20261124.tar.gz), SHA-256 `8b52b0921ad77c717b6585d5d26c1f7e0a1896f9b375bbb50e00516e7589232c` (captured Kuma bodies, intake log, setup scripts; no token)
+- **Limits:**
+  - One DOWN and one UP per run, one monitor type (HTTP). Port and ping monitors are unit-tested only.
+  - Kuma's "Test" button body (heartbeat and monitor null) was taken from Kuma's webhook provider, not captured.
+  - No investigation was started from a Kuma alert; the queue hand-off is the code E26 ran end to end.
+
+### E31. Zabbix problems into `pager serve` through Pager's media type (2026-11-24)
+- **Result:** Zabbix 7.0.32 ran Pager's webhook media type ([examples/zabbix](../examples/zabbix)) and posted to `pager serve`'s handler at `/alerts/zabbix`. Four new problems were each queued as one alert with `service=checkout` from the problem tag, the host, the severity and the operational data ("Errors: 37"); four recoveries and one acknowledgement update were accepted and ignored. Zabbix's own log shows 9 deliveries sent. Before that, 5 were not delivered: 3 because the API created the media type disabled, and 2, after 3 retries each, because the receiving harness was not running; both failures showed in Zabbix with the reason. The real problem body replayed without a token, and with a wrong one, got HTTP 401. The media type file in the repo was exported from this server with the URL and token blanked, then imported back without errors.
+- **Setup:** Zabbix server, web front end and Postgres 16 in Docker on the cloud container, configured through the JSON-RPC API; a trapper item pushed with `zabbix_sender`. The handler and intake queue ran unchanged from `58ed25d`; a harness logged the raw body, the response and each queued alert instead of starting an investigation, so no model was called.
+- **Command:** (scripts in the archive)
+```bash
+PAGER_TOKEN=... .venv/bin/python intake_harness.py zbx-intake.jsonl
+python3 zbx_setup.py pager_token examples/zabbix/pager-webhook.js
+zabbix_sender -z 127.0.0.1 -s checkout-web -k http.errors -o 37   # problem; then -o 0 for recovery
+```
+- **Raw data:** [e31-zabbix-20261124.tar.gz](../evidence/e31-zabbix-20261124.tar.gz), SHA-256 `375fc31ebf2cade4019967093e70d457d24da5cad1dcefb06f8d65ce86814c3e` (raw bodies, responses, Zabbix's delivery table, setup scripts; no token)
+- **Limits:**
+  - One trigger on one host, one Zabbix version. Unresolved-macro handling and the failure path of the script were exercised under Node with a stub HTTP client, not inside Zabbix.
+  - Zabbix sends no update notification to the user who made the update; the update was captured by sending it to a second user.
+  - No investigation was started from a Zabbix alert; the queue hand-off is the code E26 ran end to end.
+
+### E32. VictoriaLogs behind `logs_search` (2026-11-24)
+- **Result:** with `[sources.victorialogs]` in `pager.toml`, the `logs_search` tool built by the registry returned the expected counts from VictoriaLogs v1.54.0 for every query: 60 checkout errors in 10 minutes whether logged as `error`, `ERROR` or `Error`, 100 over an hour including 40 older ones, 12 "pool exhausted" lines by phrase, and exactly one line for a phrase containing quotes and a backslash. The most recent lines came newest first, with trace ids. A service name with a quote was refused before any query was sent. With `account_id = 7`, only that tenant's lines were visible, and they were invisible without it. `pager check` passed on the server and failed (exit 1) on a wrong port.
+- **Setup:** VictoriaLogs in Docker on the cloud container; 434 synthetic lines for four services and a second tenant, sent to `/insert/jsonline`. Code as committed in `437882d`. No model was called.
+- **Command:** (scripts and configs in the archive)
+```bash
+python3 vl_ingest.py && .venv/bin/pager check --config vl.toml && .venv/bin/python calls.py
+```
+- **Raw data:** [e32-victorialogs-20261124.tar.gz](../evidence/e32-victorialogs-20261124.tar.gz), SHA-256 `b66827625d28bb8cec9722877fdb5e6e0ef68b62a3c0cef0da9e1c0e6405596a` (configs, ingest script, every tool output, `pager check` output)
+- **Limits:**
+  - Synthetic logs with fields named like OpenTelemetry's (`service.name`); other field names are configurable but were not run live. Basic and bearer auth are unit-tested only (no vmauth in front).
+  - "contains" is a phrase match on whole words, as with Elasticsearch, not Loki's substring match.
+  - Inserting with a form content type stored nothing while returning HTTP 200; that is VictoriaLogs' behaviour, noted in the docs, and it affects senders, not Pager.
+
+### E33. Code changes from Gitea and GitLab through `code_changes` (2026-11-24)
+- **Result:** the `code_changes` tool built from `pager.toml` listed exactly the commits made in a Gitea 1.22.6 test repository for each window and path: 2 for the orders path in 2 hours, 1 and 2 for the checkout path in 1 and 72 hours, all 7 for the whole repository in a week, each with its changed file and the release. On gitlab.com, without a token, it listed 26 commits in 24 hours for the public `gitlab-org/gitlab-runner` project and 3 under `executors/docker` in a week, the same counts as GitLab's API queried directly. Unknown services and out-of-range windows were refused. `pager check` passed on both hosts and failed (exit 1) on a missing repository. Pager's Gitea token had only read access: the same token creating a repository got HTTP 403.
+- **Setup:** Gitea in Docker on the cloud container with a scripted repository (`shop-git-log.txt`); gitlab.com over the internet. Code as committed in `066438c`. No model was called.
+- **Command:** (configs and script in the archive)
+```bash
+.venv/bin/pager check --config gitea.toml
+.venv/bin/python calls.py gitea.toml '[{"service":"orders","hours":2}, ...]'
+```
+- **Raw data:** [e33-code-changes-20261124.tar.gz](../evidence/e33-code-changes-20261124.tar.gz), SHA-256 `babe8eb74c8a1b3db18b5b2316ff2eaee41ccf0612e63929cb2df262fda57470` (configs, every tool output, `pager check` output, the test repository's log; no token)
+- **Limits:**
+  - GitHub was not run: `api.github.com` was refused by this host's outbound proxy. The GitHub code follows GitHub's REST documentation and its tests use documented shapes.
+  - The Gitea repository is synthetic and small; on gitlab.com only reads of one public project were made, with no token.
+  - Pull requests, deploy statuses and CI runs are not read.
+
+### E34. Reports as GitLab issues (2026-11-24)
+- **Result:** the E26 report, delivered through `notify.deliver` to a `gitlab` target, became issue #1 in the private project `ops/sre/incidents` (a subgroup) on GitLab CE 18.5.2: HTTP 201, author `pager-bot`, labels `pager` and `p1`, and every report section through the postmortem draft, ending with the report link. With a wrong token the delivery reported `HTTP 401` and created nothing. Pager's bot user had the Reporter role: its token was refused (HTTP 403) when it tried to delete or edit the project.
+- **Setup:** GitLab CE in Docker on the cloud container (monitoring, registry, Pages and KAS disabled), set up through its API with a separate root token. Code as committed in `eefa98f`.
+- **Command:** (scripts and config in the archive)
+```bash
+PAGER_GITLAB_TOKEN=... .venv/bin/python deliver.py   # notify.deliver(load("gitlab.toml").notify, ...)
+```
+- **Raw data:** [e34-gitlab-issues-20261124.tar.gz](../evidence/e34-gitlab-issues-20261124.tar.gz), SHA-256 `ac1b5cfbb1c8740bb1521afc954b59610a4103fd2c7c36c6c2e32ac492951443` (delivery results, the stored issue, the bot's refused calls; no token)
+- **Limits:**
+  - One delivery to self-managed GitLab; gitlab.com accepts the same API but was not written to.
+  - The `api` scope is the narrowest token scope that can create issues; the Reporter role is what limits it.
+
+### E35. Prometheus, Loki and Tempo through Grafana's data source proxy (2026-11-25)
+- **Result:** with Prometheus, Loki and Tempo on a private Docker network that the host could not reach, and only Grafana 12.1.1 published, `pager check` and every metrics, logs and trace tool worked through Grafana's data source proxy with one Viewer service-account token: instant and range queries, metric discovery, alerts, 82 checkout log lines with phrase and level filters, a trace search and the full two-span trace with both errors. The Viewer token was refused (HTTP 403) when creating or deleting a data source and creating a service account; proxy queries without it got HTTP 401. The test exposed a bug: the Loki level filter matched `ERROR` exactly while Loki's own detected level is lowercase, so a level filter found nothing; it now matches any case (80 errors, 2 info lines).
+- **Setup:** Grafana, Prometheus 3.5.0, Loki 3.5.3 and Tempo 2.8.2 in Docker on the cloud container; data sources and the service account created through Grafana's API; test logs and a trace pushed from a container on the private network. Code as committed in `e51adc9`. No model was called.
+- **Command:** (scripts and config in the archive)
+```bash
+PAGER_GRAFANA_TOKEN=... .venv/bin/pager check --config grafana.toml
+PAGER_GRAFANA_TOKEN=... .venv/bin/python calls.py grafana.toml '[["promql_instant",{"query":"up"}], ...]'
+```
+- **Raw data:** [e35-grafana-proxy-20261125.tar.gz](../evidence/e35-grafana-proxy-20261125.tar.gz), SHA-256 `91cd410f1974c78e79ac1a729a758e778d5e2f5f71ab5042bd8c2a4b8841ebfb` (config, setup and push scripts, every tool output, `pager check`, the Viewer token's refused calls; no token)
+- **Limits:**
+  - One Grafana version, open-source edition. Grafana Cloud uses the same proxy API but was not tried.
+  - Right after start, Loki and Tempo reported themselves not ready for a few minutes and `pager check` showed that (HTTP 503) through the proxy.
+  - Elasticsearch and other stores are still reached directly, not through Grafana.
+
+### E36. Thanos and Mimir behind the Prometheus tools (2026-11-25)
+- **Result:** with Prometheus itself unreachable, `pager check` and all four Prometheus tools (instant and range queries, metric discovery, firing alerts) worked against Thanos Query 0.39.2 and against Grafana Mimir 2.17.0 with `tenant = "team-a"`; the firing test alert came from Thanos' rules view and from Mimir's ruler. Without the tenant, every tool failed with Mimir's "HTTP 401: no org id", and `pager check` now fails too. Before this change it passed that config, because it read build info, which Mimir serves without a tenant; it now runs a real query.
+- **Setup:** Prometheus 3.5.0 with a Thanos sidecar and remote write into Mimir (monolithic, filesystem storage, multitenancy on) on a private Docker network; only Thanos Query and Mimir were published. Code as committed in `f633d0a`. No model was called.
+- **Command:** (configs in the archive)
+```bash
+.venv/bin/pager check --config mimir.toml && .venv/bin/python calls.py mimir.toml '[["promql_instant",{"query":"up"}], ...]'
+```
+- **Raw data:** [e36-thanos-mimir-20261125.tar.gz](../evidence/e36-thanos-mimir-20261125.tar.gz), SHA-256 `a8bf00d1bb207f8004c2137d00fb26ca9a60eab5153c08116aa7ce05c36bf6a5` (configs for every component, tool outputs, `pager check` output, Mimir's tenancy answers)
+- **Limits:**
+  - One Prometheus and one sidecar; Thanos store gateways and deduplication across replicas were not exercised.
+  - Multi-tenant Loki and Tempo take the same `tenant` setting but were not run live; it is unit-tested.
+  - Cortex speaks the same API as Mimir and was not run.
+
+### E37. A local model through Ollama on a live fault: no report in two runs (2026-11-25)
+- **Result:** Pager ran end to end against a local model, but the model did not produce a report. `qwen2.5:3b` (3.1B parameters, 4-bit) on Ollama 0.12.11, on the cloud container's 4 vCPUs with no GPU, investigated `queue-poison-message` twice through the generic config, with Alertmanager's real webhook body as input. Run 1 ended `failed` after 25 minutes: 29 model calls, 5 tool calls, one report rejected for a mechanism outside the taxonomy, then 25 turns of prose without tool calls; the reserved final-report request timed out at the fixed 180 s client timeout. That timeout is now `model.timeout_s`. Run 2, with a 1200 s timeout, ended `deadline_exceeded` after 40 minutes: 19 model calls, 4 tool calls (one on an invented metric name), then 13 turns of prose; the final report did not finish before the 2400 s deadline. Neither run inspected the queue. The same fault was diagnosed correctly by GLM-5.3-flash in E26.
+- **Setup:** the lab under k6 load; the fault held live with `pagerbench run --agent none --hold` and reset between runs; `pager investigate` with `examples/lab.pager.toml` changed only in `[model]` and `[limits]`. Run 1 at `b6103a4`, run 2 at `e86b8a2`. No API spend.
+- **Command:** (configs in the archive)
+```bash
+pagerbench run --faults queue-poison-message --agent none --hold 3600
+pager investigate --config ollama.pager.toml --alert alertmanager-webhook.json --out reports
+```
+- **Raw data:** [e37-ollama-local-model-20261125.tar.gz](../evidence/e37-ollama-local-model-20261125.tar.gz), SHA-256 `b002a3c518647249436c605e05271a644bbff993a80d18ff46005c88fd4af365` (configs, webhook bodies, both transcripts and reports, `pager check`, the fault's ground truth)
+- **Limits:**
+  - n = 2 on one fault, with one small model on a CPU. It shows the wiring works and that this setup is not a usable investigator; it does not measure local models in general. A larger model or a GPU was not tried.
+  - During run 2 a k6 load container left over from run 1 was still running (stopping that first `pagerbench` with a signal did not stop the containerised k6), so the lab carried about twice the intended load. The fault still paged in 42 s as usual.
+
+### E38. Argo CD with its controller running: real syncs, read-only reads, one investigation (2026-11-25)
+- **Result:** Argo CD v3.1.8 (core install) synced three commits from a git server inside the cluster: a healthy deploy, a scale-up, then an image tag that cannot be pulled, which left the application `Synced` and `Degraded`. Through the read-only role, `argocd_apps` listed the three deploys newest first with their revisions and the degraded health; the Kubernetes tools showed the stuck rollout and `ImagePullBackOff`; `code_changes` listed the same three commits with the file each touched. The role could read Applications but not patch, delete or create them, or read Secrets; a real write attempt was refused. One investigation from a hand-written `KubeDeploymentRolloutStuck` alert ended `complete` after 4 model calls and 5 tool calls, including `argocd_apps` and `code_changes`: root cause `api`, commit `d4dfcaa`'s unpullable image; fix: roll back to `f086d6b`, the last healthy revision. Cost $0.00050439708 (GLM-5.3-flash via OpenRouter, Relace).
+- **Setup:** k3s v1.34.1 on the host Docker as in E27, with absolute kubelet eviction thresholds (the sandbox's disk allowance is under the default percentage thresholds); Gitea 1.22.6 as a pod; Argo CD's core install plus the default project and a server key, which that install leaves to the API server it omits. No Pager code changed for this check (`7dd5967`); $0.05 cap.
+- **Command:** (configs and manifests in the archive)
+```bash
+kubectl apply -f deploy/kubernetes/pager-readonly.yaml
+pager check --config argocd.pager.toml
+pager investigate --config argocd.pager.toml --alert alert-api.json --out reports
+```
+- **Raw data:** [e38-argocd-20261125.tar.gz](../evidence/e38-argocd-20261125.tar.gz), SHA-256 `48e4cb46c864554873ecd030076d660df8208ff162ad2f1e5f72e2edceed976e` (Application status, repository log, tool outputs, role checks, report and transcript; no tokens)
+- **Limits:**
+  - n = 1 investigation on a fault with an obvious signal, and a hand-written alert (no Prometheus in the cluster). It shows the wiring; it is not an accuracy measurement.
+  - Argo CD's core install, without its API server, UI or SSO; Pager reads Applications through Kubernetes, so those are not needed.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).

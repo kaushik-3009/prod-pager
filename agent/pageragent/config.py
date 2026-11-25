@@ -11,14 +11,23 @@ agent runs exactly as in the benchmark lab (`lab_config()`).
     [system.dependencies]          # optional service graph for dependency_health
     gateway = ["orders"]
 
-    [sources.prometheus]           # any Prometheus-compatible API
-    url = "http://prometheus:9090"
+    [sources.prometheus]           # any Prometheus-compatible API: Thanos, Mimir, VictoriaMetrics
+    url = "http://prometheus:9090" #   (Mimir: http://mimir:9009/prometheus)
     service_label = "service"
+    # tenant = "team-a"            # X-Scope-OrgID for Mimir/Cortex; loki and tempo take it too
     [sources.loki]                 # or [sources.elasticsearch] (also OpenSearch):
     url = "http://loki:3100"       #   url, index, time_field, message_field,
     service_label = "service_name" #   service_field, level_field, username + password_env or api_key_env
+                                   # or [sources.victorialogs]: url, service_field, level_field,
+                                   #   username + password_env or token_env, account_id, project_id
     [sources.tempo]                # or [sources.jaeger] / [sources.zipkin], url only
     url = "http://tempo:3200"
+    # Through Grafana instead: one Viewer service-account token, and in each of
+    # [sources.prometheus], [sources.loki] and [sources.tempo] replace url with
+    # grafana_datasource = "<data source uid>"
+    # [sources.grafana]
+    # url = "https://grafana.example.com"
+    # token_env = "PAGER_GRAFANA_TOKEN"
     [sources.postgres]             # use a read-only role
     dsn_env = "PAGER_PG_DSN"
     [sources.redis]
@@ -28,6 +37,12 @@ agent runs exactly as in the benchmark lab (`lab_config()`).
     [sources.kubernetes]           # through kubectl; use a read-only role
     context = "prod"
     argocd_namespace = "argocd"    # optional: read Argo CD sync history
+    [sources.code]                 # commits and releases: github | gitlab | gitea
+    provider = "github"
+    token_env = "PAGER_GITHUB_TOKEN"   # read-only token
+    [sources.code.services]
+    checkout = "acme/checkout"
+    orders = { repo = "acme/shop", path = "services/orders", branch = "main" }
     [sources.runbooks]
     dir = "runbooks"
 
@@ -35,6 +50,7 @@ agent runs exactly as in the benchmark lab (`lab_config()`).
     backend = "openai"             # openrouter | anthropic | openai (any OpenAI-compatible API)
     name = "llama3.1"
     base_url = "http://localhost:11434/v1"
+    timeout_s = 900                # per request; local models on a CPU are slow (default 180)
 
     [[notify]]
     type = "slack"                 # Slack-format incoming webhook (also Mattermost)
@@ -54,6 +70,11 @@ agent runs exactly as in the benchmark lab (`lab_config()`).
     url = "https://git.example.com"
     repo = "ops/incidents"
     token_env = "PAGER_GITEA_TOKEN"
+    [[notify]]
+    type = "gitlab"                # also opens an issue; url defaults to https://gitlab.com
+    repo = "ops/sre/incidents"
+    token_env = "PAGER_GITLAB_TOKEN"
+    labels = ["pager", "incident"]
 """
 
 from __future__ import annotations
@@ -63,7 +84,10 @@ import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    import httpx
 
 BACKENDS = ("openrouter", "anthropic", "openai")
 NOTIFY_TYPES = (
@@ -73,6 +97,7 @@ NOTIFY_TYPES = (
     "ntfy",
     "email",
     "gitea",
+    "gitlab",
     "teams",
     "discord",
     "github",
@@ -83,6 +108,8 @@ _PROJECT = re.compile(r"^[A-Z][A-Z0-9_]{0,19}$")
 _REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+$")
 _NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+_TENANT = re.compile(r"^[A-Za-z0-9_.-]{1,150}(\|[A-Za-z0-9_.-]{1,150})*$")  # Mimir/Loki/Tempo org ids
+_UID = re.compile(r"^[A-Za-z0-9_-]{1,40}$")  # Grafana data source uid
 _LABEL = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")  # Prometheus/Loki label name; it is put into queries
 
 
@@ -91,20 +118,34 @@ class ConfigError(ValueError):
 
 
 @dataclass(frozen=True)
+class Grafana:
+    """Reach Prometheus, Loki and Tempo through Grafana's data source proxy with one token."""
+
+    url: str
+    token: str
+
+    def proxy(self, uid: str) -> str:
+        return f"{self.url}/api/datasources/proxy/uid/{uid}"
+
+
+@dataclass(frozen=True)
 class Prometheus:
     url: str
     service_label: str = "service"
+    tenant: str | None = None  # X-Scope-OrgID for Mimir, Cortex or a multi-tenant Thanos
 
 
 @dataclass(frozen=True)
 class Loki:
     url: str
     service_label: str = "service_name"
+    tenant: str | None = None  # X-Scope-OrgID for multi-tenant Loki
 
 
 @dataclass(frozen=True)
 class Tempo:
     url: str
+    tenant: str | None = None  # X-Scope-OrgID for multi-tenant Tempo
 
 
 @dataclass(frozen=True)
@@ -131,6 +172,61 @@ class Elasticsearch:  # also OpenSearch: same _search API
 
 
 @dataclass(frozen=True)
+class VictoriaLogs:
+    url: str
+    service_field: str = "service.name"
+    level_field: str = "level"
+    username: str | None = None
+    password: str | None = None
+    token: str | None = None  # bearer token, e.g. behind vmauth
+    account_id: int | None = None  # multitenancy headers
+    project_id: int | None = None
+
+    def headers(self) -> dict[str, str]:
+        import base64
+
+        h: dict[str, str] = {}
+        if self.token:
+            h["Authorization"] = f"Bearer {self.token}"
+        elif self.username:
+            cred = base64.b64encode(f"{self.username}:{self.password or ''}".encode()).decode()
+            h["Authorization"] = f"Basic {cred}"
+        if self.account_id is not None:
+            h["AccountID"] = str(self.account_id)
+        if self.project_id is not None:
+            h["ProjectID"] = str(self.project_id)
+        return h
+
+
+CODE_PROVIDERS = ("github", "gitlab", "gitea")
+CODE_DEFAULT_URLS = {"github": "https://api.github.com", "gitlab": "https://gitlab.com"}
+
+
+@dataclass(frozen=True)
+class RepoRef:
+    repo: str  # owner/name, or group/subgroup/name on GitLab
+    path: str | None = None  # only commits touching this path (a monorepo service)
+    branch: str | None = None  # default: the repository's default branch
+
+
+@dataclass(frozen=True)
+class CodeHost:
+    provider: str
+    url: str
+    token: str | None = None
+    services: dict[str, RepoRef] = field(default_factory=dict)
+
+    def headers(self) -> dict[str, str]:
+        if not self.token:
+            return {}
+        if self.provider == "gitlab":
+            return {"PRIVATE-TOKEN": self.token}
+        if self.provider == "gitea":
+            return {"Authorization": f"token {self.token}"}
+        return {"Authorization": f"Bearer {self.token}", "X-GitHub-Api-Version": "2022-11-28"}
+
+
+@dataclass(frozen=True)
 class Kubernetes:
     kubeconfig: str | None = None  # default: kubectl's own (KUBECONFIG or ~/.kube/config)
     context: str | None = None
@@ -153,12 +249,35 @@ class Sources:
     jaeger_url: str | None = None
     zipkin_url: str | None = None
     elasticsearch: Elasticsearch | None = None
+    victorialogs: VictoriaLogs | None = None
     postgres_dsn: str | None = None
     redis_url: str | None = None
     compose_project: str | None = None
     runbooks_dir: str | None = None
     change_ledger: bool = False  # the lab's deploy/flag tables in Postgres (recent_changes, feature_flags)
     kubernetes: Kubernetes | None = None
+    code: CodeHost | None = None
+    grafana: Grafana | None = None
+
+    def auth(self) -> httpx.Auth | None:
+        """Per-store headers, each sent only to its own URL: the Grafana token to Grafana's
+        proxy path, a tenant header to the store that names it. None when there are none."""
+        rules: list[tuple[str, dict[str, str]]] = []
+        if self.grafana is not None:
+            rules.append(
+                (
+                    f"{self.grafana.url}/api/datasources/proxy/",
+                    {"Authorization": f"Bearer {self.grafana.token}"},
+                )
+            )
+        for store in (self.prometheus, self.loki, self.tempo):
+            if store is not None and store.tenant:
+                rules.append((store.url, {"X-Scope-OrgID": store.tenant}))
+        if not rules:
+            return None
+        from .httpauth import ScopedHeaders
+
+        return ScopedHeaders(rules)
 
 
 @dataclass(frozen=True)
@@ -178,6 +297,7 @@ class Model:
     provider_fallbacks: bool = False
     effort: str = "medium"
     max_tokens: int = 4096
+    timeout_s: float = 180.0  # per model request; raise it for local models on CPU
 
 
 @dataclass(frozen=True)
@@ -196,6 +316,7 @@ class Notify:
     recipients: tuple[str, ...] = ()
     project: str | None = None  # jira project key
     issue_type: str = "Task"
+    labels: tuple[str, ...] = ()  # gitlab: issue labels
 
 
 @dataclass(frozen=True)
@@ -282,6 +403,68 @@ def _elasticsearch(es: dict[str, Any], env: dict[str, str]) -> Elasticsearch:
     )
 
 
+def _victorialogs(vl: dict[str, Any], env: dict[str, str]) -> VictoriaLogs:
+    w = "sources.victorialogs."
+    fields = {}
+    for key, default in (("service_field", "service.name"), ("level_field", "level")):
+        value = _str(vl, key, w, default) or default
+        if not _FIELD.match(value):
+            raise ConfigError(f"{w}{key} must be a field name, got {value!r}")
+        fields[key] = value
+    tenant: dict[str, int] = {}
+    for key in ("account_id", "project_id"):
+        if key in vl:
+            v = vl[key]
+            if not isinstance(v, int) or isinstance(v, bool) or v < 0:
+                raise ConfigError(f"{w}{key} must be a non-negative integer")
+            tenant[key] = v
+    return VictoriaLogs(
+        url=_url(_str(vl, "url", w), f"{w}url"),
+        username=_str(vl, "username", w),
+        password=_secret(vl, "password", w, env) if "password_env" in vl or "password" in vl else None,
+        token=_secret(vl, "token", w, env) if "token_env" in vl or "token" in vl else None,
+        service_field=fields["service_field"],
+        level_field=fields["level_field"],
+        account_id=tenant.get("account_id"),
+        project_id=tenant.get("project_id"),
+    )
+
+
+_CODE_REPO = re.compile(r"^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+$")  # GitLab subgroups too
+_GITPATH = re.compile(r"^[A-Za-z0-9_.@+-]+(/[A-Za-z0-9_.@+-]+)*/?$")
+
+
+def _code(cd: dict[str, Any], env: dict[str, str]) -> CodeHost:
+    w = "sources.code."
+    provider = _str(cd, "provider", w)
+    if provider not in CODE_PROVIDERS:
+        raise ConfigError(f"{w}provider must be one of {', '.join(CODE_PROVIDERS)}")
+    url = _str(cd, "url", w, CODE_DEFAULT_URLS.get(provider))
+    if not url:
+        raise ConfigError(f"{w}url is required for {provider}")
+    services: dict[str, RepoRef] = {}
+    for svc, v in _table(cd, "services", w).items():
+        where = f"{w}services.{svc}"
+        ref = v if isinstance(v, dict) else {"repo": v}
+        repo, path, branch = ref.get("repo"), ref.get("path"), ref.get("branch")
+        if not _NAME.match(svc):
+            raise ConfigError(f"{where}: service names use lowercase letters, digits and dashes")
+        if not isinstance(repo, str) or not _CODE_REPO.match(repo) or ".." in repo:
+            raise ConfigError(f"{where}: repo must be owner/name, got {repo!r}")
+        for key, val in (("path", path), ("branch", branch)):
+            if val is not None and (not isinstance(val, str) or not _GITPATH.match(val) or ".." in val):
+                raise ConfigError(f"{where}: {key} must be a plain path, got {val!r}")
+        services[svc] = RepoRef(repo, path, branch)
+    if not services:
+        raise ConfigError(f"{w}services must map at least one service to a repository")
+    return CodeHost(
+        provider=provider,
+        url=_url(url.rstrip("/"), f"{w}url"),
+        token=_secret(cd, "token", w, env) if "token_env" in cd or "token" in cd else None,
+        services=services,
+    )
+
+
 def _email(n: dict[str, Any], where: str, env: dict[str, str]) -> Notify:
     host = _str(n, "smtp_host", where)
     if not host or not re.match(r"^[A-Za-z0-9.-]+$", host):
@@ -304,6 +487,13 @@ def _email(n: dict[str, Any], where: str, env: dict[str, str]) -> Notify:
     )
 
 
+def _timeout(m: dict[str, Any]) -> float:
+    t = m.get("timeout_s", 180)
+    if not isinstance(t, int | float) or isinstance(t, bool) or not 10 <= t <= 3600:
+        raise ConfigError("model.timeout_s must be a number of seconds from 10 to 3600")
+    return float(t)
+
+
 def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
     env = dict(os.environ) if env is None else env
     known = {"system", "sources", "model", "notify", "server", "limits"}
@@ -321,32 +511,70 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
     )
 
     src = _table(raw, "sources", "")
+    gf = _table(src, "grafana", "sources.")
+    grafana = None
+    if gf:
+        token = _secret(gf, "token", "sources.grafana.", env)
+        if not token:
+            raise ConfigError("sources.grafana needs token_env (a Viewer service account token)")
+        grafana = Grafana(_url(_str(gf, "url", "sources.grafana."), "sources.grafana.url").rstrip("/"), token)
+
+    def source_url(table: dict[str, Any], name: str) -> str:
+        """A store's own url, or Grafana's proxy for the data source named by grafana_datasource."""
+        uid = table.get("grafana_datasource")
+        if uid is None:
+            return _url(_str(table, "url", f"sources.{name}."), f"sources.{name}.url")
+        if "url" in table:
+            raise ConfigError(f"sources.{name}: set url or grafana_datasource, not both")
+        if not isinstance(uid, str) or not _UID.match(uid):
+            raise ConfigError(f"sources.{name}.grafana_datasource must be a data source uid, got {uid!r}")
+        if grafana is None:
+            raise ConfigError(f"sources.{name}.grafana_datasource needs a [sources.grafana] section")
+        return grafana.proxy(uid)
+
+    def tenant(table: dict[str, Any], name: str) -> str | None:
+        t = table.get("tenant")
+        if t is None:
+            return None
+        if "grafana_datasource" in table:
+            raise ConfigError(f"sources.{name}.tenant: set the tenant in Grafana's data source instead")
+        if not isinstance(t, str) or not _TENANT.match(t):
+            raise ConfigError(
+                f"sources.{name}.tenant must be a tenant id (letters, digits, - _ . | for several)"
+            )
+        return t
+
     prom = _table(src, "prometheus", "sources.")
     loki = _table(src, "loki", "sources.")
     tempo = _table(src, "tempo", "sources.")
     jaeger = _table(src, "jaeger", "sources.")
     zipkin = _table(src, "zipkin", "sources.")
     es = _table(src, "elasticsearch", "sources.")
+    vl = _table(src, "victorialogs", "sources.")
     pg = _table(src, "postgres", "sources.")
     rd = _table(src, "redis", "sources.")
     k8s = _table(src, "kubernetes", "sources.")
+    code = _table(src, "code", "sources.")
     sources = Sources(
         prometheus=Prometheus(
-            _url(_str(prom, "url", "sources.prometheus."), "sources.prometheus.url"),
+            source_url(prom, "prometheus"),
             _str(prom, "service_label", "sources.prometheus.", "service") or "service",
+            tenant(prom, "prometheus"),
         )
         if prom
         else None,
         loki=Loki(
-            _url(_str(loki, "url", "sources.loki."), "sources.loki.url"),
+            source_url(loki, "loki"),
             _str(loki, "service_label", "sources.loki.", "service_name") or "service_name",
+            tenant(loki, "loki"),
         )
         if loki
         else None,
-        tempo=Tempo(_url(_str(tempo, "url", "sources.tempo."), "sources.tempo.url")) if tempo else None,
+        tempo=Tempo(source_url(tempo, "tempo"), tenant(tempo, "tempo")) if tempo else None,
         jaeger_url=_url(_str(jaeger, "url", "sources.jaeger."), "sources.jaeger.url") if jaeger else None,
         zipkin_url=_url(_str(zipkin, "url", "sources.zipkin."), "sources.zipkin.url") if zipkin else None,
         elasticsearch=_elasticsearch(es, env) if es else None,
+        victorialogs=_victorialogs(vl, env) if vl else None,
         postgres_dsn=_secret(pg, "dsn", "sources.postgres.", env) if pg else None,
         redis_url=_secret(rd, "url", "sources.redis.", env) if rd else None,
         compose_project=_str(_table(src, "docker", "sources."), "compose_project", "sources.docker."),
@@ -359,6 +587,8 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
         )
         if "kubernetes" in src
         else None,
+        code=_code(code, env) if code else None,
+        grafana=grafana,
     )
     for where, lab in (
         ("sources.prometheus.service_label", sources.prometheus and sources.prometheus.service_label),
@@ -368,8 +598,10 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
             raise ConfigError(f"{where} must be a label name, got {lab!r}")
     if sum(x is not None for x in (sources.tempo, sources.jaeger_url, sources.zipkin_url)) > 1:
         raise ConfigError("configure one trace store: sources.tempo, sources.jaeger or sources.zipkin")
-    if sources.loki is not None and sources.elasticsearch is not None:
-        raise ConfigError("configure one log store: sources.loki or sources.elasticsearch")
+    if sum(x is not None for x in (sources.loki, sources.elasticsearch, sources.victorialogs)) > 1:
+        raise ConfigError(
+            "configure one log store: sources.loki, sources.elasticsearch or sources.victorialogs"
+        )
     if pg and not sources.postgres_dsn:
         raise ConfigError("sources.postgres needs dsn_env (or dsn)")
     if rd and not sources.redis_url:
@@ -394,6 +626,7 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
         provider_fallbacks=bool(m.get("provider_fallbacks", False)),
         effort=_str(m, "effort", "model.", "medium") or "medium",
         max_tokens=int(m.get("max_tokens", 4096)),
+        timeout_s=_timeout(m),
     )
 
     notify_raw = raw.get("notify", [])
@@ -418,6 +651,27 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
                 raise ConfigError(f"{where}token_env is required (a Gitea access token)")
             notify.append(
                 Notify("gitea", url=_url(_str(n, "url", where), f"{where}url"), repo=repo, token=token)
+            )
+        elif kind == "gitlab":
+            repo = _str(n, "repo", where)
+            if not repo or not _CODE_REPO.match(repo) or ".." in repo:
+                raise ConfigError(f"{where}repo must be the project path, e.g. group/project")
+            token = _secret(n, "token", where, env)
+            if not token:
+                raise ConfigError(f"{where}token_env is required (a GitLab token with the api scope)")
+            labels = n.get("labels", ["pager"])
+            if not isinstance(labels, list) or not all(
+                isinstance(x, str) and x and "," not in x and len(x) <= 100 for x in labels
+            ):
+                raise ConfigError(f"{where}labels must be a list of label names without commas")
+            notify.append(
+                Notify(
+                    "gitlab",
+                    url=_url(_str(n, "url", where, "https://gitlab.com"), f"{where}url").rstrip("/"),
+                    repo=repo,
+                    token=token,
+                    labels=tuple(labels),
+                )
             )
         elif kind == "github":
             repo = _str(n, "repo", where)

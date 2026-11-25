@@ -1,5 +1,42 @@
 # Changelog
 
+## v0.5.0: more integrations, each tried against the real software (2026-11-25)
+
+- Uptime Kuma webhook input at `/alerts/uptime_kuma`: DOWN heartbeats start an investigation,
+  monitor tags become labels, and credentials and query strings are stripped from monitor
+  URLs before the model sees them. Checked on Uptime Kuma 1.23.16 (E30).
+- Zabbix input at `/alerts/zabbix` with an importable webhook media type
+  (`examples/zabbix`): new problems start an investigation, recoveries and acknowledgements
+  do not, and problem tags become labels. Checked on Zabbix 7.0.32 (E31).
+- VictoriaLogs as a log store behind `logs_search` (`[sources.victorialogs]`): exact service
+  match, any-case levels, phrase search, tenants, and a `pager check` that runs a real query.
+  Checked on VictoriaLogs 1.54 (E32).
+- `code_changes`, a read-only tool for what changed in the code: commits with the files they
+  touched, and releases, per service (optionally a monorepo path and branch) from GitHub,
+  GitLab or Gitea (`[sources.code]`, ADR-0016). Checked on Gitea 1.22.6 and gitlab.com (E33);
+  GitHub built from its documentation.
+- GitLab issue output (`[[notify]] type = "gitlab"`), including projects in subgroups and labels.
+  Checked on GitLab CE 18.5.2 (E34).
+- Prometheus, Loki and Tempo through Grafana's data source proxy (`[sources.grafana]` and
+  `grafana_datasource = "<uid>"`), with one Viewer token sent only to that proxy path.
+  Checked on Grafana 12.1 with the stores unreachable except through Grafana (E35).
+- Thanos and Mimir behind the Prometheus tools, and a `tenant` setting (`X-Scope-OrgID`) for
+  Mimir, Cortex, Loki and Tempo, sent only to the store that names it. Checked on Thanos 0.39
+  and Mimir 2.17 (E36).
+- `model.timeout_s` for OpenAI-compatible servers (default 180 s). A local model on a CPU timed
+  out on the final-report request, which re-reads the whole conversation (E37).
+- A local model through Ollama, tried end to end on a live fault: `qwen2.5:3b` on 4 CPU cores
+  produced no report in two runs (E37). Pager works with local models; that one is too small.
+- Argo CD checked with its controller running: real syncs from an in-cluster git server, read
+  through the read-only role, and one investigation that named the bad commit and the last
+  healthy revision (E38).
+- Fixed: `pager check` runs a real Prometheus query. It read build info, which Mimir serves
+  without a tenant, so it passed configs whose every query would fail (E36).
+- Fixed: the Loki level filter now matches any case. Loki's own detected level is lowercase,
+  so `level: ERROR` found nothing outside the lab (E35).
+- Fixed: the Gitea and GitHub issue targets again accept only `owner/name` repositories; a pattern
+  added for code hosts had loosened them.
+
 ## v0.4.0: run Pager on your own system (2026-11-19)
 
 Pager runs against any system, not only the benchmark lab

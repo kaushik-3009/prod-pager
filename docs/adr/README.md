@@ -17,6 +17,7 @@
 | [0013](0013-config-and-integrations.md) | One config file, tools chosen by configured source |
 | [0014](0014-kubernetes-through-kubectl.md) | Kubernetes through kubectl, read verbs only |
 | [0015](0015-webhook-authentication.md) | Authenticated webhooks for `pager serve` |
+| [0016](0016-code-changes-from-code-hosts.md) | Code changes from GitHub, GitLab and Gitea, one read-only tool |
 
 Removed ideas: a shadow decision model (Liquid D1.1) that reviewed finished
 reports approved all 10 it saw, 6 of which failed strict scoring (E16). A

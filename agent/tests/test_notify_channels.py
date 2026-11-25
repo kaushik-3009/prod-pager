@@ -176,3 +176,51 @@ def test_channel_secrets_come_from_env() -> None:
     ntfy, gitea, email = cfg.notify
     assert (ntfy.url, ntfy.token) == ("https://ntfy.sh/secret-topic", "ntok")
     assert gitea.token == "gtok" and email.password == "pw" and email.recipients == ("a@x.io",)
+
+
+def test_gitlab_opens_an_issue_in_a_subgroup_project_with_labels() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append(req)
+        return httpx.Response(201, json={"iid": 3, "web_url": "https://gl/ops/sre/incidents/-/issues/3"})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    target = Notify(
+        "gitlab", url="https://gl", repo="ops/sre/incidents", token="glpat", labels=("pager", "p1")
+    )
+    assert send(target, client) == {"type": "gitlab", "ok": True, "detail": "HTTP 201 issue #3"}
+    req = seen[0]
+    assert req.url.raw_path == b"/api/v4/projects/ops%2Fsre%2Fincidents/issues"
+    assert req.headers["PRIVATE-TOKEN"] == "glpat"
+    body = json.loads(req.content)
+    assert body["labels"] == "pager,p1" and "## Postmortem draft" in body["description"]
+    assert body["description"].rstrip().endswith("Full report: http://p/r/i9")
+
+
+def test_gitlab_config_and_repo_rules() -> None:
+    cfg = parse(
+        {"notify": [{"type": "gitlab", "repo": "ops/sre/incidents", "token_env": "T"}]}, env={"T": "glpat"}
+    )
+    [t] = cfg.notify
+    assert (t.url, t.repo, t.token, t.labels) == (
+        "https://gitlab.com",
+        "ops/sre/incidents",
+        "glpat",
+        ("pager",),
+    )
+    for bad, match in (
+        ({"type": "gitlab", "repo": "nogroup", "token_env": "T"}, "project path"),
+        ({"type": "gitlab", "repo": "a/../b", "token_env": "T"}, "project path"),
+        ({"type": "gitlab", "repo": "a/b"}, "token_env"),
+        ({"type": "gitlab", "repo": "a/b", "token_env": "T", "labels": ["a,b"]}, "labels"),
+    ):
+        with pytest.raises(ConfigError, match=match):
+            parse({"notify": [bad]}, env={"T": "x"})
+    # Gitea and GitHub issue targets stay owner/name only (no subgroups)
+    for kind in ("gitea", "github"):
+        with pytest.raises(ConfigError, match="owner/name"):
+            parse(
+                {"notify": [{"type": kind, "url": "https://g", "repo": "a/b/c", "token_env": "T"}]},
+                env={"T": "x"},
+            )
