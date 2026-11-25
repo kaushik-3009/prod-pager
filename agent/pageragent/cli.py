@@ -1,10 +1,11 @@
 """`pager`: run the investigation agent against your own system.
 
-    pager check --config pager.toml                 # can Pager reach every configured source?
+    pager demo                                      # one investigation of a fictional shop, no setup
+    pager check --config pager.toml                 # a real query per source, and no write access
     pager investigate --config pager.toml --alert alert.json
-    pager serve --config pager.toml                 # Alertmanager / Grafana webhook receiver
+    pager serve --config pager.toml                 # alert webhooks: Alertmanager, Grafana, Uptime Kuma, ...
 
-Without --config, Pager uses the benchmark lab (`make up`).
+Without --config, check, investigate and serve use the benchmark lab (`make up`).
 """
 
 from __future__ import annotations
@@ -27,7 +28,18 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         prog="pager", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        ver = version("pager")
+    except PackageNotFoundError:  # running from a source tree that is not installed
+        ver = "unknown"
+    ap.add_argument("--version", action="version", version=f"pager {ver}")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    demo = sub.add_parser("demo", help="investigate a fictional shop's incident, with nothing to set up")
+    demo.add_argument("--replay", action="store_true", help="replay the recorded run even if a key is set")
+    demo.add_argument("--config", help="use this pager.toml's [model] for a live run (sources are ignored)")
+    demo.add_argument("--out", default="pager-demo", help="where to write the files (default: ./pager-demo)")
     for name, help_text in (
         ("check", "check that every configured source is reachable (no model call)"),
         ("investigate", "investigate one alert payload and write a report"),
@@ -40,6 +52,27 @@ def main(argv: list[str] | None = None) -> int:
     inv.add_argument("--out", default=None, help="reports directory (default: server.reports_dir)")
     inv.add_argument("--replay", help=argparse.SUPPRESS)  # transcript.jsonl: a scripted model for demos/tests
     a = ap.parse_args(argv)
+
+    if a.cmd == "demo":
+        from . import demo as demo_mod
+
+        model_section = None
+        if a.config:
+            import tomllib
+
+            try:
+                model_section = tomllib.loads(Path(a.config).read_text()).get("model")
+            except (OSError, tomllib.TOMLDecodeError) as e:
+                print(f"config error: {e}", file=sys.stderr)
+                return 2
+            if not model_section:
+                print(f"config error: {a.config} has no [model] section", file=sys.stderr)
+                return 2
+        try:
+            return demo_mod.run(Path(a.out), model_section, replay=a.replay)
+        except ConfigError as e:
+            print(f"config error: {e}", file=sys.stderr)
+            return 2
 
     from . import service
 
