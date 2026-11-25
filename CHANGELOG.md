@@ -17,6 +17,11 @@
   GitHub built from its documentation.
 - GitLab issue output (`[[notify]] type = "gitlab"`), including projects in subgroups and labels.
   Checked on GitLab CE 18.5.2 (E34).
+- Prometheus, Loki and Tempo through Grafana's data source proxy (`[sources.grafana]` and
+  `grafana_datasource = "<uid>"`), with one Viewer token sent only to that proxy path.
+  Checked on Grafana 12.1 with the stores unreachable except through Grafana (E35).
+- Fixed: the Loki level filter now matches any case. Loki's own detected level is lowercase,
+  so `level: ERROR` found nothing outside the lab (E35).
 - Fixed: the Gitea and GitHub issue targets again accept only `owner/name` repositories; a pattern
   added for code hosts had loosened them.
 

@@ -47,7 +47,7 @@ until someone runs them with one.
 | Logs | VictoriaLogs (LogsQL query API; configurable service and level fields, basic or bearer auth, AccountID/ProjectID tenants) | Works on VictoriaLogs 1.54 (E32) |
 | Traces | Tempo | Works (E26) |
 | Traces | Jaeger 2, Zipkin 3 | Works (E28) |
-| Gateway | Grafana data-source proxy | Planned |
+| Gateway | Prometheus, Loki and Tempo through Grafana's data source proxy, one Viewer token | Works on Grafana 12.1 (E35) |
 | Changes | Pager's deploy and flag ledger (Postgres) | Works (lab) |
 | Changes | Kubernetes rollout history (revisions, images, change-cause) | Works (k3s, E27) |
 | Changes | Argo CD sync history (read from Application objects) | Works for reading (real CRD and role, E27); not yet run against a live Argo CD controller |
@@ -87,6 +87,26 @@ until someone runs them with one.
    Teams, Discord, GitHub, Jira and PagerDuty notes out. Their tests use payloads written
    from the vendors' documentation, so each stays "untested against the live service"
    until someone runs it with an account.
+
+## Through Grafana
+
+When Pager may not reach Prometheus, Loki or Tempo directly, give it one Grafana service
+account with the Viewer role and name the data sources by uid (Connections → Data sources,
+the uid is in the URL):
+
+```toml
+[sources.grafana]
+url = "https://grafana.example.com"
+token_env = "PAGER_GRAFANA_TOKEN"
+[sources.prometheus]
+grafana_datasource = "prometheus-uid"
+[sources.loki]
+grafana_datasource = "loki-uid"
+[sources.tempo]
+grafana_datasource = "tempo-uid"
+```
+
+The token is sent only to Grafana's `/api/datasources/proxy/` path, never to other hosts (E35).
 
 ## Code changes
 

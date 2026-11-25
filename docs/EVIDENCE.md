@@ -557,5 +557,19 @@ PAGER_GITLAB_TOKEN=... .venv/bin/python deliver.py   # notify.deliver(load("gitl
   - One delivery to self-managed GitLab; gitlab.com accepts the same API but was not written to.
   - The `api` scope is the narrowest token scope that can create issues; the Reporter role is what limits it.
 
+### E35. Prometheus, Loki and Tempo through Grafana's data source proxy (2026-11-25)
+- **Result:** with Prometheus, Loki and Tempo on a private Docker network that the host could not reach, and only Grafana 12.1.1 published, `pager check` and every metrics, logs and trace tool worked through Grafana's data source proxy with one Viewer service-account token: instant and range queries, metric discovery, alerts, 82 checkout log lines with phrase and level filters, a trace search and the full two-span trace with both errors. The Viewer token was refused (HTTP 403) when creating or deleting a data source and creating a service account; proxy queries without it got HTTP 401. The test exposed a bug: the Loki level filter matched `ERROR` exactly while Loki's own detected level is lowercase, so a level filter found nothing; it now matches any case (80 errors, 2 info lines).
+- **Setup:** Grafana, Prometheus 3.5.0, Loki 3.5.3 and Tempo 2.8.2 in Docker on the cloud container; data sources and the service account created through Grafana's API; test logs and a trace pushed from a container on the private network. Code as committed in `e51adc9`. No model was called.
+- **Command:** (scripts and config in the archive)
+```bash
+PAGER_GRAFANA_TOKEN=... .venv/bin/pager check --config grafana.toml
+PAGER_GRAFANA_TOKEN=... .venv/bin/python calls.py grafana.toml '[["promql_instant",{"query":"up"}], ...]'
+```
+- **Raw data:** [e35-grafana-proxy-20261125.tar.gz](../evidence/e35-grafana-proxy-20261125.tar.gz), SHA-256 `91cd410f1974c78e79ac1a729a758e778d5e2f5f71ab5042bd8c2a4b8841ebfb` (config, setup and push scripts, every tool output, `pager check`, the Viewer token's refused calls; no token)
+- **Limits:**
+  - One Grafana version, open-source edition. Grafana Cloud uses the same proxy API but was not tried.
+  - Right after start, Loki and Tempo reported themselves not ready for a few minutes and `pager check` showed that (HTTP 503) through the proxy.
+  - Elasticsearch and other stores are still reached directly, not through Grafana.
+
 ---
 Dropped: E12 (release test and security-scan receipts; pass/fail checks, no measurement), E12a, E19 and E20 (the removed product site and desktop packages; see tag `archive/product-0.2`).
