@@ -60,9 +60,9 @@ def budget_from_config(cfg: Config) -> Budget:
 # ---- check ----------------------------------------------------------------------
 
 
-def _get(url: str) -> tuple[bool, str]:
+def _get(url: str, auth: httpx.Auth | None = None) -> tuple[bool, str]:
     try:
-        r = httpx.get(url, timeout=5)
+        r = httpx.get(url, timeout=5, auth=auth)
     except httpx.HTTPError as e:
         return False, f"unreachable ({type(e).__name__})"
     return r.status_code == 200, f"HTTP {r.status_code}"
@@ -72,11 +72,11 @@ def check(cfg: Config) -> list[tuple[str, bool, str]]:
     """One (source, ok, detail) per configured source. Reads only; no model call."""
     s, out = cfg.sources, []
     if s.prometheus:
-        out.append(("prometheus", *_get(f"{s.prometheus.url}/api/v1/status/buildinfo")))
+        out.append(("prometheus", *_get(f"{s.prometheus.url}/api/v1/status/buildinfo", s.auth())))
     if s.loki:
-        out.append(("loki", *_get(f"{s.loki.url}/ready")))
+        out.append(("loki", *_get(f"{s.loki.url}/ready", s.auth())))
     if s.tempo:
-        out.append(("tempo", *_get(f"{s.tempo.url}/ready")))
+        out.append(("tempo", *_get(f"{s.tempo.url}/ready", s.auth())))
     if s.jaeger_url:
         out.append(("jaeger", *_get(f"{s.jaeger_url}/api/services")))
     if s.zipkin_url:

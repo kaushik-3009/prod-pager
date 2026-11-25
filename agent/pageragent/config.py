@@ -21,6 +21,12 @@ agent runs exactly as in the benchmark lab (`lab_config()`).
                                    #   username + password_env or token_env, account_id, project_id
     [sources.tempo]                # or [sources.jaeger] / [sources.zipkin], url only
     url = "http://tempo:3200"
+    # Through Grafana instead: one Viewer service-account token, and in each of
+    # [sources.prometheus], [sources.loki] and [sources.tempo] replace url with
+    # grafana_datasource = "<data source uid>"
+    # [sources.grafana]
+    # url = "https://grafana.example.com"
+    # token_env = "PAGER_GRAFANA_TOKEN"
     [sources.postgres]             # use a read-only role
     dsn_env = "PAGER_PG_DSN"
     [sources.redis]
@@ -76,7 +82,10 @@ import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    import httpx
 
 BACKENDS = ("openrouter", "anthropic", "openai")
 NOTIFY_TYPES = (
@@ -97,11 +106,23 @@ _PROJECT = re.compile(r"^[A-Z][A-Z0-9_]{0,19}$")
 _REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+$")
 _NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+_UID = re.compile(r"^[A-Za-z0-9_-]{1,40}$")  # Grafana data source uid
 _LABEL = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")  # Prometheus/Loki label name; it is put into queries
 
 
 class ConfigError(ValueError):
     """The config file is invalid; the message says which field and why."""
+
+
+@dataclass(frozen=True)
+class Grafana:
+    """Reach Prometheus, Loki and Tempo through Grafana's data source proxy with one token."""
+
+    url: str
+    token: str
+
+    def proxy(self, uid: str) -> str:
+        return f"{self.url}/api/datasources/proxy/uid/{uid}"
 
 
 @dataclass(frozen=True)
@@ -230,6 +251,15 @@ class Sources:
     change_ledger: bool = False  # the lab's deploy/flag tables in Postgres (recent_changes, feature_flags)
     kubernetes: Kubernetes | None = None
     code: CodeHost | None = None
+    grafana: Grafana | None = None
+
+    def auth(self) -> httpx.Auth | None:
+        """The Grafana token, scoped to Grafana's proxy path; None without Grafana."""
+        if self.grafana is None:
+            return None
+        from .httpauth import ScopedBearer
+
+        return ScopedBearer(f"{self.grafana.url}/api/datasources/proxy/", self.grafana.token)
 
 
 @dataclass(frozen=True)
@@ -455,6 +485,27 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
     )
 
     src = _table(raw, "sources", "")
+    gf = _table(src, "grafana", "sources.")
+    grafana = None
+    if gf:
+        token = _secret(gf, "token", "sources.grafana.", env)
+        if not token:
+            raise ConfigError("sources.grafana needs token_env (a Viewer service account token)")
+        grafana = Grafana(_url(_str(gf, "url", "sources.grafana."), "sources.grafana.url").rstrip("/"), token)
+
+    def source_url(table: dict[str, Any], name: str) -> str:
+        """A store's own url, or Grafana's proxy for the data source named by grafana_datasource."""
+        uid = table.get("grafana_datasource")
+        if uid is None:
+            return _url(_str(table, "url", f"sources.{name}."), f"sources.{name}.url")
+        if "url" in table:
+            raise ConfigError(f"sources.{name}: set url or grafana_datasource, not both")
+        if not isinstance(uid, str) or not _UID.match(uid):
+            raise ConfigError(f"sources.{name}.grafana_datasource must be a data source uid, got {uid!r}")
+        if grafana is None:
+            raise ConfigError(f"sources.{name}.grafana_datasource needs a [sources.grafana] section")
+        return grafana.proxy(uid)
+
     prom = _table(src, "prometheus", "sources.")
     loki = _table(src, "loki", "sources.")
     tempo = _table(src, "tempo", "sources.")
@@ -468,18 +519,18 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
     code = _table(src, "code", "sources.")
     sources = Sources(
         prometheus=Prometheus(
-            _url(_str(prom, "url", "sources.prometheus."), "sources.prometheus.url"),
+            source_url(prom, "prometheus"),
             _str(prom, "service_label", "sources.prometheus.", "service") or "service",
         )
         if prom
         else None,
         loki=Loki(
-            _url(_str(loki, "url", "sources.loki."), "sources.loki.url"),
+            source_url(loki, "loki"),
             _str(loki, "service_label", "sources.loki.", "service_name") or "service_name",
         )
         if loki
         else None,
-        tempo=Tempo(_url(_str(tempo, "url", "sources.tempo."), "sources.tempo.url")) if tempo else None,
+        tempo=Tempo(source_url(tempo, "tempo")) if tempo else None,
         jaeger_url=_url(_str(jaeger, "url", "sources.jaeger."), "sources.jaeger.url") if jaeger else None,
         zipkin_url=_url(_str(zipkin, "url", "sources.zipkin."), "sources.zipkin.url") if zipkin else None,
         elasticsearch=_elasticsearch(es, env) if es else None,
@@ -497,6 +548,7 @@ def parse(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
         if "kubernetes" in src
         else None,
         code=_code(code, env) if code else None,
+        grafana=grafana,
     )
     for where, lab in (
         ("sources.prometheus.service_label", sources.prometheus and sources.prometheus.service_label),

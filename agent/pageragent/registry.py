@@ -125,7 +125,7 @@ def build_tools_for(cfg: Config, *, runbooks: bool = True) -> list[Tool]:
         runbooks_dir=s.runbooks_dir or "runbooks",
         compose_project=s.compose_project or "",
     )
-    http = httpx.Client(timeout=HTTP_TIMEOUT_S)
+    http = httpx.Client(timeout=HTTP_TIMEOUT_S, auth=s.auth())  # Grafana token: its proxy path only
     dsn = s.postgres_dsn
 
     def pg_connect() -> object:

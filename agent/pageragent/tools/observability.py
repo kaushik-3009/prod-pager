@@ -304,7 +304,8 @@ def logs_search(
     limit = _check_range("limit", limit, 1, 2000)
     parts = [f'{{{stream_label}="{service}"}}']
     if level:
-        parts.append(f'| detected_level="{level}"')
+        # any case: Loki's own detected_level is lowercase ("error"); OTel severity text is "ERROR"
+        parts.append(f'| detected_level=~"(?i){level}"')
     if contains:
         parts.append(f'|= "{_escape_logql(contains)}"')
     now_ns = time.time_ns()

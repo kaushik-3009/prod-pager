@@ -199,7 +199,7 @@ def test_logs_search_escapes_quotes_and_backslashes() -> None:
 def test_logs_search_level_filter_precedes_line_filter() -> None:
     seen, handler = _recorder({"status": "success", "data": {"resultType": "streams", "result": []}})
     _tools(handler)["logs_search"](service="orders", level="ERROR", contains="timeout")
-    assert seen[0].url.params["query"] == '{service_name="orders"} | detected_level="ERROR" |= "timeout"'
+    assert seen[0].url.params["query"] == '{service_name="orders"} | detected_level=~"(?i)ERROR" |= "timeout"'
 
 
 def test_logs_search_rejects_bad_service_and_level_without_request() -> None:
