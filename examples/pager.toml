@@ -1,0 +1,61 @@
+# Pager configuration. Keep the sections you have; Pager offers the model tools
+# only for the sources configured here. Secrets come from environment variables.
+#   pager check --config pager.toml        # a real query per source, no model call
+#   pager serve --config pager.toml        # alert webhooks on :8085
+
+[system]
+name = "shop"
+description = "checkout calls orders; orders calls payments"
+
+[sources.prometheus]                 # or Thanos, Mimir (tenant = "..."), VictoriaMetrics
+url = "http://prometheus:9090"
+service_label = "service"
+
+[sources.loki]                       # or [sources.elasticsearch] / [sources.victorialogs]
+url = "http://loki:3100"
+
+[sources.tempo]                      # or [sources.jaeger] / [sources.zipkin]
+url = "http://tempo:3200"
+
+# Prometheus, Loki and Tempo through Grafana instead: replace each url above with
+#   grafana_datasource = "<data source uid>"
+# [sources.grafana]
+# url = "https://grafana.example.com"
+# token_env = "PAGER_GRAFANA_TOKEN"   # Viewer service account
+
+# [sources.kubernetes]               # through kubectl; use deploy/kubernetes/pager-readonly.yaml
+# context = "prod"
+# argocd_namespace = "argocd"
+
+# [sources.code]                     # github | gitlab | gitea
+# provider = "gitlab"
+# token_env = "PAGER_CODE_TOKEN"
+# [sources.code.services]
+# checkout = "shop/checkout"
+# orders = { repo = "shop/monorepo", path = "services/orders" }
+
+# [sources.postgres]                 # a read-only role
+# dsn_env = "PAGER_PG_DSN"
+
+[model]
+backend = "openrouter"               # or anthropic, or openai (any OpenAI-compatible server)
+name = "z-ai/glm-5.3-flash"
+
+[limits]
+max_cost_usd = 0.05                  # per investigation
+
+[[notify]]
+type = "file"
+dir = "pager-reports"
+
+# [[notify]]                         # also: webhook, ntfy, email, gitea, gitlab, github, jira,
+# type = "slack"                     #   teams, discord, pagerduty_note
+# url_env = "PAGER_SLACK_WEBHOOK"
+
+[server]
+host = "0.0.0.0"
+port = 8085
+token_env = "PAGER_SERVER_TOKEN"     # webhooks send it as Authorization: Bearer or X-Pager-Token
+# Webhook paths: /alerts (Alertmanager, Grafana), /alerts/uptime_kuma, /alerts/zabbix
+# (examples/zabbix), /alerts/datadog (examples/datadog-webhook.json), /alerts/pagerduty,
+# /alerts/opsgenie

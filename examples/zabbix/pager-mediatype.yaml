@@ -74,7 +74,7 @@ zabbix_export:
         return 'OK';
         
       timeout: 10s
-      description: 'Sends Zabbix problems to Pager (pager serve). Set url to your Pager and token to its server token. See docs/INTEGRATIONS.md.'
+      description: 'Sends Zabbix problems to Pager (pager serve). Set url to your Pager and token to its server token. Then enable it, give a user a Pager media, and add a trigger action that sends to that user.'
       message_templates:
         - event_source: TRIGGERS
           operation_mode: PROBLEM

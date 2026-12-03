@@ -1,0 +1,10 @@
+{
+  "id": "$ID",
+  "title": "$EVENT_TITLE",
+  "alert_transition": "$ALERT_TRANSITION",
+  "priority": "$PRIORITY",
+  "tags": "$TAGS",
+  "body": "$EVENT_MSG",
+  "link": "$LINK",
+  "date": "$DATE"
+}

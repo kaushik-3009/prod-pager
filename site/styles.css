@@ -516,10 +516,11 @@ i.ok { background: var(--strict); } i.bad { background: var(--wrong); } i.warn {
 .prose ul { padding-left: 1.2em; }
 .prose li { margin: 0 0 12px; }
 .prose li b { color: var(--ink); }
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 28px 0 8px; }
-.facts div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
-.facts dt { font: 600 0.7rem/1.4 "IBM Plex Mono", monospace; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.facts dd { margin: 4px 0 0; color: var(--ink); font-size: 0.92rem; line-height: 1.45; }
+.facts { margin: 28px 0 8px; border-top: 1px solid var(--line); }
+.facts div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.facts dt { color: var(--muted); font-size: 0.9rem; }
+.facts dd { margin: 0; color: var(--ink); font-size: 0.92rem; line-height: 1.45; }
+@media (max-width: 560px) { .facts div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
 .prose .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 36px; }
 .prose .small { font-size: 0.85rem; }
 .prose .muted { color: var(--muted); }
@@ -589,3 +590,10 @@ i.ok { background: var(--strict); } i.bad { background: var(--wrong); } i.warn {
 @media (max-width: 900px) { .setup-points.road { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .setup-points.road { grid-template-columns: minmax(0, 1fr); } }
 .setup-points.road h3 .done { margin-left: 6px; padding: 1px 7px; border-radius: 999px; font: 600 0.66rem var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--paper); background: var(--ink); vertical-align: middle; }
+
+/* try it */
+.try { max-width: 902px; }
+.try pre { margin: 0 0 16px; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); border-radius: 12px; padding: 16px 18px; font-size: 0.8rem; line-height: 1.6; overflow-x: auto; }
+.try .shot { display: block; width: 100%; height: auto; border-radius: 12px; }
+.try p { margin: 14px 0 0; }
+#stack .setup { margin-top: 32px; }

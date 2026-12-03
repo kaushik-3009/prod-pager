@@ -1,7 +1,7 @@
 # Contributing
 
 How to run the benchmark lab, where the code lives, and the rules for changes. To use Pager
-on your own system, see [docs/QUICKSTART.md](docs/QUICKSTART.md).
+on your own system, start from [examples/pager.toml](examples/pager.toml).
 
 ## Run the benchmark lab
 
@@ -52,20 +52,21 @@ make typecheck
 | `agent/pageragent/` | The investigator: graph, tools, report schema, model clients |
 | `runbooks/` | Generic per-alert runbooks the agent can read |
 | `evidence/` | Raw results behind every number |
-| `docs/` | [Results](docs/RESULTS.md), [design](docs/DESIGN.md), [evidence ledger](docs/EVIDENCE.md), [decisions](docs/adr/README.md) |
+| `docs/img/` | Images used by the README |
+| `examples/` | Example configs: `pager.toml`, the Zabbix media type, the Datadog webhook body |
 | `site/` | Static project page built from the E14 and E24 evidence (`make site-data`, `make site`) |
 
 ## Rules for changes
 
 1. **No number without evidence.** Users, uptime, latency, accuracy, cost: a
-   figure counts only with an entry in [docs/EVIDENCE.md](docs/EVIDENCE.md)
-   (date, commit, host, exact command, n, raw file, limits). Report every
+   figure counts only with a raw archive in `evidence/` recording the date, commit,
+   host, exact command, sample size and limits. Report every
    incident run, including failures. Model results are claims only after a live
    run; unit tests with a scripted model prove wiring, not quality.
 2. **Run checks and quote their real output.** `make test`, `make lint`,
    `make typecheck`, and `make test-integration` when the lab changes.
 3. **Never tune alert thresholds to make a fault page.** Change the fault or the
-   lab ([ADR-0005](docs/adr/0005-calibrate-faults-not-alerts.md)).
+   lab.
 4. **Keep the investigator blind and read-only.** `pageragent` never imports
    `pagerbench`; tools are on the `READ_ONLY_TOOLS` allowlist; the DB role is
    `pager_ro`; ground truth is written after investigations. Tests enforce all

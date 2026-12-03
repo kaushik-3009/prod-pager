@@ -26,3 +26,7 @@ dist/
 
 # Internal notes for coding agents (kept locally, not published)
 AGENTS.md
+
+# Project docs are kept locally; only the README images are published
+docs/*
+!docs/img/

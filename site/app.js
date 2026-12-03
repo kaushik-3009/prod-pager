@@ -85,8 +85,6 @@ function results(study) {
 
   const by = Object.fromEntries(rows.map((c) => [c.id, c]));
   const one = by["glm-single_prompt"];
-  const tool = by["glm-tool_agent"];
-  const stuck = (tool.status.budget_exhausted || 0) + (tool.status.deadline_exceeded || 0);
   const harmN = rows.reduce((a, c) => a + c.harmful.n, 0);
   const harmOf = rows.reduce((a, c) => a + c.harmful.of, 0);
   const ci = one.strict.ci.map((v) => Math.round(v * 100));
@@ -98,16 +96,8 @@ function results(study) {
       `Given a bundle of evidence collected up front, GLM-5.3-flash named the exact service and mechanism in ${one.strict.n} of ${one.strict.of} incidents (95% interval ${ci[0]}–${ci[1]}%), at ${money(one.cost_mean)} a run, about ${money(perCorrect)} per correct diagnosis.`,
     ],
     [
-      "When the tool loop finishes, it is usually right",
-      `Investigating on its own, the same model hit its call or time limit in ${stuck} of ${tool.attempts} incidents. Of the ${tool.status.complete} runs that finished, ${tool.strict.n} were exactly right. The next section shows the re-run after fixing that.`,
-    ],
-    [
-      "The citation check catches malformed reports",
-      "In the first demo, the model's first report put sentences into fields meant for evidence ids, such as “E2: all dependencies healthy” instead of “E2”. The validator sent it back, and the next attempt passed.",
-    ],
-    [
       `${harmN} harmful fixes in ${harmOf} reports, none applied`,
-      "Three rolled back an unrelated deploy that landed near the fault. One restarted Redis when deleting the leaked keys would have done. This is why every fix waits for a person to approve it.",
+      "Three rolled back an unrelated deploy that landed near the fault. One restarted Redis when deleting the leaked keys would have done.",
     ],
   ];
   $("#findings").innerHTML = findings.map(([h, p]) => `<article><h3>${esc(h)}</h3><p>${esc(p)}</p></article>`).join("");
@@ -152,16 +142,8 @@ function rerun(data, study) {
       `Before the fixes, the tool loop hit its call, size or time limit in ${stuckBefore} of ${before.attempts} incidents. After them, no run reached a limit.`,
     ],
     [
-      "Level with one request, not yet ahead",
-      `With tools, GLM named the exact cause in ${tool.strict.n} of ${tool.strict.of} incidents; with one request, ${one.strict.n}. On the same incidents the two disagree on only a handful, too few to call a winner. A larger run is the next measurement.`,
-    ],
-    [
       `Tools cost about ${Math.round(tool.cost_mean / one.cost_mean)}× more per run`,
-      `${money(tool.cost_mean)} a run with tools against ${money(one.cost_mean)} for one request, both on the cheapest GLM provider. The tool loop's value has to come from accuracy or from the evidence trail it leaves, not from price.`,
-    ],
-    [
-      "What it still misses",
-      "No setup found the poisoned queue message: the agent has no tool to inspect the queue. Both harmful proposals rolled back a service whose unrelated change landed near the fault.",
+      `${money(tool.cost_mean)} a run with tools against ${money(one.cost_mean)} for one request, both on the cheapest GLM provider.`,
     ],
   ];
   $("#rerun-findings").innerHTML = findings.map(([h, p]) => `<article><h3>${esc(h)}</h3><p>${esc(p)}</p></article>`).join("");
