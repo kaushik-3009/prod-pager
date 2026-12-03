@@ -6,12 +6,12 @@
     <title>Pager case study</title>
     <meta
       name="description"
-      content="How Pager, an LLM on-call agent, was built and measured on live injected faults: what worked, what broke, and what the numbers do and do not show."
+      content="How Pager, an LLM on-call agent, was built and measured on live injected faults: what worked, what broke, and where the numbers stop."
     />
     <meta property="og:title" content="Pager case study" />
     <meta
       property="og:description"
-      content="An LLM on-call agent measured on live faults with ground truth: design, results, mistakes found with data, and honest limits."
+      content="An LLM on-call agent measured on live faults with ground truth: design, results, mistakes found with data, and limits."
     />
     <meta name="theme-color" content="#f6f4ef" />
     <link rel="icon" href="favicon.svg" />
@@ -48,7 +48,7 @@
     <main>
       <article class="wrap prose">
         <p class="kicker">Case study</p>
-        <h1>Measuring an on-call agent on faults it cannot see coming</h1>
+        <h1>Measuring an on-call agent on live faults with known causes</h1>
         <p class="lede">
           Pager answers a production alert the way an on-call engineer would: it reads metrics, logs,
           traces, deploy history and the database, names a root cause, and proposes a fix that a person
@@ -65,9 +65,9 @@
 
         <h2>The problem</h2>
         <p>
-          AI incident responders are easy to demo and hard to trust. A demo shows one good investigation;
-          an on-call team needs to know the miss rate, which misses are dangerous, and whether the agent
-          beats a much cheaper baseline. Answering that needs incidents with a known answer, many of
+          A demo of an AI incident responder shows one good investigation. An on-call team needs to
+          know the miss rate, which misses are dangerous, and whether the agent beats a much cheaper
+          baseline. Answering that needs incidents with a known answer, many of
           them, run under the same conditions.
         </p>
 
@@ -136,7 +136,7 @@
             marked all 10 it saw as supported, including 6 that were wrong. I removed it.
           </li>
           <li>
-            <b>The lab lied quietly.</b> In one run the tracing backend ran out of memory and restarted
+            <b>The lab failed silently.</b> In one run the tracing backend ran out of memory and restarted
             during investigations. The health gate now refuses to start an incident unless metrics, logs
             and traces are ready and stable, and every incident records any backend restart.
           </li>
@@ -146,7 +146,7 @@
         <p>
           GLM was re-run on one incident per fault, all three setups on the same live incidents (19
           paged). Tool agent 11, single prompt 10, tool agent without runbooks 13. The tool loop no longer
-          loses, but 19 incidents cannot separate it from the single prompt, and I report it that way.
+          loses, but 19 incidents cannot separate it from the single prompt, so the result is a tie.
           Fitting the model's stated confidence to how often it was right on the first study improved
           the Brier score on the re-run from 0.239 to 0.214; the approval page now shows that track
           record next to the confidence.
@@ -183,9 +183,9 @@
             local model. That local model, 3B parameters on a CPU, produced no report in two runs.
           </li>
           <li>
-            <b>Installable in minutes.</b> <code>pip install</code> from the repository, a container
+            <b>Installable.</b> <code>pip install</code> from the repository, a container
             image with <code>kubectl</code>, and <code>pager demo</code>, which investigates a
-            fictional shop's incident with nothing to set up. The five-minute quickstart was followed
+            fictional shop's incident without any setup. The quickstart was followed
             word for word in a clean environment; doing so surfaced one more fix, a
             <code>pager check</code> that now shows a failing source's own reason.
           </li>

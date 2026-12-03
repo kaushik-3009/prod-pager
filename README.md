@@ -37,8 +37,8 @@ that cite evidence that does not exist.
 
 Alerts come in from Alertmanager, Grafana, Uptime Kuma, Zabbix and others; Pager reads the
 common open-source stores, directly or through one Grafana token, and posts reports to
-chat, email and issue trackers. `pager demo` shows a full investigation with nothing to
-set up.
+chat, email and issue trackers. `pager demo` runs a full investigation on a fictional shop
+before you connect anything.
 
 Pager was measured on a seven-service Go lab with 26 injectable faults whose root causes are
 known, scored offline, including how often a proposed fix would have done harm. Each result
@@ -113,8 +113,8 @@ model spend across all studies was $4.25 (E14, E24, E26–E28, E38, E39).
 
 ### Tried against the real software
 
-Every integration was run against the real server before it was listed as working, and the
-end-to-end runs used real alerts and deploys ([INTEGRATIONS.md](docs/INTEGRATIONS.md)):
+An integration is listed as working only after it ran against the actual server. The runs
+below used real alerts and deploys ([INTEGRATIONS.md](docs/INTEGRATIONS.md)):
 
 | Run | Outcome | Evidence |
 |---|---|---|
@@ -179,11 +179,11 @@ python3 -m venv ~/.pager && ~/.pager/bin/pip install "git+https://github.com/kau
 
 Or build the container image (`pager` and `kubectl`, non-root) and run `docker run --rm pager demo`.
 Without an API key the demo replays a recorded live run and says so. To point Pager at your
-own system in five minutes, see [QUICKSTART.md](docs/QUICKSTART.md).
+own system, see [QUICKSTART.md](docs/QUICKSTART.md).
 
 ## Roadmap
 
-Done: installable in minutes, by `pip`, container image or `pager demo` (E39), and the
+Done: installable by `pip` or as a container image, with `pager demo` (E39), and the
 integrations above (v0.5.0, E30–E38). Next, in order: a SECURITY file and working CI; two
 incidents per fault to tell the tool loop and the single prompt apart; checking that a
 recent change touches the failing path before blaming it; the vendor adapters run against

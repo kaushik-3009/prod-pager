@@ -468,7 +468,7 @@ pager serve --config pager.toml</code></pre>
                 <p>The config names environment variables for tokens and passwords. Reports and delivery logs never contain them.</p>
               </article>
               <article>
-                <h3>Your model, your network</h3>
+                <h3>Any model, local ones included</h3>
                 <p>OpenRouter, Anthropic, or any OpenAI-compatible server, including a local one, so investigations can stay inside your network. Use a capable model: a 3B model on a CPU produced no report in our test.</p>
               </article>
               <article>
@@ -484,13 +484,13 @@ pager serve --config pager.toml</code></pre>
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">Try it</p>
-            <h2>Watch it investigate, with nothing to set up</h2>
+            <h2>See an investigation before connecting anything</h2>
             <p>
               <code>pager demo</code> starts a small fictional shop on your machine: a bad commit
               breaks pricing in orders, checkout fails downstream, and an unrelated payments change
               sits nearby as a decoy. Pager investigates the page with its normal tools. With an API
               key the model runs live; without one, a recorded live run is replayed, and it says so.
-              The cards are end-to-end runs against real software, the failure included.
+              The cards are end-to-end runs; the last one failed.
             </p>
           </div>
           <div class="setup">
@@ -503,7 +503,7 @@ pager serve --config pager.toml</code></pre>
 docker build -t pager .
 docker run --rm pager demo
 
-# then your own system, in five minutes
+# then your own system (docs/QUICKSTART.md)
 pager check --config pager.toml</code></pre>
             </div>
             <div class="setup-points">
@@ -533,12 +533,12 @@ pager check --config pager.toml</code></pre>
           <div class="section-head">
             <p class="kicker">Roadmap</p>
             <h2>What comes next</h2>
-            <p>Planned, in order. Each item ships with its evidence or not at all.</p>
+            <p>Planned, in order. An item is done once it has a changelog entry and, for any number, an evidence entry.</p>
           </div>
           <div class="setup-points road">
             <article>
-              <h3>1. Installable in minutes <span class="done">Done</span></h3>
-              <p>A container image, <code>pip install</code> from the repository, <code>pager demo</code>, and a five-minute quickstart.</p>
+              <h3>1. Installable <span class="done">Done</span></h3>
+              <p>A container image, <code>pip install</code> from the repository, <code>pager demo</code>, and a quickstart.</p>
             </article>
             <article>
               <h3>2. Open to contributors</h3>
