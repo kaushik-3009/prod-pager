@@ -21,9 +21,9 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=17" />
-    <script src="theme.js?v=17"></script>
-    <script src="app.js?v=17" defer></script>
+    <link rel="stylesheet" href="styles.css?v=18" />
+    <script src="theme.js?v=18"></script>
+    <script src="app.js?v=18" defer></script>
   </head>
   <body>
     <header class="top">
@@ -42,6 +42,7 @@
           <a href="#rerun" class="hide-sm">After the fixes</a>
           <a href="#how" class="hide-sm">Architecture</a>
           <a href="#stack" class="hide-sm">Your stack</a>
+          <a href="#try">Try it</a>
           <a href="/case-study" class="hide-sm">Case study</a>
           <button class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Toggle theme">
             <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
@@ -467,7 +468,7 @@ pager serve --config pager.toml</code></pre>
                 <p>The config names environment variables for tokens and passwords. Reports and delivery logs never contain them.</p>
               </article>
               <article>
-                <h3>Your model, your network</h3>
+                <h3>Any model, local ones included</h3>
                 <p>OpenRouter, Anthropic, or any OpenAI-compatible server, including a local one, so investigations can stay inside your network. Use a capable model: a 3B model on a CPU produced no report in our test.</p>
               </article>
               <article>
@@ -479,21 +480,69 @@ pager serve --config pager.toml</code></pre>
         </div>
       </section>
 
+      <section id="try">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">Try it</p>
+            <h2>See an investigation before connecting anything</h2>
+            <p>
+              <code>pager demo</code> starts a small fictional shop on your machine: a bad commit
+              breaks pricing in orders, checkout fails downstream, and an unrelated payments change
+              sits nearby as a decoy. Pager investigates the page with its normal tools. With an API
+              key the model runs live; without one, a recorded live run is replayed, and it says so.
+              The cards are end-to-end runs; the last one failed.
+            </p>
+          </div>
+          <div class="setup">
+            <div class="setup-code">
+              <p class="hub-h">Install and run</p>
+<pre class="cmd"><code>python3 -m venv ~/.pager
+~/.pager/bin/pip install "git+https://github.com/kaushik-3009/prod-pager"
+~/.pager/bin/pager demo</code></pre>
+<pre><code># or the container image: pager and kubectl, non-root
+docker build -t pager .
+docker run --rm pager demo
+
+# then your own system (docs/QUICKSTART.md)
+pager check --config pager.toml</code></pre>
+            </div>
+            <div class="setup-points">
+              <article>
+                <h3>Argo CD, a bad deploy</h3>
+                <p>Named the commit with the unpullable image and the last healthy revision to roll back to, through a read-only role. 4 model calls, $0.0005.</p>
+              </article>
+              <article>
+                <h3>The demo shop</h3>
+                <p>Named the pricing commit, called checkout a downstream victim and left the decoy deploy alone. 6 model calls, $0.0007.</p>
+              </article>
+              <article>
+                <h3>A real Alertmanager page</h3>
+                <p>A poison message in the lab's queue: named the worker, the message and the dead-letter fix. $0.0016.</p>
+              </article>
+              <article>
+                <h3>A 3B local model</h3>
+                <p>Ollama on a CPU, same fault: no report in two runs of 25 and 40 minutes. Pager runs with local models; this one is too small.</p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="next" class="band">
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">Roadmap</p>
             <h2>What comes next</h2>
-            <p>Planned, in order. Each item ships with its evidence or not at all.</p>
+            <p>Planned, in order. An item is done once it has a changelog entry and, for any number, an evidence entry.</p>
           </div>
           <div class="setup-points road">
             <article>
-              <h3>1. Installable in minutes <span class="done">Done</span></h3>
-              <p>A container image, <code>pip install</code> from the repository, <code>pager demo</code>, and a five-minute quickstart.</p>
+              <h3>1. Installable <span class="done">Done</span></h3>
+              <p>A container image, <code>pip install</code> from the repository, <code>pager demo</code>, and a quickstart.</p>
             </article>
             <article>
               <h3>2. Open to contributors</h3>
-              <p>Contribution and security guides, and continuous integration on every change.</p>
+              <p>A contribution guide is in place; next a security policy and continuous integration on every change.</p>
             </article>
             <article>
               <h3>3. A tighter accuracy answer</h3>

@@ -1,14 +1,13 @@
 <h1 align="center">Pager</h1>
 
 <p align="center">
-  <b>An LLM on-call agent that shows its work, and the fault-injection benchmark used to measure it.</b>
+  <b>An on-call agent that investigates alerts with read-only tools and cites the evidence for every claim, measured on live injected faults.</b>
 </p>
 
 <p align="center">
   <img alt="Version 0.5.0" src="https://img.shields.io/badge/version-0.5.0-e8571e">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2f6f4f">
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3a6ea5">
-  <img alt="Go lab" src="https://img.shields.io/badge/lab-Go-00add8">
   <img alt="Read-only tools" src="https://img.shields.io/badge/tools-read--only-555">
 </p>
 
@@ -18,55 +17,39 @@
   <a href="docs/RESULTS.md">Results</a> ·
   <a href="docs/DESIGN.md">Design</a> ·
   <a href="docs/EVIDENCE.md">Evidence ledger</a> ·
-  <a href="docs/adr/README.md">Decisions</a>
+  <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
 <p align="center">
   <a href="https://prod-pager.vercel.app">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/img/hero-dark.png">
-      <img alt="Pager's project page: an alert, the recent deploys it checked, the root cause with evidence ids, and a proposed rollback waiting for a human" src="docs/img/hero-light.png" width="900">
+      <img alt="Pager's project page: an alert, the recent deploys it checked, the root cause with evidence ids, and a proposed rollback waiting for a human" src="docs/img/hero-light.png" width="820">
     </picture>
   </a>
 </p>
 
-- **Measured on live faults, not a quiz:** 26 injectable faults with known root causes in a
-  seven-service Go lab with metrics, logs, traces and SLO alerts; agents are scored offline
-  against ground truth, including how often their proposed fix would have done harm.
-- **Every number has a receipt:** each figure in this README links to an evidence entry with
-  the commit, host, exact command, sample size, raw archive and limits.
-- **Found and fixed harness bugs with data:** the agent's request-size limit counted reasoning
-  text that was never sent, and runs that hit a limit ended with no report. Before the fix
-  55 of 74 tool-loop runs hit a budget or the deadline; after it, all 38 finished.
-- **Read-only by construction:** tools are on a reviewed allowlist, the database and Redis
-  users cannot write, and a fix runs only after a human approves it.
+When an alert fires, Pager reads metrics, logs, traces, deploy and code history, Kubernetes
+and the database without write access, then writes an incident report: root cause, evidence
+for and against each hypothesis, and a proposed fix that runs only after a person approves
+it. Every claim cites a tool result by id (E1, E2, ...), and a validator rejects reports
+that cite evidence that does not exist.
 
-When an alert fires, Pager investigates with read-only access to metrics,
-logs, traces, deploy history, the database and runbooks, then writes a
-structured incident report: root cause, evidence for and against each
-hypothesis, and a proposed fix. Every claim in the report cites a tool result
-by id, and a validator rejects citations that do not exist. A separate tool
-lets a human approve a rollback before anything changes.
+Alerts come in from Alertmanager, Grafana, Uptime Kuma, Zabbix and others; Pager reads the
+common open-source stores, directly or through one Grafana token, and posts reports to
+chat, email and issue trackers. `pager demo` runs a full investigation on a fictional shop
+before you connect anything.
 
-To measure it, the repo includes a seven-service Go lab with metrics, logs,
-traces and SLO burn-rate alerts, 26 injectable faults with known root causes,
-and an offline scorer.
-
-## Try it
-
-```bash
-python3 -m venv ~/.pager && ~/.pager/bin/pip install "git+https://github.com/kaushik-3009/prod-pager"
-~/.pager/bin/pager demo        # a fictional shop's incident, investigated; no setup, no key needed
-```
-
-Or `docker build -t pager .` and `docker run --rm pager demo`. Then point it at your own
-system in five minutes: [QUICKSTART.md](docs/QUICKSTART.md).
+Pager was measured on a seven-service Go lab with 26 injectable faults whose root causes are
+known, scored offline, including how often a proposed fix would have done harm. Each result
+below cites an entry in the [evidence ledger](docs/EVIDENCE.md): commit, host, command,
+sample size, raw archive and limits.
 
 ## Results
 
 Two low-cost models on 20 of the 26 faults, 77 injected incidents, 74 of
 which paged. Each of the 74 was investigated once by six configurations
-against the same live fault ([details](docs/RESULTS.md)):
+against the same live fault ([details](docs/RESULTS.md), [E14](docs/EVIDENCE.md)):
 
 | Configuration | Right root cause, of 74 | Valid reports | Harmful fix | Mean cost per run |
 |---|---:|---:|---:|---:|
@@ -119,138 +102,94 @@ setups on the same live incidents ([E22, E24](docs/EVIDENCE.md)):
   Different incidents and provider from E14, so not directly comparable.
 
 On the lab side, 95 of 100 valid injections paged, with a median detection
-time of 42 s. The benchmark exposed one blind spot: a gateway out of file
-descriptors fails in `accept()`, which no server metric records. A synthetic
-edge probe fixed it; alert thresholds were not changed.
+time of 42 s ([E7](docs/EVIDENCE.md)). The benchmark exposed one blind spot: a
+gateway out of file descriptors fails in `accept()`, which no server metric
+records. A synthetic edge probe fixed it; alert thresholds were not changed.
 
 Limits: the lab is synthetic; each incident ran once, on one cloud host; the
 study stopped at 77 of 100 planned incidents when the API account ran out of
 credits; and 6 faults whose behaviour depends on the host were excluded. Total
 model spend across all studies was $4.25 (E14, E24, E26–E28, E38, E39).
 
+### Tried against the real software
+
+An integration is listed as working only after it ran against the actual server. The runs
+below used real alerts and deploys ([INTEGRATIONS.md](docs/INTEGRATIONS.md)):
+
+| Run | Outcome | Evidence |
+|---|---|---|
+| Argo CD with its controller syncing from git; a bad image tag deployed | Named the bad commit and the last healthy revision to roll back to, through a read-only role; 4 model calls, $0.0005 | [E38](docs/EVIDENCE.md) |
+| `pager demo`: a broken pricing commit, a downstream failure and a decoy deploy | Named the commit, called checkout a downstream victim, left the decoy alone; 6 model calls, $0.0007 | [E39](docs/EVIDENCE.md) |
+| Poison message in the lab's queue, Alertmanager's real webhook | Named the worker, the message and the dead-letter fix; $0.0016 | [E26](docs/EVIDENCE.md) |
+| A 3B local model (Ollama) on a CPU, same poison-message fault | No report in two runs of 25 and 40 minutes; this model is too small for the task | [E37](docs/EVIDENCE.md) |
+
+Testing the integrations found three bugs, now fixed: the Loki level filter matched nothing
+outside the lab (Loki writes levels in lowercase), `pager check` passed Mimir configs whose
+every query would fail without a tenant, and the model timeout was too short for a local
+model ([E35–E37](docs/EVIDENCE.md)).
+
 ## How it works
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/arch-flow-dark.png">
-    <img alt="Fault injected (26 faults plus decoys), SLO burn-rate alert, Pager investigates with 16 read-only tools, cited report with citations checked, then scored against ground truth and sent for human approval before any rollback" src="docs/img/arch-flow-light.png" width="900">
+    <img alt="Fault injected (26 faults plus decoys), SLO burn-rate alert, Pager investigates with 16 read-only tools, cited report with citations checked, then scored against ground truth and sent for human approval before any rollback" src="docs/img/arch-flow-light.png" width="820">
   </picture>
 </p>
 
-In the lab, k6 drives load through seven Go services on Postgres and Redis,
-observed by Prometheus, Loki and Tempo; `pagerbench` injects the fault,
-`pageragent` investigates, and `pagerops` runs a rollback only after approval.
-
-Each incident: reset the lab, start load, pass a health gate, inject a fault
-(plus decoy changes), wait for the page, run every agent configuration against
-the same live fault, revert. Ground truth is written only after the
-investigations finish. See [DESIGN.md](docs/DESIGN.md), and
-[EXAMPLE.md](docs/EXAMPLE.md) for one investigation from alert to score.
+Each incident resets the lab, starts load, injects a fault with decoy changes nearby, waits
+for the real page, and runs every agent setup against the same live fault. Ground truth is
+written only after the investigations finish. [DESIGN.md](docs/DESIGN.md) has the details
+and [EXAMPLE.md](docs/EXAMPLE.md) follows one investigation from alert to score.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/demo-dark.png">
-    <img alt="A recorded investigation in five steps: the page fires, Pager looks around, two suspect deploys, the evidence picks one, and a cited report. The evidence panel shows the two deploys it compared." src="docs/img/demo-light.png" width="900">
+    <img alt="A recorded investigation in five steps: the page fires, Pager looks around, two suspect deploys, the evidence picks one, and a cited report. The evidence panel shows the two deploys it compared." src="docs/img/demo-light.png" width="820">
   </picture>
   <br/>
   <sub>A recorded investigation on GLM-5.3-flash, replayed on the <a href="https://prod-pager.vercel.app/#example">live site</a>.</sub>
 </p>
 
-## Run the benchmark lab
-
-Requirements: Docker (Compose v2), Go 1.27, Python 3.12+, k6. The lab used
-about 320 MiB idle and 360–440 MiB at 20 requests/s (E1, E2, measured before
-the dataset grew to 2M orders), so it fits on an 8 GB laptop.
-
-```bash
-scripts/bootstrap.sh           # .venv with the project and dev tools
-make up                        # build and start the lab
-make faults                    # the 26 faults and their ground truth
-make detect FAULTS=db-missing-index   # inject, wait for the page, revert
-```
-
-Run the agent on a fault (`make eval` uses OpenRouter unless `BACKEND=anthropic`):
-
-```bash
-export OPENROUTER_API_KEY=...
-make eval FAULTS=flag-new-pricing BACKEND=openrouter MODEL=z-ai/glm-5.3-flash
-make score RUN=runs/<timestamp>
-make down
-```
-
-Compare configurations on the same incidents, with a spend cap:
-
-```bash
-.venv/bin/pagerbench run --faults all --agent llm --backend openrouter \
-  --model z-ai/glm-5.3-flash --strategies tool_agent,single_prompt \
-  --no-runbooks --max-cost-usd 1.00
-```
-
-Checks that need no lab or API key:
-
-```bash
-make test        # Python, Go and alert-rule unit tests
-make lint
-make typecheck
-```
-
-## Run Pager on your own system
+Outside the lab, Pager connects to the tools a team already runs. Solid boxes were tested
+against the real software; dashed ones follow the vendor's documentation and have not been
+run against the live service yet:
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/arch-stack-dark.png">
-    <img alt="Alerts in from Alertmanager, Grafana, Uptime Kuma, Zabbix, PagerDuty, Opsgenie or Datadog go to pager serve, which reads metrics (Prometheus, Thanos, Mimir, VictoriaMetrics), logs (Loki, Elasticsearch, OpenSearch, VictoriaLogs), traces, Kubernetes, Argo CD, Postgres, Redis and code changes without writing, directly or through Grafana, and posts reports to chat, ntfy, email, issue trackers or PagerDuty. Dashed items are built from vendor documentation and not yet run against the live service." src="docs/img/arch-stack-light.png" width="900">
+    <img alt="Alerts in from Alertmanager, Grafana, Uptime Kuma, Zabbix, PagerDuty, Opsgenie or Datadog go to pager serve, which reads metrics (Prometheus, Thanos, Mimir, VictoriaMetrics), logs (Loki, Elasticsearch, OpenSearch, VictoriaLogs), traces, Kubernetes, Argo CD, Postgres, Redis and code changes without writing, directly or through Grafana, and posts reports to chat, ntfy, email, issue trackers or PagerDuty. Dashed items are built from vendor documentation and not yet run against the live service." src="docs/img/arch-stack-light.png" width="820">
   </picture>
 </p>
 
-Point Pager at your own metrics, logs, traces, Kubernetes, databases and code
-host with one config file, directly or through one Grafana token, then send it
-your alerts ([integrations](docs/INTEGRATIONS.md), each checked against the real
-software unless marked otherwise):
+| Kind | Tested against the real software | From documentation |
+|---|---|---|
+| Alerts in | Alertmanager, Grafana, Uptime Kuma, Zabbix | PagerDuty, Opsgenie, Datadog |
+| Metrics, logs, traces | Prometheus, Thanos, Mimir (tenants), VictoriaMetrics; Loki, Elasticsearch, OpenSearch, VictoriaLogs; Tempo, Jaeger, Zipkin; any of these through Grafana | |
+| Changes and runtime | Kubernetes (read-only role), Argo CD, GitLab and Gitea commits, Postgres, Redis | GitHub commits |
+| Reports out | Mattermost (Slack format), ntfy, email, Gitea and GitLab issues | Slack, Teams, Discord, GitHub, Jira, PagerDuty notes |
+| Models | OpenRouter, Anthropic, Ollama (runs; needs a capable model) | |
+
+## Try it
 
 ```bash
-pager check --config pager.toml        # a real query per source, and no write access (no model call)
-pager serve --config pager.toml        # alert webhooks (Alertmanager, Grafana, Uptime Kuma, Zabbix, ...) on :8085
+python3 -m venv ~/.pager && ~/.pager/bin/pip install "git+https://github.com/kaushik-3009/prod-pager"
+~/.pager/bin/pager demo        # a fictional shop's incident, investigated; no setup or key needed
 ```
 
-Only the tools whose sources you configure are offered to the model, secrets
-come from environment variables, and any OpenAI-compatible endpoint works, so
-a local model can keep everything inside your network. The model has to be
-capable, though: a 3B model on a CPU produced no report in two runs
-([E37](docs/EVIDENCE.md)). See [examples/lab.pager.toml](examples/lab.pager.toml);
-one end-to-end run on a real Alertmanager webhook is recorded in [E26](docs/EVIDENCE.md).
+Or build the container image (`pager` and `kubectl`, non-root) and run `docker run --rm pager demo`.
+Without an API key the demo replays a recorded live run and says so. To point Pager at your
+own system, see [QUICKSTART.md](docs/QUICKSTART.md).
 
 ## Roadmap
 
-Planned, in order. Nothing here is done until it has a changelog entry and,
-for any number, an evidence entry.
+Done: installable by `pip` or as a container image, with `pager demo` (E39), and the
+integrations above (v0.5.0, E30–E38). Next, in order: a SECURITY file and working CI; two
+incidents per fault to tell the tool loop and the single prompt apart; checking that a
+recent change touches the failing path before blaming it; the vendor adapters run against
+real accounts; approving a fix from Slack.
 
-1. **Installable in minutes.** Done: a container image with `pager` and
-   `kubectl`, `pip install` from the repository, `pager demo`, and a five-minute
-   quickstart, each followed as written (E39). Publishing the image to ghcr.io
-   waits on GitHub Actions, which has no runners on this account yet.
-2. **Ready for outside contributors.** CONTRIBUTING and SECURITY files and
-   working CI.
-3. **A tighter accuracy answer.** Two incidents per fault on the current code,
-   enough to tell the tool loop and the single prompt apart.
-4. **Fewer harmful fixes.** Before blaming a recent deploy, check that it
-   touches the failing path; then measure whether harmful fixes drop.
-5. **Vendor adapters run live.** PagerDuty, Opsgenie, Datadog, Teams, Discord,
-   GitHub and Jira tested against real accounts.
-6. **Approve from chat.** Approve or reject a proposed fix from Slack.
+---
 
-## Repository
-
-| Path | What |
-|---|---|
-| `sut/` | The seven Go services (one binary, seven roles) |
-| `deploy/` | Compose file, Prometheus rules and tests, Alertmanager, Loki, Tempo, Postgres init |
-| `bench/pagerbench/` | Fault catalogue, incident runner, scorer, CLI |
-| `bench/pagerops/` | Approval-gated rollback tool |
-| `agent/pageragent/` | The investigator: graph, tools, report schema, model clients |
-| `runbooks/` | Generic per-alert runbooks the agent can read |
-| `evidence/` | Raw results behind every number |
-| `docs/` | [Results](docs/RESULTS.md), [design](docs/DESIGN.md), [evidence ledger](docs/EVIDENCE.md), [decisions](docs/adr/README.md) |
-| `site/` | Static project page built from E14 data (`make site-data`, `make site`) |
-
+Setup, the benchmark lab and development: see [CONTRIBUTING.md](CONTRIBUTING.md).
 MIT licensed. Third-party notices: [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).

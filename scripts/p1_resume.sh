@@ -3,7 +3,7 @@
 # finished in an earlier run directory of that half. Safe to re-run after a
 # container restart. Before each fault it starts Docker, brings the lab up and
 # gives Tempo a fresh volume: under this host's load Tempo reaches its 256 MiB
-# limit within about 20 minutes and then OOM-loops replaying its WAL (AGENTS.md,
+# limit within about 20 minutes and then OOM-loops replaying its WAL (CONTRIBUTING.md,
 # known traps). A run during which Tempo restarted is moved to runs/p1-excluded/
 # (never scored) and retried once.
 #   scripts/p1_resume.sh b 20261118

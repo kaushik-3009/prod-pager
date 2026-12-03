@@ -1,6 +1,6 @@
 # Quickstart
 
-Five steps, about five minutes. You need Python 3.12+ or Docker. Pager only reads from
+Five steps. You need Python 3.12+ or Docker. Pager only reads from
 your systems; nothing it does changes them.
 
 ## 1. Install

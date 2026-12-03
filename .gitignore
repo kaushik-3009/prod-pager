@@ -23,3 +23,6 @@ dist/
 build/
 dist/
 *.egg-info/
+
+# Internal notes for coding agents (kept locally, not published)
+AGENTS.md
