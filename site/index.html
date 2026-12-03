@@ -21,9 +21,9 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=24" />
-    <script src="theme.js?v=24"></script>
-    <script src="app.js?v=24" defer></script>
+    <link rel="stylesheet" href="styles.css?v=27" />
+    <script src="theme.js?v=27"></script>
+    <script src="app.js?v=27" defer></script>
   </head>
   <body>
     <header class="top">
@@ -143,12 +143,12 @@
             <div class="ev-panel" id="panel" aria-live="polite"></div>
           </div>
 
-          <details class="all-calls" id="all-calls">
-            <summary>Every tool call, in order <span class="muted" id="call-count"></span></summary>
+          <details class="all-calls" id="all-calls" open>
+            <summary>Tool calls <span class="count" id="call-count"></span></summary>
             <div class="replay" id="replay">
               <div class="replay-steps">
                 <div class="controls">
-                  <button class="btn small primary" data-replay="play">Play</button>
+                  <button class="btn small primary" data-replay="play">Replay</button>
                   <button class="btn small" data-replay="next">Step</button>
                   <button class="btn small" data-replay="all">Show all</button>
                   <span class="clock" id="clock">t = 0.0 s</span>
@@ -200,8 +200,8 @@
           <div class="section-head">
             <h2>The tool loop now finishes every investigation</h2>
             <p>
-              Most of the tool loop's losses above came from the harness, not
-              the model: the request-size limit counted reasoning text that was
+              Most of the tool loop's losses above came from the harness:
+              the request-size limit counted reasoning text that was
               never sent, and a run that hit a limit ended with no report. After
               fixing both, GLM-5.3-flash was re-run on one incident per fault,
               all three setups on the same live incidents
@@ -382,43 +382,62 @@
 
           <div class="setup">
             <div class="setup-code">
-              <p class="hub-h">One config file</p>
-<pre><code>[sources.prometheus]
-url = "http://prometheus:9090"
+              <div class="cell" data-copy="[sources.prometheus]
+url = &quot;http://prometheus:9090&quot;
 [sources.loki]
-url = "http://loki:3100"
+url = &quot;http://loki:3100&quot;
 [sources.kubernetes]
-context = "prod"     # read-only role
+context = &quot;prod&quot;      # read-only role
 
 [sources.code]
-provider = "gitlab"  # commits per service
+provider = &quot;gitea&quot;    # commits per service
 [sources.code.services]
-api = "shop/api"
+api = &quot;shop/api&quot;
 
 [model]
-backend = "openai"   # OpenAI-compatible
-base_url = "http://vllm:8000/v1"
-name = "your-model"
+backend = &quot;openrouter&quot;
+name = &quot;z-ai/glm-5.3-flash&quot;
 
 [[notify]]
-type = "slack"
-url_env = "PAGER_SLACK_WEBHOOK"</code></pre>
-<pre class="cmd"><code>pager check --config pager.toml
-pager serve --config pager.toml</code></pre>
+type = &quot;gitea&quot;
+url = &quot;https://git.example.com&quot;
+repo = &quot;shop/incidents&quot;
+token_env = &quot;PAGER_GITEA_TOKEN&quot;"><div class="cell-bar"><span class="cell-name">pager.toml</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code><span class="t-sec">[sources.prometheus]</span>
+<span class="t-key">url</span> = <span class="t-str">&quot;http://prometheus:9090&quot;</span>
+<span class="t-sec">[sources.loki]</span>
+<span class="t-key">url</span> = <span class="t-str">&quot;http://loki:3100&quot;</span>
+<span class="t-sec">[sources.kubernetes]</span>
+<span class="t-key">context</span> = <span class="t-str">&quot;prod&quot;</span>      <span class="t-com"># read-only role</span>
+
+<span class="t-sec">[sources.code]</span>
+<span class="t-key">provider</span> = <span class="t-str">&quot;gitea&quot;</span>    <span class="t-com"># commits per service</span>
+<span class="t-sec">[sources.code.services]</span>
+<span class="t-key">api</span> = <span class="t-str">&quot;shop/api&quot;</span>
+
+<span class="t-sec">[model]</span>
+<span class="t-key">backend</span> = <span class="t-str">&quot;openrouter&quot;</span>
+<span class="t-key">name</span> = <span class="t-str">&quot;z-ai/glm-5.3-flash&quot;</span>
+
+<span class="t-sec">[[notify]]</span>
+<span class="t-key">type</span> = <span class="t-str">&quot;gitea&quot;</span>
+<span class="t-key">url</span> = <span class="t-str">&quot;https://git.example.com&quot;</span>
+<span class="t-key">repo</span> = <span class="t-str">&quot;shop/incidents&quot;</span>
+<span class="t-key">token_env</span> = <span class="t-str">&quot;PAGER_GITEA_TOKEN&quot;</span></code></pre></div>
+              <div class="cell term" data-copy="pager check --config pager.toml
+pager serve --config pager.toml"><div class="cell-bar"><span class="cell-name">terminal</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code><span class="p">$</span> pager check --config pager.toml
+<span class="ok">ok</span>   prometheus  query API answered
+<span class="ok">ok</span>   loki        HTTP 200
+<span class="ok">ok</span>   kubernetes  can read pods; cannot write or read Secrets
+<span class="ok">ok</span>   code        gitea: 1 repository readable
+<span class="p">$</span> pager serve --config pager.toml
+<span class="o">pager listening on http://0.0.0.0:8085 (POST /alerts)</span></code></pre></div>
             </div>
-            <div class="setup-side">
-              <p class="hub-h">Before it runs</p>
-              <ul class="plain">
-                <li><code>pager check</code> runs a real query against each source and fails on credentials that can write.</li>
-                <li>Tokens and passwords come from environment variables and never appear in reports.</li>
-                <li>Webhooks need a token; PagerDuty signatures are checked.</li>
-              </ul>
-            </div>
-          </div>
-            <figure class="shot-fig wide">
-              <img class="shot" src="gitea-issue.png" width="840" height="910" loading="lazy" alt="A Pager report as a Gitea issue opened by the pager user: the alert, summary, root cause (the orders commit that broke pricing) and the proposed rollback waiting for approval">
-              <figcaption>A report delivered as a Gitea issue by <code>pager serve</code>.</figcaption>
+            <figure class="fig browser">
+              <div class="fig-bar" aria-hidden="true"><i></i><i></i><i></i><span>git.example.com/shop/incidents/issues/1</span></div>
+              <img src="gitea-issue.png" width="760" height="970" loading="lazy" alt="A Pager report as a Gitea issue opened by the pager user: the alert, summary, root cause (the orders commit that broke pricing) and the proposed rollback waiting for approval">
+              <figcaption>The report as a Gitea issue, opened by Pager's own user. The proposed fix waits for a person.</figcaption>
             </figure>
+          </div>
         </div>
       </section>
 
@@ -433,11 +452,20 @@ pager serve --config pager.toml</code></pre>
             </p>
           </div>
           <div class="try">
-<pre class="cmd"><code>python3 -m venv ~/.pager
-~/.pager/bin/pip install "git+https://github.com/kaushik-3009/prod-pager"
-~/.pager/bin/pager demo</code></pre>
-            <img class="shot" src="pager-demo.png" width="902" height="695" loading="lazy" alt="pager demo in a terminal: eight tool calls with their results, then the root cause (the orders commit that broke pricing) and a proposed rollback waiting for approval">
-            <p class="muted small">Or the container image: <code>docker build -t pager .</code> and <code>docker run --rm pager demo</code>. For your own systems, start from <code>examples/pager.toml</code>.</p>
+            <div class="try-cells">
+              <div class="cell term" data-copy="python3 -m venv ~/.pager
+~/.pager/bin/pip install &quot;git+https://github.com/kaushik-3009/prod-pager&quot;
+~/.pager/bin/pager demo"><div class="cell-bar"><span class="cell-name">pip</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code><span class="p">$</span> python3 -m venv ~/.pager
+<span class="p">$</span> ~/.pager/bin/pip install &quot;git+https://github.com/kaushik-3009/prod-pager&quot;
+<span class="p">$</span> ~/.pager/bin/pager demo</code></pre></div>
+              <div class="cell term" data-copy="docker build -t pager .
+docker run --rm pager demo"><div class="cell-bar"><span class="cell-name">docker</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code><span class="p">$</span> docker build -t pager .
+<span class="p">$</span> docker run --rm pager demo</code></pre></div>
+            </div>
+            <figure class="fig">
+              <img src="pager-demo.png" width="902" height="695" loading="lazy" alt="pager demo in a terminal: eight tool calls with their results, then the root cause (the orders commit that broke pricing) and a proposed rollback waiting for approval">
+              <figcaption>Eight tool calls, then the root cause and a rollback waiting for approval. For your own systems, start from <code>examples/pager.toml</code>.</figcaption>
+            </figure>
           </div>
         </div>
       </section>

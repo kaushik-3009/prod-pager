@@ -179,7 +179,8 @@ def _check_code(host: CodeHost) -> tuple[bool, str]:
             return False, f"{host.provider} unreachable ({type(e).__name__})"
         if r.status_code != 200:
             return False, f"{repo}: HTTP {r.status_code} (missing, or the token cannot read it)"
-    return True, f"{host.provider}: {len(repos)} repositories readable"
+    n = len(repos)
+    return True, f"{host.provider}: {n} {'repository' if n == 1 else 'repositories'} readable"
 
 
 def _check_kubernetes(base: list[str]) -> tuple[bool, str]:
