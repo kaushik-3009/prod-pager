@@ -26,12 +26,14 @@ RUN = "m4-release100-p2-20261111"
 STORIES = [("glm-tool_agent", "009-orders-bad-deploy-pricing"), ("glm-tool_agent", "029-db-lock-contention")]
 OUT = ROOT / "site" / "data"
 
-# Pager runs on GLM-5.3-flash only; E14's Haiku conditions stay in the archive
-# and in the evidence archives but are not shown on the site.
+# Every E14 condition, in the order the README's results table uses.
 CONDITIONS = [
+    ("claude-tool_agent", "Claude Haiku 5.5", "Tool agent"),
+    ("claude-no_runbooks", "Claude Haiku 5.5", "Tool agent, no runbooks"),
     ("glm-single_prompt", "GLM-5.3-flash", "Single prompt"),
     ("glm-tool_agent", "GLM-5.3-flash", "Tool agent"),
     ("glm-no_runbooks", "GLM-5.3-flash", "Tool agent, no runbooks"),
+    ("claude-single_prompt", "Claude Haiku 5.5", "Single prompt"),
 ]
 SHOWN = {c[0] for c in CONDITIONS}
 TEXT_LIMIT = 1800

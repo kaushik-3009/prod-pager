@@ -1,17 +1,18 @@
 # Changelog
 
-## Unreleased
+## v0.6.0: installable, with a demo (2026-12-03)
 
 - Installable: `pip install "git+https://github.com/kaushik-3009/prod-pager"`, a container
   image (`Dockerfile`: `pager` and `kubectl`, non-root, health check, optional CA for
   TLS-inspecting proxies), and an example config (`examples/pager.toml`); install and setup
   were followed step by step in a clean environment (E39).
 - `pager demo`: a fictional shop's incident, investigated with nothing to set up. Live with an
-  API key or a `[model]`; otherwise a recorded live run is replayed, and the output says so.
+  API key or a `[model]`; otherwise a recorded live run is replayed.
 - `pager --version`.
 - `pager check` shows a failing source's own reason, such as Loki's "Ingester not ready".
 - A release workflow that tags each new version, writes release notes from this file and
-  publishes the image to ghcr.io; it waits on GitHub Actions runners.
+  publishes the image to ghcr.io.
+- `examples/pager.toml` and `examples/datadog-webhook.json`; `SECURITY.md`.
 
 ## v0.5.0: more integrations, each tried against the real software (2026-11-25)
 
