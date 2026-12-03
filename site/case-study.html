@@ -21,8 +21,8 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=17" />
-    <script src="theme.js?v=17"></script>
+    <link rel="stylesheet" href="styles.css?v=18" />
+    <script src="theme.js?v=18"></script>
   </head>
   <body>
     <header class="top">
@@ -183,6 +183,13 @@
             local model. That local model, 3B parameters on a CPU, produced no report in two runs.
           </li>
           <li>
+            <b>Installable in minutes.</b> <code>pip install</code> from the repository, a container
+            image with <code>kubectl</code>, and <code>pager demo</code>, which investigates a
+            fictional shop's incident with nothing to set up. The five-minute quickstart was followed
+            word for word in a clean environment; doing so surfaced one more fix, a
+            <code>pager check</code> that now shows a failing source's own reason.
+          </li>
+          <li>
             <b>Reports where people look.</b> Mattermost, ntfy, email and Gitea were checked on the
             receiving server. PagerDuty, Opsgenie, Datadog, Teams, Discord, GitHub and Jira follow
             their published formats but have not been run against the live services.
@@ -199,10 +206,10 @@
 
         <h2>What I would do next</h2>
         <p>
-          Run two incidents per fault on the current code to test the newest changes and get enough
-          incidents to tell the tool loop and the single prompt apart; teach the agent to check that a
-          recent change touches the failing path before blaming it, which is where most harmful fixes
-          come from; and run the documented vendor adapters against real accounts.
+          Run two incidents per fault on the current code, enough to tell the tool loop and the single
+          prompt apart; teach the agent to check that a recent change touches the failing path before
+          blaming it, which is where most harmful fixes come from, using the changed-file lists Pager
+          now reads from code hosts; and run the documented vendor adapters against real accounts.
         </p>
 
         <p class="links">
