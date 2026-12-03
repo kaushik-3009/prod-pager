@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.5.0" src="https://img.shields.io/badge/version-0.5.0-e8571e">
+  <img alt="Version 0.6.0" src="https://img.shields.io/badge/version-0.6.0-e8571e">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2f6f4f">
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3a6ea5">
   <img alt="Read-only tools" src="https://img.shields.io/badge/tools-read--only-555">

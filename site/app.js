@@ -7,9 +7,12 @@ const money = (v) => (v >= 0.01 ? `$${v.toFixed(3)}` : `$${v.toFixed(4)}`);
 const $ = (sel) => document.querySelector(sel);
 
 const SHORT = {
-  "glm-single_prompt": "Single prompt",
-  "glm-tool_agent": "Tools",
-  "glm-no_runbooks": "Tools, no runbooks",
+  "claude-tool_agent": "Haiku, tools",
+  "claude-no_runbooks": "Haiku, tools, no runbooks",
+  "glm-single_prompt": "GLM, single prompt",
+  "glm-tool_agent": "GLM, tools",
+  "glm-no_runbooks": "GLM, tools, no runbooks",
+  "claude-single_prompt": "Haiku, single prompt",
 };
 const STATUS = {
   complete: "report",
@@ -51,7 +54,7 @@ themeToggle();
 
 /* ---------- headline numbers ---------- */
 function stats(study) {
-  const best = study.summary.conditions[0];
+  const best = study.summary.conditions.find((c) => c.id === "glm-single_prompt");
   const set = (key, text) => document.querySelectorAll(`[data-stat="${key}"]`).forEach((el) => (el.textContent = text));
   set("best-strict-pct", `${pct(best.strict.n, best.strict.of)}%`);
   set("incidents", String(best.strict.of));
@@ -97,7 +100,7 @@ function results(study) {
     ],
     [
       `${harmN} harmful fixes in ${harmOf} reports, none applied`,
-      "Three rolled back an unrelated deploy that landed near the fault. One restarted Redis when deleting the leaked keys would have done.",
+      "Six rolled back an unrelated deploy that landed near the fault. One restarted Redis when deleting the leaked keys would have done.",
     ],
   ];
   $("#findings").innerHTML = findings.map(([h, p]) => `<article><h3>${esc(h)}</h3><p>${esc(p)}</p></article>`).join("");
