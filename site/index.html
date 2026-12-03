@@ -21,9 +21,9 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=19" />
-    <script src="theme.js?v=19"></script>
-    <script src="app.js?v=19" defer></script>
+    <link rel="stylesheet" href="styles.css?v=20" />
+    <script src="theme.js?v=20"></script>
+    <script src="app.js?v=20" defer></script>
   </head>
   <body>
     <header class="top">
@@ -36,11 +36,8 @@
           <span class="wordmark">pager</span>
         </a>
         <nav aria-label="Sections">
-          <a href="#features">Product</a>
           <a href="#example">Demo</a>
           <a href="#results">Benchmark</a>
-          <a href="#rerun" class="hide-sm">After the fixes</a>
-          <a href="#how" class="hide-sm">Architecture</a>
           <a href="#stack" class="hide-sm">Your stack</a>
           <a href="#try">Try it</a>
           <a href="/case-study" class="hide-sm">Case study</a>
@@ -56,7 +53,6 @@
       <section class="hero">
         <div class="wrap hero-grid">
           <div class="hero-copy">
-            <p class="eyebrow"><span class="dot"></span>Benchmarked on <span data-stat="incidents">74</span> live incidents</p>
             <h1>The on-call agent that <em>shows its work.</em></h1>
             <p class="lede">
               Pager picks up the alert, investigates with read-only access to
@@ -68,20 +64,6 @@
               <a class="btn primary" href="#example">Watch an investigation</a>
               <a class="btn" href="#results">See the benchmark</a>
             </div>
-            <dl class="stats">
-              <div>
-                <dt data-stat="best-strict-pct">47%</dt>
-                <dd>of 74 incidents diagnosed to the exact service and failure mechanism, from one request</dd>
-              </div>
-              <div>
-                <dt data-stat="best-cost">$0.0006</dt>
-                <dd>model cost per single-request investigation</dd>
-              </div>
-              <div>
-                <dt data-stat="detect">44 s</dt>
-                <dd>median time from fault to page</dd>
-              </div>
-            </dl>
           </div>
 
           <figure class="diff-card" aria-label="Incident 009 as Pager saw it: an orders deploy caused the failure, and Pager proposes rolling it back">
@@ -111,27 +93,22 @@
       <section id="features" class="band">
         <div class="wrap">
           <div class="section-head">
-            <p class="kicker">Product</p>
             <h2>An investigator you can audit</h2>
           </div>
           <div class="features">
             <article>
-              <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg></span>
               <h3>Investigates on its own</h3>
               <p>Starts from the firing alert and works through read-only tools for what you connect: metrics, logs, traces, Kubernetes, deploy history, Postgres, Redis queues and runbooks.</p>
             </article>
             <article>
-              <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4H5v16h3M16 4h3v16h-3" /><path d="M9 12h6" /></svg></span>
               <h3>Every claim is cited</h3>
               <p>Each tool result gets an id like <code>E3</code>. Hypotheses, evidence for and against, and the fix all point at those ids, and a report that cites anything else is sent back.</p>
             </article>
             <article>
-              <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></svg></span>
               <h3>You approve every change</h3>
               <p>Tools can only read, and the database, Redis and Kubernetes roles cannot write. A proposed rollback runs only after a signed human approval, and every decision is journaled.</p>
             </article>
             <article>
-              <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4l2.5 2M10 3h4" /></svg></span>
               <h3>Hard limits on cost and time</h3>
               <p>Every run has caps on model calls, wall-clock time and spend. On GLM-5.3-flash one request cost <span data-stat="best-cost">$0.0006</span> on average and a tool-loop investigation <span data-rerun="tool-cost">$0.0035</span>. A run that reaches a cap is asked for its best report before it stops.</p>
             </article>
@@ -142,7 +119,6 @@
       <section id="example">
         <div class="wrap">
           <div class="section-head">
-            <p class="kicker">Demo</p>
             <h2>Watch Pager work an incident</h2>
             <p>
               Two recorded investigations by Pager on GLM-5.3-flash, told in
@@ -192,7 +168,6 @@
       <section id="results" class="band">
         <div class="wrap">
           <div class="section-head">
-            <p class="kicker">Benchmark</p>
             <h2>Measured on live faults with known causes</h2>
             <p>
               <span data-stat="incidents">74</span> incidents injected into a
@@ -223,7 +198,6 @@
       <section id="rerun">
         <div class="wrap">
           <div class="section-head">
-            <p class="kicker">After the fixes</p>
             <h2>The tool loop now finishes every investigation</h2>
             <p>
               Most of the tool loop's losses above came from the harness, not
@@ -255,7 +229,6 @@
       <section id="incidents">
         <div class="wrap">
           <div class="section-head">
-            <p class="kicker">Every incident</p>
             <h2>Each square is one investigation</h2>
             <p>
               Rows are fault types, sorted from easiest to hardest. Each fault
@@ -278,7 +251,6 @@
       <section id="how" class="band">
         <div class="wrap">
           <div class="section-head">
-            <p class="kicker">Architecture</p>
             <h2>From fault to approved fix</h2>
             <p>
               Pager handles the alert. The benchmark injects faults with known
@@ -368,7 +340,6 @@
       <section id="stack">
         <div class="wrap">
           <div class="section-head">
-            <p class="kicker">Your stack</p>
             <h2>Connect it to what you already run</h2>
             <p>
               Pager sits between your alerting and your on-call people. An alert
@@ -478,7 +449,6 @@ pager serve --config pager.toml</code></pre>
       <section id="try">
         <div class="wrap">
           <div class="section-head">
-            <p class="kicker">Try it</p>
             <h2>See an investigation before connecting anything</h2>
             <p>
               <code>pager demo</code> starts a small fictional shop on your machine: a bad commit

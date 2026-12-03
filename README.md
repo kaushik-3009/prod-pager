@@ -77,7 +77,7 @@ All 57 investigations finished with a report, where 55 of 74 GLM tool-loop runs 
 a budget or the deadline before. On the lab side, 95 of 100 injected faults paged, with a
 median detection time of 42 s.
 
-Outside the lab, each run below used real alerts and deploys:
+End-to-end runs outside the benchmark:
 
 | Run | Outcome |
 |---|---|
