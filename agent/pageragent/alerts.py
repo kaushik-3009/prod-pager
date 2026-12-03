@@ -122,7 +122,7 @@ def from_opsgenie(payload: Any) -> list[dict[str, Any]]:
 
 
 def from_datadog(payload: Any) -> list[dict[str, Any]]:
-    """Datadog webhook using Pager's payload template (docs/INTEGRATIONS.md): Triggered alerts only."""
+    """Datadog webhook with the body in examples/datadog-webhook.json: Triggered alerts only."""
     if not isinstance(payload, dict) or "title" not in payload:
         raise AlertError("expected Pager's Datadog payload template (title, alert_transition, tags, ...)")
     if str(payload.get("alert_transition", "Triggered")) not in ("Triggered", "Re-Triggered"):

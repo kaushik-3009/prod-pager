@@ -4,8 +4,8 @@
 
 - Installable: `pip install "git+https://github.com/kaushik-3009/prod-pager"`, a container
   image (`Dockerfile`: `pager` and `kubectl`, non-root, health check, optional CA for
-  TLS-inspecting proxies), and [docs/QUICKSTART.md](docs/QUICKSTART.md), each followed as
-  written (E39).
+  TLS-inspecting proxies), and an example config (`examples/pager.toml`); install and setup
+  were followed step by step in a clean environment (E39).
 - `pager demo`: a fictional shop's incident, investigated with nothing to set up. Live with an
   API key or a `[model]`; otherwise a recorded live run is replayed, and the output says so.
 - `pager --version`.
@@ -53,7 +53,7 @@
 ## v0.4.0: run Pager on your own system (2026-11-19)
 
 Pager runs against any system, not only the benchmark lab
-([INTEGRATIONS.md](docs/INTEGRATIONS.md), [ADR-0013](docs/adr/0013-config-and-integrations.md)):
+(`examples/pager.toml`):
 `pager.toml`, `pager check | investigate | serve`, Alertmanager and Grafana webhooks,
 Markdown, JSON-webhook and Slack-format outputs, OpenAI-compatible models (E26).
 Kubernetes: pods, warning events, rollout history, describe, logs and Argo CD

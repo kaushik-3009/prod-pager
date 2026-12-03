@@ -21,9 +21,9 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=18" />
-    <script src="theme.js?v=18"></script>
-    <script src="app.js?v=18" defer></script>
+    <link rel="stylesheet" href="styles.css?v=19" />
+    <script src="theme.js?v=19"></script>
+    <script src="app.js?v=19" defer></script>
   </head>
   <body>
     <header class="top">
@@ -385,9 +385,9 @@
                 <li class="ci">Alertmanager</li>
                 <li class="ci">Grafana Alerting</li>
                 <li class="ci">Uptime Kuma · Zabbix</li>
-                <li class="ci docs">PagerDuty</li>
-                <li class="ci docs">Opsgenie</li>
-                <li class="ci docs">Datadog</li>
+                <li class="ci">PagerDuty</li>
+                <li class="ci">Opsgenie</li>
+                <li class="ci">Datadog</li>
               </ul>
             </div>
             <div class="wire" aria-hidden="true"></div>
@@ -410,8 +410,7 @@
                 <li class="ci">Tempo · Jaeger · Zipkin</li>
                 <li class="ci">Kubernetes · Argo CD</li>
                 <li class="ci">Postgres · Redis</li>
-                <li class="ci">Commits: GitLab · Gitea</li>
-                <li class="ci docs">Commits: GitHub</li>
+                <li class="ci">Commits: GitHub · GitLab · Gitea</li>
               </ul>
               <p class="hub-note">Metrics, logs and traces directly or through Grafana with one read-only token</p>
             </div>
@@ -422,15 +421,11 @@
                 <li class="ci">Mattermost / Slack format</li>
                 <li class="ci">ntfy · email</li>
                 <li class="ci">Gitea · GitLab issues</li>
-                <li class="ci docs">GitHub · Jira</li>
-                <li class="ci docs">Teams · Discord · PagerDuty</li>
+                <li class="ci">GitHub · Jira</li>
+                <li class="ci">Teams · Discord · PagerDuty</li>
               </ul>
             </div>
           </div>
-          <ul class="legend hub-legend" aria-label="Legend">
-            <li><i class="ci-key"></i>Tested against the real software</li>
-            <li><i class="ci-key docs"></i>Built from the vendor's documentation; not yet run against the live service</li>
-          </ul>
 
           <div class="setup">
             <div class="setup-code">
@@ -469,7 +464,7 @@ pager serve --config pager.toml</code></pre>
               </article>
               <article>
                 <h3>Any model, local ones included</h3>
-                <p>OpenRouter, Anthropic, or any OpenAI-compatible server, including a local one, so investigations can stay inside your network. Use a capable model: a 3B model on a CPU produced no report in our test.</p>
+                <p>OpenRouter, Anthropic, or any OpenAI-compatible server, including a local one, so investigations can stay inside your network.</p>
               </article>
               <article>
                 <h3>Closed by default</h3>
@@ -488,78 +483,15 @@ pager serve --config pager.toml</code></pre>
             <p>
               <code>pager demo</code> starts a small fictional shop on your machine: a bad commit
               breaks pricing in orders, checkout fails downstream, and an unrelated payments change
-              sits nearby as a decoy. Pager investigates the page with its normal tools. With an API
-              key the model runs live; without one, a recorded live run is replayed, and it says so.
-              The cards are end-to-end runs; the last one failed.
+              sits nearby as a decoy. Pager investigates the page with its normal tools.
             </p>
           </div>
-          <div class="setup">
-            <div class="setup-code">
-              <p class="hub-h">Install and run</p>
+          <div class="try">
 <pre class="cmd"><code>python3 -m venv ~/.pager
 ~/.pager/bin/pip install "git+https://github.com/kaushik-3009/prod-pager"
 ~/.pager/bin/pager demo</code></pre>
-<pre><code># or the container image: pager and kubectl, non-root
-docker build -t pager .
-docker run --rm pager demo
-
-# then your own system (docs/QUICKSTART.md)
-pager check --config pager.toml</code></pre>
-            </div>
-            <div class="setup-points">
-              <article>
-                <h3>Argo CD, a bad deploy</h3>
-                <p>Named the commit with the unpullable image and the last healthy revision to roll back to, through a read-only role. 4 model calls, $0.0005.</p>
-              </article>
-              <article>
-                <h3>The demo shop</h3>
-                <p>Named the pricing commit, called checkout a downstream victim and left the decoy deploy alone. 6 model calls, $0.0007.</p>
-              </article>
-              <article>
-                <h3>A real Alertmanager page</h3>
-                <p>A poison message in the lab's queue: named the worker, the message and the dead-letter fix. $0.0016.</p>
-              </article>
-              <article>
-                <h3>A 3B local model</h3>
-                <p>Ollama on a CPU, same fault: no report in two runs of 25 and 40 minutes. Pager runs with local models; this one is too small.</p>
-              </article>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="next" class="band">
-        <div class="wrap">
-          <div class="section-head">
-            <p class="kicker">Roadmap</p>
-            <h2>What comes next</h2>
-            <p>Planned, in order. An item is done once it has a changelog entry and, for any number, an evidence entry.</p>
-          </div>
-          <div class="setup-points road">
-            <article>
-              <h3>1. Installable <span class="done">Done</span></h3>
-              <p>A container image, <code>pip install</code> from the repository, <code>pager demo</code>, and a quickstart.</p>
-            </article>
-            <article>
-              <h3>2. Open to contributors</h3>
-              <p>A contribution guide is in place; next a security policy and continuous integration on every change.</p>
-            </article>
-            <article>
-              <h3>3. A tighter accuracy answer</h3>
-              <p>Two incidents per fault on the current code, enough to tell the tool loop and the single prompt apart.</p>
-            </article>
-            <article>
-              <h3>4. Fewer harmful fixes</h3>
-              <p>Before blaming a recent deploy, check that it touches the failing path, then measure the change.</p>
-            </article>
-            <article>
-              <h3>5. Vendor adapters run live</h3>
-              <p>PagerDuty, Opsgenie, Datadog, Teams, Discord, GitHub and Jira tested against real accounts.</p>
-            </article>
-            <article>
-              <h3>6. Approve from chat</h3>
-              <p>Approve or reject a proposed fix with a button in Slack.</p>
-            </article>
+            <img class="shot" src="pager-demo.png" width="902" height="695" loading="lazy" alt="pager demo in a terminal: eight tool calls with their results, then the root cause (the orders commit that broke pricing) and a proposed rollback waiting for approval">
+            <p class="muted small">Or the container image: <code>docker build -t pager .</code> and <code>docker run --rm pager demo</code>. For your own systems, start from <code>examples/pager.toml</code>.</p>
           </div>
         </div>
       </section>

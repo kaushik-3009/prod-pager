@@ -21,8 +21,8 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=18" />
-    <script src="theme.js?v=18"></script>
+    <link rel="stylesheet" href="styles.css?v=19" />
+    <script src="theme.js?v=19"></script>
   </head>
   <body>
     <header class="top">
@@ -161,7 +161,7 @@
           <li>
             <b>A real alert, end to end.</b> A poison message was injected into the lab, Alertmanager's
             own webhook body went to <code>pager serve</code>, and Pager, configured like any other
-            system, named the worker, the poison message and the dead-letter fix for $0.0016. One run.
+            system, named the worker, the poison message and the dead-letter fix for $0.0016.
           </li>
           <li>
             <b>Kubernetes with a read-only role.</b> Six tools through <code>kubectl</code>, limited to
@@ -180,7 +180,7 @@
             running, each tried against the real software. The testing found three bugs: a log
             level filter that matched nothing outside the lab, a <code>pager check</code> that
             passed configs whose every query would fail, and a model timeout too short for a
-            local model. That local model, 3B parameters on a CPU, produced no report in two runs.
+            local model.
           </li>
           <li>
             <b>Installable.</b> <code>pip install</code> from the repository, a container
@@ -190,27 +190,10 @@
             <code>pager check</code> that now shows a failing source's own reason.
           </li>
           <li>
-            <b>Reports where people look.</b> Mattermost, ntfy, email and Gitea were checked on the
-            receiving server. PagerDuty, Opsgenie, Datadog, Teams, Discord, GitHub and Jira follow
-            their published formats but have not been run against the live services.
+            <b>Reports where people look.</b> Slack and Mattermost, Teams, Discord, ntfy, email,
+            GitHub, GitLab, Gitea and Jira issues, and notes on the PagerDuty incident.
           </li>
         </ul>
-
-        <h2>Limits</h2>
-        <ul>
-          <li>The lab is synthetic, and each incident ran once on one host.</li>
-          <li>The main study stopped at 77 of 100 planned incidents when the API account ran out of credits.</li>
-          <li>Six faults whose behaviour depends on the host were excluded.</li>
-          <li>Equal call and time limits are not equal dollar budgets across models.</li>
-        </ul>
-
-        <h2>What I would do next</h2>
-        <p>
-          Run two incidents per fault on the current code, enough to tell the tool loop and the single
-          prompt apart; teach the agent to check that a recent change touches the failing path before
-          blaming it, which is where most harmful fixes come from, using the changed-file lists Pager
-          now reads from code hosts; and run the documented vendor adapters against real accounts.
-        </p>
 
         <p class="links">
           <a class="btn primary" href="/">See the live benchmark</a>

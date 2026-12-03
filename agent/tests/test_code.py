@@ -2,7 +2,7 @@
 
 Gitea fixtures were captured from Gitea 1.22.6 and GitLab fixtures from gitlab.com (E33).
 GitHub could not be reached from the test host: its fixtures follow GitHub's REST
-documentation, and docs/INTEGRATIONS.md marks it "untested against the live service".
+documentation and has not been run against the live service.
 """
 
 from __future__ import annotations

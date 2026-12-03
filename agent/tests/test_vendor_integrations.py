@@ -2,7 +2,7 @@
 
 The vendor payloads here are written from each vendor's published documentation, not
 captured from the live services, which this project has no accounts for. They check
-that Pager speaks the documented format; docs/INTEGRATIONS.md marks these integrations
+that Pager speaks the documented format; the changelog marks these integrations
 "untested against the live service".
 """
 
@@ -53,7 +53,7 @@ OPSGENIE_CREATE = {
     },
     "source": {"name": "Prometheus", "type": "api"},
 }
-DATADOG = {  # Pager's payload template for Datadog webhooks (docs/INTEGRATIONS.md)
+DATADOG = {  # Pager's payload template for Datadog webhooks (examples/datadog-webhook.json)
     "id": "7356471284419999999",
     "title": "[Triggered] High latency on payments",
     "alert_transition": "Triggered",

@@ -27,7 +27,7 @@ STORIES = [("glm-tool_agent", "009-orders-bad-deploy-pricing"), ("glm-tool_agent
 OUT = ROOT / "site" / "data"
 
 # Pager runs on GLM-5.3-flash only; E14's Haiku conditions stay in the archive
-# and in docs/EVIDENCE.md but are not shown on the site.
+# and in the evidence archives but are not shown on the site.
 CONDITIONS = [
     ("glm-single_prompt", "GLM-5.3-flash", "Single prompt"),
     ("glm-tool_agent", "GLM-5.3-flash", "Tool agent"),
