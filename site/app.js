@@ -840,3 +840,62 @@ Promise.all(["data/study.json", "data/incident-009.json", "data/incident-029.jso
     console.error(err);
     $("#story").insertAdjacentHTML("beforebegin", `<p class="muted">Could not load the study data (${esc(err.message)}).</p>`);
   });
+
+/* ---------- your stack: one alert's route through the integrations ---------- */
+(function hubRoutes() {
+  const hub = document.getElementById("hub");
+  if (!hub || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const status = document.getElementById("hub-status");
+  const idle = status.textContent;
+  const wires = hub.querySelectorAll(".wire");
+  const [wireIn, wireUp, wireOut] = wires;
+  const chip = (id) => hub.querySelector(`[data-i="${id}"]`);
+  const routes = [
+    ["alertmanager", "HighErrorRate", ["prometheus", "loki", "tempo", "github-code"], "slack"],
+    ["pagerduty-in", "checkout degraded", ["kubernetes", "argocd", "prometheus"], "pagerduty-out"],
+    ["zabbix", "High HTTP error rate", ["victoriametrics", "elasticsearch", "postgres"], "jira"],
+    ["uptimekuma", "MonitorDown", ["mimir", "victorialogs", "gitlab-code"], "gitlab-issues"],
+    ["datadog", "Latency above SLO", ["thanos", "opensearch", "jaeger", "redis"], "teams"],
+  ];
+  const name = (id) => chip(id).textContent.trim();
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let visible = false;
+  let running = false;
+  const say = (text) => (status.textContent = text);
+  const clear = () => {
+    hub.querySelectorAll(".ci.on").forEach((el) => el.classList.remove("on"));
+    wires.forEach((w) => w.classList.remove("live"));
+    say(idle);
+  };
+  async function play() {
+    running = true;
+    for (let i = 0; visible; i = (i + 1) % routes.length) {
+      const [src, alert, reads, out] = routes[i];
+      chip(src).classList.add("on");
+      wireIn.classList.add("live");
+      say(`${alert} from ${name(src)}`);
+      await sleep(1300);
+      wireIn.classList.remove("live");
+      wireUp.classList.add("live");
+      for (const r of reads) {
+        if (!visible) break;
+        chip(r).classList.add("on");
+        say(`reading ${name(r)}`);
+        await sleep(850);
+      }
+      wireUp.classList.remove("live");
+      wireOut.classList.add("live");
+      chip(out).classList.add("on");
+      say(`cited report to ${name(out)}; fix waits for approval`);
+      await sleep(2200);
+      clear();
+      await sleep(500);
+    }
+    clear();
+    running = false;
+  }
+  new IntersectionObserver((entries) => {
+    visible = entries[0].isIntersecting;
+    if (visible && !running) play();
+  }, { threshold: 0.35 }).observe(hub);
+})();

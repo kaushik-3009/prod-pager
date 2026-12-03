@@ -21,9 +21,9 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=21" />
-    <script src="theme.js?v=21"></script>
-    <script src="app.js?v=21" defer></script>
+    <link rel="stylesheet" href="styles.css?v=24" />
+    <script src="theme.js?v=24"></script>
+    <script src="app.js?v=24" defer></script>
   </head>
   <body>
     <header class="top">
@@ -349,17 +349,10 @@
             </p>
           </div>
 
-          <div class="hub" role="img" aria-label="Alerts from Alertmanager, Grafana, Uptime Kuma, Zabbix, PagerDuty, Opsgenie or Datadog go to Pager. Pager reads metrics, logs, traces, Kubernetes, Argo CD, databases and code changes without writing, directly or through Grafana, then posts its report to chat, push, email, issue trackers or PagerDuty.">
+          <div class="hub" id="hub" role="img" aria-label="Alerts from Alertmanager, Grafana, Uptime Kuma, Zabbix, PagerDuty, Opsgenie or Datadog go to Pager. Pager reads metrics, logs, traces, Kubernetes, Argo CD, code changes and databases without writing, then posts its report to Slack, Mattermost, Teams, Discord, ntfy, email, issue trackers or PagerDuty.">
             <div class="hub-col">
               <p class="hub-h">Alerts in</p>
-              <ul>
-                <li class="ci">Alertmanager</li>
-                <li class="ci">Grafana Alerting</li>
-                <li class="ci">Uptime Kuma · Zabbix</li>
-                <li class="ci">PagerDuty</li>
-                <li class="ci">Opsgenie</li>
-                <li class="ci">Datadog</li>
-              </ul>
+              <ul><li class="ci" data-i="alertmanager"><svg class="lg" aria-hidden="true"><use href="logos.svg#prometheus"/></svg>Alertmanager</li><li class="ci" data-i="grafana-alerts"><svg class="lg" aria-hidden="true"><use href="logos.svg#grafana"/></svg>Grafana</li><li class="ci" data-i="uptimekuma"><svg class="lg" aria-hidden="true"><use href="logos.svg#uptimekuma"/></svg>Uptime Kuma</li><li class="ci" data-i="zabbix"><svg class="lg" aria-hidden="true"><use href="logos.svg#zabbix"/></svg>Zabbix</li><li class="ci" data-i="pagerduty-in"><svg class="lg" aria-hidden="true"><use href="logos.svg#pagerduty"/></svg>PagerDuty</li><li class="ci" data-i="opsgenie"><svg class="lg" aria-hidden="true"><use href="logos.svg#opsgenie"/></svg>Opsgenie</li><li class="ci" data-i="datadog"><svg class="lg" aria-hidden="true"><use href="logos.svg#datadog"/></svg>Datadog</li></ul>
             </div>
             <div class="wire" aria-hidden="true"></div>
             <div class="hub-core">
@@ -370,31 +363,20 @@
                 </svg>
                 <div>
                   <b>pager serve</b>
-                  <span>investigates, cites, waits for approval</span>
+                  <span id="hub-status">investigates, cites, waits for approval</span>
                 </div>
               </div>
               <div class="wire up" aria-hidden="true"></div>
               <p class="hub-h">Reads, never writes</p>
-              <ul class="reads">
-                <li class="ci">Prometheus · Thanos · Mimir · VictoriaMetrics</li>
-                <li class="ci">Loki · Elasticsearch · OpenSearch · VictoriaLogs</li>
-                <li class="ci">Tempo · Jaeger · Zipkin</li>
-                <li class="ci">Kubernetes · Argo CD</li>
-                <li class="ci">Postgres · Redis</li>
-                <li class="ci">Commits: GitHub · GitLab · Gitea</li>
-              </ul>
+              <div class="reads"><div class="rg"><p class="rg-h">Metrics</p><ul><li class="ci" data-i="prometheus"><svg class="lg" aria-hidden="true"><use href="logos.svg#prometheus"/></svg>Prometheus</li><li class="ci" data-i="thanos"><svg class="lg" aria-hidden="true"><use href="logos.svg#thanos"/></svg>Thanos</li><li class="ci" data-i="mimir"><svg class="lg" aria-hidden="true"><use href="logos.svg#grafana"/></svg>Mimir</li><li class="ci" data-i="victoriametrics"><svg class="lg" aria-hidden="true"><use href="logos.svg#victoriametrics"/></svg>VictoriaMetrics</li></ul></div><div class="rg"><p class="rg-h">Logs</p><ul><li class="ci" data-i="loki"><svg class="lg" aria-hidden="true"><use href="logos.svg#grafana"/></svg>Loki</li><li class="ci" data-i="elasticsearch"><svg class="lg" aria-hidden="true"><use href="logos.svg#elasticsearch"/></svg>Elasticsearch</li><li class="ci" data-i="opensearch"><svg class="lg" aria-hidden="true"><use href="logos.svg#opensearch"/></svg>OpenSearch</li><li class="ci" data-i="victorialogs"><svg class="lg" aria-hidden="true"><use href="logos.svg#victoriametrics"/></svg>VictoriaLogs</li></ul></div><div class="rg"><p class="rg-h">Traces</p><ul><li class="ci" data-i="tempo"><svg class="lg" aria-hidden="true"><use href="logos.svg#grafana"/></svg>Tempo</li><li class="ci" data-i="jaeger"><svg class="lg" aria-hidden="true"><use href="logos.svg#jaeger"/></svg>Jaeger</li><li class="ci" data-i="zipkin"><svg class="lg" aria-hidden="true"><use href="logos.svg#zipkin"/></svg>Zipkin</li></ul></div><div class="rg"><p class="rg-h">Runtime and changes</p><ul><li class="ci" data-i="kubernetes"><svg class="lg" aria-hidden="true"><use href="logos.svg#kubernetes"/></svg>Kubernetes</li><li class="ci" data-i="argocd"><svg class="lg" aria-hidden="true"><use href="logos.svg#argo"/></svg>Argo CD</li><li class="ci" data-i="github-code"><svg class="lg" aria-hidden="true"><use href="logos.svg#github"/></svg>GitHub</li><li class="ci" data-i="gitlab-code"><svg class="lg" aria-hidden="true"><use href="logos.svg#gitlab"/></svg>GitLab</li><li class="ci" data-i="gitea-code"><svg class="lg" aria-hidden="true"><use href="logos.svg#gitea"/></svg>Gitea</li></ul></div><div class="rg"><p class="rg-h">Databases</p><ul><li class="ci" data-i="postgres"><svg class="lg" aria-hidden="true"><use href="logos.svg#postgresql"/></svg>PostgreSQL</li><li class="ci" data-i="redis"><svg class="lg" aria-hidden="true"><use href="logos.svg#redis"/></svg>Redis</li></ul></div></div>
               <p class="hub-note">Metrics, logs and traces directly or through Grafana with one read-only token</p>
+              <p class="hub-h hub-models">Models</p>
+              <ul><li class="ci" data-i="openrouter"><svg class="lg" aria-hidden="true"><use href="logos.svg#openrouter"/></svg>OpenRouter</li><li class="ci" data-i="anthropic"><svg class="lg" aria-hidden="true"><use href="logos.svg#anthropic"/></svg>Anthropic</li><li class="ci" data-i="openai"><svg class="lg" aria-hidden="true"><use href="logos.svg#openai"/></svg>OpenAI-compatible</li><li class="ci" data-i="ollama"><svg class="lg" aria-hidden="true"><use href="logos.svg#ollama"/></svg>Ollama</li></ul>
             </div>
             <div class="wire" aria-hidden="true"></div>
             <div class="hub-col">
               <p class="hub-h">Reports out</p>
-              <ul>
-                <li class="ci">Mattermost / Slack format</li>
-                <li class="ci">ntfy · email</li>
-                <li class="ci">Gitea · GitLab issues</li>
-                <li class="ci">GitHub · Jira</li>
-                <li class="ci">Teams · Discord · PagerDuty</li>
-              </ul>
+              <ul><li class="ci" data-i="slack"><svg class="lg" aria-hidden="true"><use href="logos.svg#slack"/></svg>Slack</li><li class="ci" data-i="mattermost"><svg class="lg" aria-hidden="true"><use href="logos.svg#mattermost"/></svg>Mattermost</li><li class="ci" data-i="teams"><svg class="lg" aria-hidden="true"><use href="logos.svg#teams"/></svg>Teams</li><li class="ci" data-i="discord"><svg class="lg" aria-hidden="true"><use href="logos.svg#discord"/></svg>Discord</li><li class="ci" data-i="ntfy"><svg class="lg" aria-hidden="true"><use href="logos.svg#ntfy"/></svg>ntfy</li><li class="ci" data-i="email"><svg class="lg" aria-hidden="true"><use href="logos.svg#email"/></svg>Email</li><li class="ci" data-i="github-issues"><svg class="lg" aria-hidden="true"><use href="logos.svg#github"/></svg>GitHub issues</li><li class="ci" data-i="gitlab-issues"><svg class="lg" aria-hidden="true"><use href="logos.svg#gitlab"/></svg>GitLab issues</li><li class="ci" data-i="gitea-issues"><svg class="lg" aria-hidden="true"><use href="logos.svg#gitea"/></svg>Gitea issues</li><li class="ci" data-i="jira"><svg class="lg" aria-hidden="true"><use href="logos.svg#jira"/></svg>Jira</li><li class="ci" data-i="pagerduty-out"><svg class="lg" aria-hidden="true"><use href="logos.svg#pagerduty"/></svg>PagerDuty notes</li></ul>
             </div>
           </div>
 
@@ -424,25 +406,19 @@ url_env = "PAGER_SLACK_WEBHOOK"</code></pre>
 <pre class="cmd"><code>pager check --config pager.toml
 pager serve --config pager.toml</code></pre>
             </div>
-            <div class="setup-points">
-              <article>
-                <h3><code>pager check</code> first</h3>
-                <p>It runs a real query against every source you listed and fails if a database role or Kubernetes credential could write, or read Secrets.</p>
-              </article>
-              <article>
-                <h3>Secrets stay in the environment</h3>
-                <p>The config names environment variables for tokens and passwords. Reports and delivery logs never contain them.</p>
-              </article>
-              <article>
-                <h3>Any model, local ones included</h3>
-                <p>OpenRouter, Anthropic, or any OpenAI-compatible server, including a local one, so investigations can stay inside your network.</p>
-              </article>
-              <article>
-                <h3>Closed by default</h3>
-                <p>Webhooks can require a token, PagerDuty signatures are checked, and Pager will not listen beyond localhost without a token.</p>
-              </article>
+            <div class="setup-side">
+              <p class="hub-h">Before it runs</p>
+              <ul class="plain">
+                <li><code>pager check</code> runs a real query against each source and fails on credentials that can write.</li>
+                <li>Tokens and passwords come from environment variables and never appear in reports.</li>
+                <li>Webhooks need a token; PagerDuty signatures are checked.</li>
+              </ul>
             </div>
           </div>
+            <figure class="shot-fig wide">
+              <img class="shot" src="gitea-issue.png" width="840" height="910" loading="lazy" alt="A Pager report as a Gitea issue opened by the pager user: the alert, summary, root cause (the orders commit that broke pricing) and the proposed rollback waiting for approval">
+              <figcaption>A report delivered as a Gitea issue by <code>pager serve</code>.</figcaption>
+            </figure>
         </div>
       </section>
 
