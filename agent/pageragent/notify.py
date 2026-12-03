@@ -27,9 +27,15 @@ def headline(incident_id: str, status: str, report: dict[str, Any] | None) -> st
 
 
 def markdown(
-    incident_id: str, status: str, report: dict[str, Any] | None, alerts: list[dict[str, Any]]
+    incident_id: str,
+    status: str,
+    report: dict[str, Any] | None,
+    alerts: list[dict[str, Any]],
+    *,
+    title: bool = True,
 ) -> str:
-    lines = [f"# {headline(incident_id, status, report)}", ""]
+    """The full report. Issue trackers show the headline as the issue title, so they pass title=False."""
+    lines = [f"# {headline(incident_id, status, report)}", ""] if title else []
     lines += ["## Alerts", ""]
     for a in alerts:
         lb = a.get("labels", {})
@@ -147,7 +153,9 @@ def _gitea(
     alerts: list[dict[str, Any]],
     link: str | None,
 ) -> dict[str, Any]:
-    body = markdown(incident_id, status, report, alerts) + (f"\nFull report: {link}\n" if link else "")
+    body = markdown(incident_id, status, report, alerts, title=False) + (
+        f"\nFull report: {link}\n" if link else ""
+    )
     r = client.post(
         f"{t.url}/api/v1/repos/{t.repo}/issues",
         json={"title": headline(incident_id, status, report), "body": body},
@@ -172,7 +180,9 @@ def _gitlab(
 ) -> dict[str, Any]:
     from urllib.parse import quote
 
-    body = markdown(incident_id, status, report, alerts) + (f"\nFull report: {link}\n" if link else "")
+    body = markdown(incident_id, status, report, alerts, title=False) + (
+        f"\nFull report: {link}\n" if link else ""
+    )
     payload: dict[str, Any] = {
         "title": headline(incident_id, status, report)[:255],
         "description": body[:100000],
@@ -262,7 +272,9 @@ def _github(
     alerts: list[dict[str, Any]],
     link: str | None,
 ) -> dict[str, Any]:
-    body = markdown(incident_id, status, report, alerts) + (f"\nFull report: {link}\n" if link else "")
+    body = markdown(incident_id, status, report, alerts, title=False) + (
+        f"\nFull report: {link}\n" if link else ""
+    )
     r = client.post(
         f"{t.url}/repos/{t.repo}/issues",
         json={"title": headline(incident_id, status, report), "body": body[:65000]},
@@ -289,7 +301,7 @@ def _jira(
     fields = {
         "project": {"key": t.project},
         "summary": headline(incident_id, status, report)[:250],
-        "description": markdown(incident_id, status, report, alerts)[:30000]
+        "description": markdown(incident_id, status, report, alerts, title=False)[:30000]
         + (f"\nFull report: {link}" if link else ""),
         "issuetype": {"name": t.issue_type},
     }

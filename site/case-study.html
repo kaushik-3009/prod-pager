@@ -21,8 +21,8 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=21" />
-    <script src="theme.js?v=21"></script>
+    <link rel="stylesheet" href="styles.css?v=24" />
+    <script src="theme.js?v=24"></script>
   </head>
   <body>
     <header class="top">
@@ -47,67 +47,80 @@
 
     <main>
       <article class="wrap prose">
-        <h1>Measuring an on-call agent on live faults with known causes</h1>
+        <h1>An on-call agent, measured on live faults with known causes</h1>
         <p class="lede">
           Pager answers a production alert the way an on-call engineer would: it reads metrics, logs,
-          traces, deploy history and the database, names a root cause, and proposes a fix that a person
-          approves. Most of the work went into the benchmark around it, which measures how often the
-          agent is right, how often its fix would hurt, and what that costs.
+          traces, deploy and code history and the database, names a root cause, and proposes a fix that
+          a person approves. I built it together with a benchmark that measures how often it is right,
+          how often its fix would hurt, and what that costs.
         </p>
 
         <dl class="facts">
           <div><dt>Role</dt><dd>Solo project: design, lab, agent, benchmark, evaluation; built with AI coding assistants</dd></div>
-          <div><dt>Stack</dt><dd>Go services, Python agent (LangGraph), Prometheus, Loki, Tempo, Postgres, Redis, Docker Compose, k6</dd></div>
+          <div><dt>Stack</dt><dd>Python agent (LangGraph), Go services, Prometheus, Loki, Tempo, Postgres, Redis, Kubernetes, Docker</dd></div>
           <div><dt>Models</dt><dd>GLM-5.3-flash and Claude Haiku 5.5 through OpenRouter</dd></div>
           <div><dt>Model spend</dt><dd>$4.25 across every study and demo</dd></div>
         </dl>
+
+        <figure>
+          <img src="pager-demo.png" width="902" height="695" alt="pager demo in a terminal: eight tool calls with their results, then the root cause (the orders commit that broke pricing) and a proposed rollback waiting for approval">
+          <figcaption><code>pager demo</code>: an incident in a fictional shop, investigated end to end.</figcaption>
+        </figure>
 
         <h2>The problem</h2>
         <p>
           A demo of an AI incident responder shows one good investigation. An on-call team needs to
           know the miss rate, which misses are dangerous, and whether the agent beats a much cheaper
-          baseline. Answering that needs incidents with a known answer, many of
-          them, run under the same conditions.
+          baseline. Answering that needs many incidents with a known answer, run under the same
+          conditions.
         </p>
 
         <h2>What I built</h2>
         <ul>
           <li>
-            <b>A system that breaks on purpose.</b> Seven Go services behind a gateway, Postgres, Redis
-            Streams and a fake external provider, with metrics, logs, traces and multi-window SLO
-            burn-rate alerts. 26 injectable faults, each with ground truth: the faulty component, a closed
-            mechanism label, acceptable fixes and harmful ones. Faults arrive with decoys, such as an
-            unrelated deploy a minute earlier.
+            <b>A system that breaks on purpose.</b> Seven Go services with metrics, logs, traces and
+            multi-window SLO burn-rate alerts, and 26 injectable faults, each with ground truth: the
+            faulty component, the mechanism, acceptable fixes and harmful ones. Faults arrive with
+            decoys, such as an unrelated deploy a minute earlier.
           </li>
           <li>
-            <b>An investigator that can only read.</b> 16 tools on a reviewed allowlist; the database
-            and Redis users it connects as cannot write. Every claim in its report cites a tool result by
-            id (E1, E2, …), and a validator rejects reports that cite evidence that does not exist.
+            <b>An investigator that can only read.</b> Tools on a reviewed allowlist, database and
+            cluster roles that cannot write, and a report in which every claim cites a tool result by
+            id. A validator rejects citations that do not exist.
           </li>
           <li>
-            <b>A scorer and a ledger.</b> Each incident is scored offline against ground truth, including
-            whether the proposed fix would have done harm. Every published number has an evidence entry:
-            commit, host, exact command, sample size, raw archive and limits.
+            <b>A scorer.</b> Each incident is scored offline against ground truth, including whether
+            the proposed fix would have done harm, with the raw results kept for every number.
           </li>
           <li>
-            <b>Human approval.</b> The proposed fix runs only after a person approves it, through a
+            <b>Human approval.</b> A proposed fix runs only after a person approves it, through a
             signed, crash-safe journal.
           </li>
         </ul>
 
-        <h2>What the numbers say</h2>
+        <h2>Results</h2>
         <p>
-          The main study injected 77 incidents, 74 of which paged, and ran six agent setups on each live
-          incident. Claude Haiku with tools named the exact service and mechanism in 42 of 74 (57%). The
-          cheaper GLM-5.3-flash did better with one request and a fixed evidence bundle (35 of 74) than
-          with its tool loop (14 of 74). Harmful fixes were rare: 7 of 271 valid reports, six of them
-          rollbacks of the decoy deploy.
+          77 faults injected, 74 paged, and every one of the 74 investigated by six setups against the
+          same live fault:
         </p>
+        <div class="table-scroll">
+          <table class="cs-table">
+            <thead><tr><th>Setup</th><th>Right root cause</th><th>Harmful fixes</th><th>Cost per run</th></tr></thead>
+            <tbody>
+              <tr><td>Haiku, tool agent</td><td><b>42 of 74 (57%)</b></td><td>2</td><td>$0.016</td></tr>
+              <tr><td>Haiku, tool agent, no runbooks</td><td>44 of 74 (59%)</td><td>1</td><td>$0.014</td></tr>
+              <tr><td>GLM-5.3-flash, single prompt</td><td>35 of 74 (47%)</td><td>2</td><td>$0.0006</td></tr>
+              <tr><td>GLM-5.3-flash, tool agent</td><td>14 of 74 (19%)</td><td>2</td><td>$0.009</td></tr>
+              <tr><td>GLM-5.3-flash, tool agent, no runbooks</td><td>10 of 74 (14%)</td><td>0</td><td>$0.009</td></tr>
+              <tr><td>Haiku, single prompt</td><td>0 of 74</td><td>–</td><td>$0.002</td></tr>
+            </tbody>
+          </table>
+        </div>
         <p>
-          On the lab side, 95 of 100 valid injections paged, median 42 s. One fault, a gateway out of file
-          descriptors, never paged at first, because the failure happens before any request handler
-          records a metric. The fix was a synthetic edge probe, not a lower threshold: that fault then
-          paged 4 of 4 times.
+          Harmful fixes were 7 of 271 valid reports, six of them rollbacks of the decoy deploy. On the
+          lab side, 95 of 100 injected faults paged, median 42 s. One fault, a gateway out of file
+          descriptors, never paged at first because the failure happens before any request handler
+          records a metric; a synthetic edge probe fixed it without touching alert thresholds.
         </p>
 
         <h2>Mistakes the data exposed</h2>
@@ -143,62 +156,37 @@
 
         <h2>After the fixes</h2>
         <p>
-          GLM was re-run on one incident per fault, all three setups on the same live incidents (19
-          paged). Tool agent 11, single prompt 10, tool agent without runbooks 13. The tool loop no longer
-          loses, but 19 incidents cannot separate it from the single prompt, so the result is a tie.
-          Fitting the model's stated confidence to how often it was right on the first study improved
-          the Brier score on the re-run from 0.239 to 0.214; the approval page now shows that track
-          record next to the confidence.
+          GLM was re-run on one incident per fault, all three setups on the same 19 live incidents.
+          Every investigation finished, where 55 of 74 tool-loop runs had hit a limit before. Tool agent
+          11, single prompt 10, tool agent without runbooks 13. Fitting the model's stated confidence to
+          how often it was right improved the Brier score from 0.239 to 0.214, and the approval page now
+          shows that track record next to the confidence.
         </p>
 
-        <h2>Making it usable on any stack</h2>
+        <h2>From the lab to real stacks</h2>
         <p>
-          Since version 0.4, Pager runs against anyone's systems from one config file, while the lab
-          keeps the exact prompt and tools the benchmark measured (a test freezes them).
+          Version 0.4 made Pager run against any system from one config file, 0.5 added most of the
+          integrations below, and 0.6 made it installable with <code>pip</code>, a container image and
+          <code>pager demo</code>. Each integration was run against the real server, which found bugs the
+          unit tests had not: a Loki level filter that matched nothing outside the lab, a
+          <code>pager check</code> that passed Mimir configs whose queries would all fail, and a model
+          timeout too short for local models.
         </p>
+        <ul class="logos" aria-label="Supported platforms"><li><svg aria-hidden="true"><use href="logos.svg#prometheus"/></svg>Prometheus</li><li><svg aria-hidden="true"><use href="logos.svg#grafana"/></svg>Grafana</li><li><svg aria-hidden="true"><use href="logos.svg#uptimekuma"/></svg>Uptime Kuma</li><li><svg aria-hidden="true"><use href="logos.svg#zabbix"/></svg>Zabbix</li><li><svg aria-hidden="true"><use href="logos.svg#pagerduty"/></svg>PagerDuty</li><li><svg aria-hidden="true"><use href="logos.svg#opsgenie"/></svg>Opsgenie</li><li><svg aria-hidden="true"><use href="logos.svg#datadog"/></svg>Datadog</li><li><svg aria-hidden="true"><use href="logos.svg#thanos"/></svg>Thanos</li><li><svg aria-hidden="true"><use href="logos.svg#victoriametrics"/></svg>VictoriaMetrics</li><li><svg aria-hidden="true"><use href="logos.svg#elasticsearch"/></svg>Elasticsearch</li><li><svg aria-hidden="true"><use href="logos.svg#opensearch"/></svg>OpenSearch</li><li><svg aria-hidden="true"><use href="logos.svg#jaeger"/></svg>Jaeger</li><li><svg aria-hidden="true"><use href="logos.svg#zipkin"/></svg>Zipkin</li><li><svg aria-hidden="true"><use href="logos.svg#kubernetes"/></svg>Kubernetes</li><li><svg aria-hidden="true"><use href="logos.svg#argo"/></svg>Argo CD</li><li><svg aria-hidden="true"><use href="logos.svg#github"/></svg>GitHub</li><li><svg aria-hidden="true"><use href="logos.svg#gitlab"/></svg>GitLab</li><li><svg aria-hidden="true"><use href="logos.svg#gitea"/></svg>Gitea</li><li><svg aria-hidden="true"><use href="logos.svg#postgresql"/></svg>PostgreSQL</li><li><svg aria-hidden="true"><use href="logos.svg#redis"/></svg>Redis</li><li><svg aria-hidden="true"><use href="logos.svg#slack"/></svg>Slack</li><li><svg aria-hidden="true"><use href="logos.svg#mattermost"/></svg>Mattermost</li><li><svg aria-hidden="true"><use href="logos.svg#teams"/></svg>Teams</li><li><svg aria-hidden="true"><use href="logos.svg#discord"/></svg>Discord</li><li><svg aria-hidden="true"><use href="logos.svg#ntfy"/></svg>ntfy</li><li><svg aria-hidden="true"><use href="logos.svg#email"/></svg>Email</li><li><svg aria-hidden="true"><use href="logos.svg#jira"/></svg>Jira</li><li><svg aria-hidden="true"><use href="logos.svg#openrouter"/></svg>OpenRouter</li><li><svg aria-hidden="true"><use href="logos.svg#anthropic"/></svg>Anthropic</li><li><svg aria-hidden="true"><use href="logos.svg#ollama"/></svg>Ollama</li></ul>
         <ul>
-          <li>
-            <b>A real alert, end to end.</b> A poison message was injected into the lab, Alertmanager's
-            own webhook body went to <code>pager serve</code>, and Pager, configured like any other
-            system, named the worker, the poison message and the dead-letter fix for $0.0016.
-          </li>
-          <li>
-            <b>Kubernetes with a read-only role.</b> Six tools through <code>kubectl</code>, limited to
-            reading. <code>pager check</code> failed admin credentials and passed the read-only role
-            on a live k3s cluster, and one investigation found a bad rollout with that role alone.
-          </li>
-          <li>
-            <b>The same tools over other stores.</b> Elasticsearch, OpenSearch, Jaeger, Zipkin and
-            VictoriaMetrics were tested against the real servers. They exposed two bugs, a missed
-            match on hyphenated service names and a search that failed on mixed indices, both fixed.
-          </li>
-          <li>
-            <b>More of what teams run (v0.5).</b> Uptime Kuma and Zabbix alerts, VictoriaLogs,
-            Thanos and Mimir (with tenants), metrics, logs and traces through one Grafana token,
-            commits from GitLab and Gitea, GitLab issues, and Argo CD with its controller
-            running, each tried against the real software. The testing found three bugs: a log
-            level filter that matched nothing outside the lab, a <code>pager check</code> that
-            passed configs whose every query would fail, and a model timeout too short for a
-            local model.
-          </li>
-          <li>
-            <b>Installable.</b> <code>pip install</code> from the repository, a container
-            image with <code>kubectl</code>, and <code>pager demo</code>, which investigates a
-            fictional shop's incident without any setup. The quickstart was followed
-            word for word in a clean environment; doing so surfaced one more fix, a
-            <code>pager check</code> that now shows a failing source's own reason.
-          </li>
-          <li>
-            <b>Reports where people look.</b> Slack and Mattermost, Teams, Discord, ntfy, email,
-            GitHub, GitLab, Gitea and Jira issues, and notes on the PagerDuty incident.
-          </li>
+          <li><b>Argo CD.</b> A bad image tag synced from git: Pager named the commit and the last healthy revision to roll back to, through a read-only role, for $0.0005.</li>
+          <li><b>Alertmanager.</b> A poison message in a queue, from Alertmanager's own webhook: Pager named the worker, the message and the dead-letter fix, for $0.0016.</li>
+          <li><b>Kubernetes.</b> <code>pager check</code> refused admin credentials and passed the read-only role; one investigation found a bad rollout with that role alone.</li>
         </ul>
+        <figure>
+          <img src="gitea-issue.png" width="840" height="910" loading="lazy" alt="A Pager report as a Gitea issue: the alert, summary, root cause and proposed rollback">
+          <figcaption>The same kind of report, delivered as a Gitea issue.</figcaption>
+        </figure>
 
         <p class="links">
           <a class="btn primary" href="/">See the live benchmark</a>
           <a class="btn" href="/#example">Watch an investigation</a>
         </p>
-        <p class="muted small">Source code available on request.</p>
       </article>
     </main>
 

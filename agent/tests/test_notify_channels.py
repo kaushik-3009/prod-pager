@@ -224,3 +224,11 @@ def test_gitlab_config_and_repo_rules() -> None:
                 {"notify": [{"type": kind, "url": "https://g", "repo": "a/b/c", "token_env": "T"}]},
                 env={"T": "x"},
             )
+
+
+def test_issue_bodies_leave_the_headline_to_the_issue_title() -> None:
+    seen, client = capture()
+    send(Notify("gitea", url="https://git.example", repo="ops/incidents", token="gt"), client)
+    body = json.loads(seen[0].content)["body"]
+    assert body.startswith("## Alerts") and not body.startswith("# Pager")
+    assert notify.markdown("i9", "complete", REPORT, ALERTS).startswith("# Pager i9:")  # file reports keep it

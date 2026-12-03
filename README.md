@@ -112,21 +112,15 @@ On your own systems, Pager connects to what you already run:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/arch-stack-dark.png">
-    <img alt="Alerts in from Alertmanager, Grafana, Uptime Kuma, Zabbix, PagerDuty, Opsgenie or Datadog go to pager serve, which reads metrics, logs, traces, Kubernetes, Argo CD, Postgres, Redis and code changes without writing, directly or through Grafana, and posts reports to chat, ntfy, email, issue trackers or PagerDuty" src="docs/img/arch-stack-light.png" width="820">
+    <img alt="Alerts in: Alertmanager, Grafana, Uptime Kuma, Zabbix, PagerDuty, Opsgenie, Datadog. Pager reads, never writes: Prometheus, Thanos, Mimir, VictoriaMetrics, Loki, Elasticsearch, OpenSearch, VictoriaLogs, Tempo, Jaeger, Zipkin, Kubernetes, Argo CD, GitHub, GitLab, Gitea, PostgreSQL, Redis. Models: OpenRouter, Anthropic, OpenAI-compatible, Ollama. Reports out: Slack, Mattermost, Teams, Discord, ntfy, email, GitHub, GitLab and Gitea issues, Jira, PagerDuty notes" src="docs/img/arch-stack-light.png" width="820">
   </picture>
 </p>
 
-| Kind | Supported |
-|---|---|
-| Alerts in | Alertmanager, Grafana, Uptime Kuma, Zabbix, PagerDuty, Opsgenie, Datadog |
-| Metrics | Prometheus, Thanos, Mimir, VictoriaMetrics |
-| Logs | Loki, Elasticsearch, OpenSearch, VictoriaLogs |
-| Traces | Tempo, Jaeger, Zipkin |
-| Changes and runtime | Kubernetes, Argo CD, GitHub, GitLab and Gitea commits, Postgres, Redis |
-| Reports out | Slack, Mattermost, Teams, Discord, ntfy, email, GitHub, GitLab, Gitea and Jira issues, PagerDuty notes |
-| Models | OpenRouter, Anthropic, any OpenAI-compatible server |
-
-Metrics, logs and traces can also be read through Grafana with one read-only token.
+<p align="center">
+  <img alt="A Pager report delivered as a Gitea issue: the alert, summary, root cause and the proposed rollback waiting for approval" src="docs/img/gitea-issue.png" width="620">
+  <br/>
+  <sub>A report delivered as a Gitea issue by <code>pager serve</code>.</sub>
+</p>
 
 ## Try it
 
