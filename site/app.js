@@ -591,7 +591,7 @@ function makeStory(stories) {
           </button></li>`,
       )
       .join("");
-    $("#call-count").textContent = `· ${tools.size} calls`;
+    $("#call-count").textContent = String(tools.size);
     report(story);
     replay.show(k);
     go(0);
@@ -663,6 +663,7 @@ function makeReplay(stories) {
     [...list.querySelectorAll("li[data-i]")].forEach((li) => li.classList.toggle("future", Number(li.dataset.i) >= shown));
     const last = steps[Math.min(shown, steps.length) - 1];
     $("#clock").textContent = `t = ${(last ? last.at : 0).toFixed(1)} s`;
+    $('[data-replay="all"]').hidden = shown >= steps.length;
   }
   function follow() {
     if (list.scrollHeight <= list.clientHeight) return;
@@ -693,7 +694,7 @@ function makeReplay(stories) {
   function stop() {
     clearInterval(timer);
     timer = null;
-    $('[data-replay="play"]').textContent = "Play";
+    $('[data-replay="play"]').textContent = shown >= steps.length ? "Replay" : "Play";
   }
   function step() {
     if (shown >= steps.length) return stop();
@@ -759,8 +760,8 @@ function makeReplay(stories) {
       if (shown >= steps.length) (shown = 0), (list.scrollTop = 0);
       step();
     } else if (action === "all") {
-      stop();
       shown = steps.length;
+      stop();
       render();
     }
   });
@@ -899,3 +900,27 @@ Promise.all(["data/study.json", "data/incident-009.json", "data/incident-029.jso
     if (visible && !running) play();
   }, { threshold: 0.35 }).observe(hub);
 })();
+
+/* ---------- code cells: copy exactly the commands, not prompts or output ---------- */
+document.addEventListener("click", async (e) => {
+  const btn = e.target.closest(".cell .copy");
+  if (!btn) return;
+  const cell = btn.closest(".cell");
+  const text = cell.dataset.copy || cell.querySelector("code").innerText;
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = "Copied";
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(cell.querySelector("code"));
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    btn.textContent = "Selected";
+  }
+  btn.classList.add("done");
+  setTimeout(() => {
+    btn.textContent = "Copy";
+    btn.classList.remove("done");
+  }, 1600);
+});

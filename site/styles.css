@@ -550,19 +550,12 @@ i.ok { background: var(--strict); } i.bad { background: var(--wrong); } i.warn {
   .hub-col:first-child { padding-top: 0; }
 }
 .setup { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
-.setup-code pre { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; font-size: 0.8rem; line-height: 1.6; overflow-x: auto; color: var(--ink-2); }
-.setup-code pre.cmd { margin-top: 10px; background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.setup-points { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.setup-points article { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-.setup-points h3 { margin: 0 0 6px; font-size: 0.95rem; }
-.setup-points p { margin: 0; color: var(--muted); font-size: 0.88rem; }
 .cta .actions { display: flex; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 900px) {
   .hub { grid-template-columns: minmax(0, 1fr); padding: 20px 16px; }
   .hub > .wire, .hub .wire.up { width: 2px; height: 26px; margin: 12px auto; background: repeating-linear-gradient(180deg, var(--line-2) 0 7px, transparent 7px 14px); background-size: 2px 14px; }
   .hub > .wire.live, .hub .wire.up.live { background-image: repeating-linear-gradient(180deg, var(--accent) 0 7px, transparent 7px 14px); animation: wire-y 0.9s linear infinite; }
   .hub-col ul { display: flex; flex-wrap: wrap; gap: 6px; }
-  .setup, .setup-points { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- architecture: traffic moves along the links ---------- */
@@ -581,22 +574,10 @@ i.ok { background: var(--strict); } i.bad { background: var(--wrong); } i.warn {
 
 
 
-/* try it */
-.try { max-width: 902px; }
-.try pre { margin: 0 0 16px; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); border-radius: 12px; padding: 16px 18px; font-size: 0.8rem; line-height: 1.6; overflow-x: auto; }
-.try .shot { display: block; width: 100%; height: auto; border-radius: 12px; }
-.try p { margin: 14px 0 0; }
-#stack .setup { margin-top: 32px; }
-.plain { margin: 16px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 0.9rem; }
-.plain li + li { margin-top: 6px; }
-.shot-fig { margin: 0; }
-.shot-fig .shot { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
-.shot-fig figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
 
 /* case study */
-.prose figure { margin: 32px 0; }
-.prose figure img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
-.prose figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
+.prose .fig { margin: 32px 0; }
+.prose .fig figcaption { margin: 0; }
 .table-scroll { overflow-x: auto; margin: 18px 0; }
 .cs-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 .cs-table th { text-align: left; font-weight: 600; color: var(--muted); font-size: 0.8rem; padding: 0 12px 8px 0; border-bottom: 1px solid var(--line-2); }
@@ -605,5 +586,43 @@ i.ok { background: var(--strict); } i.bad { background: var(--wrong); } i.warn {
 .prose .logos { list-style: none; padding: 0; margin: 20px 0 24px; display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .prose .logos li { margin: 0; display: flex; align-items: center; gap: 7px; font-size: 0.86rem; color: var(--ink-2); }
 .prose .logos svg { width: 16px; height: 16px; fill: currentColor; color: var(--ink-2); }
-.shot-fig.wide { max-width: 840px; margin: 36px 0 0; }
-.setup-side .plain { margin-top: 0; }
+/* ---------- code cells ---------- */
+.cell { border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+.cell + .cell { margin-top: 12px; }
+.cell-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 8px 7px 14px; border-bottom: 1px solid var(--line); background: var(--code-bg); }
+.cell-name { font: 500 0.74rem var(--mono); color: var(--muted); }
+.cell .copy { font: 500 0.74rem var(--sans); color: var(--ink-2); background: var(--card); border: 1px solid var(--line-2); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+.cell .copy:hover { border-color: var(--ink-2); }
+.cell .copy.done { color: var(--strict); border-color: var(--strict); }
+.cell pre { margin: 0; padding: 14px 16px; overflow-x: auto; font-size: 0.8rem; line-height: 1.65; color: var(--ink-2); background: none; border: 0; }
+.cell .t-sec { color: var(--accent-ink); font-weight: 500; }
+.cell .t-key { color: var(--ink); }
+.cell .t-str { color: var(--strict); }
+.cell .t-com { color: var(--muted); }
+.cell.term { background: #15171c; border-color: #2a2e36; }
+.cell.term .cell-bar { background: #1d2027; border-color: #2a2e36; }
+.cell.term .cell-name { color: #8b93a1; }
+.cell.term .copy { background: #23262e; border-color: #343944; color: #c9ced8; }
+.cell.term .copy:hover { border-color: #8b93a1; }
+.cell.term .copy.done { color: #5fd38d; border-color: #3d8f5f; }
+.cell.term pre { color: #d7dce4; }
+.cell.term .p { color: var(--accent); user-select: none; }
+.cell.term .ok { color: #5fd38d; }
+.cell.term .o { color: #8b93a1; }
+
+/* ---------- figures ---------- */
+.fig { margin: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
+.fig img { display: block; width: 100%; height: auto; }
+.fig figcaption { padding: 11px 14px; border-top: 1px solid var(--line); font-size: 0.84rem; line-height: 1.5; color: var(--muted); background: var(--card); }
+.fig-bar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--code-bg); }
+.fig-bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--line-2); }
+.fig-bar span { margin-left: 10px; padding: 2px 10px; border-radius: 6px; background: var(--card); border: 1px solid var(--line); font: 0.72rem var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* your stack: config and terminal beside the delivered report */
+#stack .setup { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 24px; margin-top: 32px; }
+/* try it: commands beside the demo output */
+.try { max-width: none; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 24px; align-items: start; }
+.all-calls > summary .count { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--code-bg); border: 1px solid var(--line); font: 500 0.74rem var(--mono); color: var(--muted); vertical-align: 1px; }
+@media (max-width: 900px) {
+  #stack .setup, .try { grid-template-columns: minmax(0, 1fr); }
+}

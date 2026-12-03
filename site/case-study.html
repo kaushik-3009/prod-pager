@@ -21,8 +21,8 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=24" />
-    <script src="theme.js?v=24"></script>
+    <link rel="stylesheet" href="styles.css?v=27" />
+    <script src="theme.js?v=27"></script>
   </head>
   <body>
     <header class="top">
@@ -62,7 +62,7 @@
           <div><dt>Model spend</dt><dd>$4.25 across every study and demo</dd></div>
         </dl>
 
-        <figure>
+        <figure class="fig">
           <img src="pager-demo.png" width="902" height="695" alt="pager demo in a terminal: eight tool calls with their results, then the root cause (the orders commit that broke pricing) and a proposed rollback waiting for approval">
           <figcaption><code>pager demo</code>: an incident in a fictional shop, investigated end to end.</figcaption>
         </figure>
@@ -178,9 +178,10 @@
           <li><b>Alertmanager.</b> A poison message in a queue, from Alertmanager's own webhook: Pager named the worker, the message and the dead-letter fix, for $0.0016.</li>
           <li><b>Kubernetes.</b> <code>pager check</code> refused admin credentials and passed the read-only role; one investigation found a bad rollout with that role alone.</li>
         </ul>
-        <figure>
-          <img src="gitea-issue.png" width="840" height="910" loading="lazy" alt="A Pager report as a Gitea issue: the alert, summary, root cause and proposed rollback">
-          <figcaption>The same kind of report, delivered as a Gitea issue.</figcaption>
+        <figure class="fig browser">
+          <div class="fig-bar" aria-hidden="true"><i></i><i></i><i></i><span>git.example.com/shop/incidents/issues/1</span></div>
+          <img src="gitea-issue.png" width="760" height="970" loading="lazy" alt="A Pager report as a Gitea issue: the alert, summary, root cause and proposed rollback">
+          <figcaption>The same report as a Gitea issue, opened by Pager's own user.</figcaption>
         </figure>
 
         <p class="links">
